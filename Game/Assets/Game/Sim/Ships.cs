@@ -133,8 +133,8 @@ namespace MLS.Sim
             if (y.platformWork >= 0) { y.platformWork += dt / Db.balance.platform.time; if (y.platformWork >= 1) { y.platformWork = -1; y.platforms++; Say("An orbital gun platform is in position.", "build", "system", 0); Emit("yard"); } }
             if (y.queue.Count == 0) return; var j = y.queue[0]; var st = Stats(j.design); j.progress += dt * rate / st.time; if (j.progress < 1) return;
             y.queue.RemoveAt(0); S.shipsBuilt++; Mark("ship" + Math.Min(9, S.shipsBuilt)); var d = DesignById(j.design); var ship = new Ship { id = S.nextId++, design = j.design };
-            bool barge = st.drill > 0; var f = st.colony || !st.Warship ? null : S.fleets.FirstOrDefault(x => x.faction == 0 && x.sys == 0 && x.path.Count == 0 && x.role == "home");
-            if (f == null) { f = NewFleet(0, 0, barge ? "Barge " + ++S.barges : !st.Warship ? d.name : "Home Fleet", barge ? "mine" : st.colony ? "colony" : !st.Warship ? "explore" : "home"); }
+            bool barge = st.drill > 0; bool war = st.Warship && !st.colony; var home = HomeFleet; string post = home == null || home.sys == 0 && home.path.Count == 0 ? "home" : "guard"; var f = !war ? null : S.fleets.FirstOrDefault(x => x.faction == 0 && x.sys == 0 && x.path.Count == 0 && x.role == post);
+            if (f == null) { f = NewFleet(0, 0, barge ? "Barge " + ++S.barges : !war ? FreeName(d.name) : post == "home" ? HomeName : GuardName, barge ? "mine" : st.colony ? "colony" : !war ? "explore" : post); }
             f.ships.Add(ship); Say(d.name + " leaves the slipway.", "build", "system", 0); Emit("shipReady", default, default, f.id, 0, d.hull);
         }
     }

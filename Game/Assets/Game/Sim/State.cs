@@ -38,7 +38,8 @@ namespace MLS.Sim
     {
         public int id, faction; public string name; public List<Ship> ships = new List<Ship>();
         public int sys; public List<int> path = new List<int>(); public float progress; // 0..1 along the lane to path[0]
-        public int colonize = -1; public float work; public string role = ""; public int from = -1; public bool retreating;
+        public int colonize = -1; public float work; public string role = ""; public int from = -1; public bool retreating; /// <summary>An order that lasts longer than one flight. home: fly home, join: become part of the Home Fleet again.</summary>
+        public string errand = "";
         /// <summary>Flights inside one star system. site: the world it is at, -1 is home. goal: where it works. leg: out, survey, dig or home.</summary>
         public int site = -1, goal = -1; public string leg = ""; public float trip; public Cost load = new Cost(); public int trips; /// <summary>The world where it unloaded last; -1 is wherever the nearest harbour is.</summary>
         public int dock = -1;

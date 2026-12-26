@@ -46,17 +46,11 @@ namespace MLS.Sim
         public float RouteTime(int a, int b, int faction = 0) { if (a != b && Gal(a) != Gal(b)) return 1e5f; float t = 0; int at = a; foreach (int n in Route(a, b)) { t += LaneTime(at, n, faction); at = n; } return t; }
         /// <summary>The time our own ships need, through the great ring where that is shorter. Below 0: no way there.</summary>
         public float OurTime(int a, int b) { if (a == b) return 0; var r = OurRoute(a, b); if (r.Count == 0) return -1; float t = 0; int at = a; foreach (int n in r) { t += LaneTime(at, n, 0); at = n; } return t; }
-        public string MoveFleet(int id, int sys)
-        {
-            var f = FleetById(id); if (f == null || f.faction != 0) return "No fleet"; if (!FleetHasWarp(f)) return Has("warp") ? "Every ship in the fleet needs a Warp Drive" : "Research Warp Theory to leave the solar system"; if (f.sys != sys && OurRoute(f.path.Count > 0 ? f.path[0] : f.sys, sys).Count == 0 && (f.path.Count == 0 || f.path[0] != sys)) return !GreatRing ? "No lane leads there. It takes a Great Ring" : R.shut ? "The ring is shut" : "There is no way there that we know of";
-            f.colonize = -1; f.goal = f.site = f.dock = -1; f.leg = ""; f.trip = f.work = 0; if (f.path.Count > 0) { int next = f.path[0]; f.path.Clear(); f.path.Add(next); if (next != sys) f.path.AddRange(OurRoute(next, sys)); }
-            else { if (f.sys == sys) return ""; f.path = OurRoute(f.sys, sys); f.progress = 0; } if (f.role == "home") f.role = "war"; Emit("fleetOrder"); return "";
-        }
         public string Settle(int id, int body)
         {
             var f = FleetById(id); if (f == null || f.path.Count > 0) return "The fleet is under way"; if (!f.ships.Any(s => Stats(s.design).colony)) return "This needs a ship with a Colony Module";
             var d = SDef(f.sys).bodies[body]; if (d.uninhabitable || d.home) return d.name + " can not be settled"; if (S.systems[f.sys].bodies[body].colony != null) return "There is a colony already"; if (!S.systems[f.sys].bodies[body].known) return "Nobody has been there yet. Send a barge or an explorer first"; int own = S.systems[f.sys].owner; if (own > 0) return "This system belongs to the " + FDef(own).name;
-            f.colonize = body; f.goal = f.site = -1; f.leg = ""; f.work = 0; Emit("fleetOrder"); return "";
+            f.errand = ""; f.colonize = body; f.goal = f.site = -1; f.leg = ""; f.work = 0; Emit("fleetOrder"); return "";
         }
         public void Merge(int into, int other)
         {
@@ -65,7 +59,7 @@ namespace MLS.Sim
         public Fleet Split(int id, List<int> ships)
         {
             var a = FleetById(id); if (a == null || a.path.Count > 0) return null; var take = a.ships.Where(s => ships.Contains(s.id)).ToList(); if (take.Count == 0 || take.Count == a.ships.Count) return null;
-            var n = NewFleet(0, a.sys, "Task Force " + S.fleets.Count, "war"); n.ships = take; a.ships.RemoveAll(s => take.Contains(s)); return n;
+            var n = NewFleet(0, a.sys, TaskName(), "war"); n.ships = take; a.ships.RemoveAll(s => take.Contains(s)); return n;
         }
         void DropFleet(Fleet f) { S.fleets.Remove(f); fById.Remove(f.id); }
 
@@ -74,7 +68,7 @@ namespace MLS.Sim
             TickYard(dt * Pace);
             for (int i = S.fleets.Count - 1; i >= 0; i--)
             {
-                if (i >= S.fleets.Count) continue; var f = S.fleets[i]; if (f.ships.Count == 0) { DropFleet(f); continue; }
+                if (i >= S.fleets.Count) continue; var f = S.fleets[i]; if (f.ships.Count == 0) { DropFleet(f); continue; } if (f.faction == 0 && f.errand != "") { Errand(f); if (FleetById(f.id) == null) continue; }
                 if (f.path.Count > 0)
                 {
                     f.progress += dt / LaneTime(f.sys, f.path[0], f.faction) * (f.faction == 0 ? Pace : 1); if (f.progress < 1) continue; f.from = f.sys; f.sys = f.path[0]; f.path.RemoveAt(0); f.progress = 0; f.retreating = false; Arrive(f); if (S.battle != null) return; continue;
@@ -116,7 +110,7 @@ namespace MLS.Sim
                 if (Gal(f.sys) > 0 && f.from >= 0 && Gal(f.from) != Gal(f.sys)) { Heed(Gal(f.sys), 6); Mark("galaxy" + Gal(f.sys)); } if (!sys.visited) { sys.visited = true; Emit("arrive", default, default, f.sys); }
                 if (sys.owner > 2) Meet(sys.owner);
                 var foes = S.fleets.Where(x => x.sys == f.sys && x.path.Count == 0 && x.faction > 0 && AtWar(x.faction) && x.ships.Count > 0).ToList(); if (foes.Count > 0) { StartBattle(f.sys, new List<Fleet> { f }, foes, true); f.path.Clear(); return; }
-                if (f.path.Count == 0) Say(f.name + " arrives at " + SDef(f.sys).name + ".", "info", "galaxy", f.sys); return;
+                if (f.path.Count == 0 && f.errand != "join") Say(f.name + " arrives at " + SDef(f.sys).name + ".", "info", "galaxy", f.sys); return;
             }
             if (!AtWar(f.faction)) { if (f.role == "raid") SendHome(f); return; } bool armada = f.role == "armada";
             var mine = S.fleets.Where(x => x.sys == f.sys && x.path.Count == 0 && x.faction == 0 && x.ships.Any(s => Stats(s.design).Warship)).ToList();
@@ -165,7 +159,7 @@ namespace MLS.Sim
             else
             {
                 Say($"We lost the battle at {SDef(b.sys).name}. {(lost == 1 ? "1 ship" : lost + " ships")} did not come home.", "alarm", "galaxy", b.sys);
-                foreach (var f in mine.Where(x => x.ships.Count > 0).ToList()) { if (f.faction != 0) continue; if (b.sys != 0) { int back = f.from >= 0 && f.from != f.sys ? f.from : Route(f.sys, 0).FirstOrDefault(); f.path = new List<int> { back }; f.progress = 0; f.retreating = true; } }
+                foreach (var f in mine.Where(x => x.ships.Count > 0).ToList()) { if (f.faction != 0) continue; f.errand = ""; if (b.sys != 0) { int back = f.from >= 0 && f.from != f.sys ? f.from : Route(f.sys, 0).FirstOrDefault(); f.path = new List<int> { back }; f.progress = 0; f.retreating = true; } }
                 foreach (var f in foes.Where(x => x.ships.Count > 0).ToList()) if (f.path.Count == 0 && f.role != "garrison") { if (f.role == "armada" && b.sys == 0) Descend(f); else if (f.role == "strike") { StrikeWon(f.faction); DropFleet(f); } else if (f.role != "armada") Plunder(f); }
             }
             CheckVictory();

@@ -45,7 +45,7 @@ namespace MLS.Sim
         public string SendTo(int fleet, int body)
         {
             var f = FleetById(fleet); string p = SendProblem(f, body); if (p != "") return p; if (f.goal == body && f.leg != "" && f.leg != "home") return "";
-            f.colonize = -1; f.goal = body; f.work = 0; Emit("fleetOrder");
+            f.errand = ""; f.colonize = -1; f.goal = body; f.work = 0; Emit("fleetOrder");
             if (f.leg == "out" && f.trip > 0.05f || f.leg == "home") { f.site = -1; } // turned round on the way: it starts from home again, a small loss
             f.leg = f.site == body ? S.systems[f.sys].bodies[body].known ? "dig" : "survey" : "out"; f.trip = 0; return "";
         }
@@ -81,7 +81,7 @@ namespace MLS.Sim
         public string Doing(Fleet f)
         {
             string the = f.goal >= 0 ? Place(f.sys, f.goal) : "";
-            switch (f.leg) { case "out": return "flying to " + the; case "survey": return "looking around on " + the; case "dig": return $"digging on {the}, {f.load.Sum:0} of {Hold(f):0}"; case "home": return $"bringing {f.load.Sum:0} home"; }
+            switch (f.leg) { case "out": return "flying to " + the; case "survey": return "looking around on " + the; case "dig": return $"digging on {the}, {f.load.Sum:0} of {Hold(f):0}"; case "home": return f.load.Sum >= 0.5f ? $"bringing {f.load.Sum:0} home" : IsBarge(f) ? "coming home, empty" : "flying back home"; }
             return f.site >= 0 ? "at " + Place(f.sys, f.site) : "waiting for orders";
         }
         public static string LoadText(Purse p) { var l = new List<string>(); for (int g = 0; g < Goods.Count; g++) if (p[g] >= 0.5f) l.Add($"{p[g]:0} {Goods.Name[g]}"); return l.Count == 0 ? "nothing" : string.Join(", ", l); }

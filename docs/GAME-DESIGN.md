@@ -40,6 +40,10 @@ Two smaller places belong to them: a base on another world, and the door on the 
 
 `F1` to `F4` switch between Earth, Sol, the star map and the ship designer. Nothing stops while you look elsewhere.
 
+**Who does what (0.8.1).** One fleet is the Home Fleet, wherever it flies. Any other can be told to go home, or to rejoin it, with one click;
+the order lasts until it is done. `L` opens the list of all ships: the ones without orders first. A ship that waits for orders says so in
+amber, everywhere. A number on the button counts forgotten barges and colony ships.
+
 ## Another world every time (0.8.0)  [choice]
 
 The owner: "I want you to randomize maps, world maps, because they need to be different every single time. It doesn't necessarily need to

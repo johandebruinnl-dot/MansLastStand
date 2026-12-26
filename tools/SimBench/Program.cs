@@ -13,7 +13,7 @@ static class Program
     {
         string dir = a[0]; int games = a.Length > 1 ? int.Parse(a[1]) : 10; string diff = a.Length > 2 ? a[2] : "Normal"; bool v = a.Contains("-v"); int pi = Array.IndexOf(a, "-pace"); float pace = pi > 0 ? float.Parse(a[pi + 1], System.Globalization.CultureInfo.InvariantCulture) : 5;
         var db = Database.Load(n => File.ReadAllText(Path.Combine(dir, n + ".json"))); int ai = Array.IndexOf(a, "-armada"); if (ai > 0) db.balance.difficulty[diff].armada = float.Parse(a[ai + 1], System.Globalization.CultureInfo.InvariantCulture); int no = Array.IndexOf(a, "-noise"); if (no > 0) db.balance.noise = float.Parse(a[no + 1], System.Globalization.CultureInfo.InvariantCulture); Rude = a.Contains("-rude"); Greedy = a.Contains("-greedy"); if (a.Contains("-long")) Limit = 9000; var res = new List<Game>(); var sw = System.Diagnostics.Stopwatch.StartNew();
-        if (a.Contains("-test")) return Tests.Run(db);
+        if (a.Contains("-test")) { int only = Array.IndexOf(a, "-part"); if (only >= 0) Tests.Only = a[only + 1]; return Tests.Run(db); }
         int li = Array.IndexOf(a, "-lands"); if (li > 0) { Lands(db, a[li + 1], int.Parse(a[li + 2]), int.Parse(a[li + 3])); return 0; }
         if (a.Contains("-ships")) { Ships(db); return 0; }
         int sv = Array.IndexOf(a, "-saves"); if (sv > 0) { Saves(db, a[sv + 1], a[sv + 2]); return 0; }

@@ -16,6 +16,8 @@ namespace MLS.Sim
             foreach (var f in S.fleets.Where(x => x.sys == 0).ToList()) DropFleet(f); var a = NewFleet(0, 0, "Home Fleet", "war"); foreach (var h in new[] { "battleship", "cruiser", "cruiser", "frigate", "frigate", "frigate", "corvette", "corvette", "interceptor", "interceptor", "interceptor", "interceptor" }) { var d = S.designs.FirstOrDefault(x => x.faction == 0 && x.name == "T " + h) ?? SaveDesign("T " + h, h, AutoFit(h, "war")); a.ships.Add(new Ship { id = S.nextId++, design = d.id }); } bool arm = foe == 6 && size <= 0; var e = NewFleet(foe, 0, arm ? "Sarrakh Armada, wave 1" : FDef(foe).@short + " Raiders", arm ? "armada" : "raid"); Grow(e, size > 0 ? size : Strength(a) * 0.9f, true); S.yard.done = S.yard.ordered = true; S.yard.platforms = 2; if (arm) { S.armadaWave = 1; S.signal = true; } StartBattle(0, new List<Fleet> { a }, new List<Fleet> { e }, false);
         }
         public void Test_Raid(int f, float size) { var e = NewFleet(f, 0, "Raiders", "raid"); Grow(e, size); Plunder(e); }
+        /// <summary>Raiders who wait at a star.</summary>
+        public int Test_Foe(int sys, float size) { S.factions[5].peaceUntil = 0; var e = NewFleet(5, sys, "Drovane Raiders", "garrison"); Grow(e, size); return e.id; }
         public void Test_Landing() { var e = NewFleet(6, 0, "Sarrakh Armada, wave 2", "armada"); Grow(e, 1500); Descend(e); }
     }
 }

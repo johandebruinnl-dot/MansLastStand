@@ -1,8 +1,22 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.8.0: every new game is another world. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
+Date: 27 December 2026. Version 0.8.1: orders for whole fleets, and a list of all ships. 0.8.0: every new game is another world. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.8.1
+
+The owner, after playing 0.8.0: "When I'm splitting the home fleet into a task force and they get at their destination, I need to have a button when I press the task force to go home. And then also another one to rejoin home fleet. Also, I have no way to look at what all my ships are doing."
+
+- **Go home** and **Rejoin Home Fleet** stand in the panel of a fleet, right under its name, on the star map and in the star system, at a star and on the way. "Go home" flies back to our own sun and stays a fleet of its own. "Rejoin" flies to the Home Fleet wherever it is, follows when that flies on, and becomes a part of it. A fight on the way that is won does not end the order; a lost one does. The hint says how long it takes and warns when enemy ships are on the way. An explorer without a warp drive comes back from another planet with the same button.
+- **All ships** (L, the button with the three ships on the left, or the button above the list of fleets): every ship and fleet with what it does and how long that still takes, those without orders on top, then the busy ones, then what is on the slipway. Buttons on top show only the ones without orders, the warships, the colony ships, the explorers or the barges. Go home, Rejoin and Show stand in every row.
+- **A number on that button** counts barges and colony ships that wait for orders. Warships and explorers do not count, they may stand still on purpose.
+- **The Home Fleet stays the Home Fleet when it flies away.** Before, the game forgot which one it was, and the next warship started a second fleet with the same name. Now warships that are built meanwhile wait at home as the Home Guard. Task forces are numbered from 1; two ships of one design get different names.
+- "Join all here" keeps the Home Fleet's name, whichever fleet asks for it.
+- Repaired: "go to that ship" did not choose the ship when it was at a star we were not looking at.
+- Games that are going on continue; the largest fleet called Home Fleet is the Home Fleet again.
+
+Checked on 27 December: rules 224336 checks passed, 0 failed (77 of them new: orders home and back, a Home Fleet that flies on, a fight on the way won and lost, and a copy of the owner's game with 11 fleets); the new buttons and the list clicked in that copy, 18 of 18; virtual mouse 164 of 164 on a random world; the tutorial pupil finishes all phases in six runs, 0 errors; one whole Normal game in the real build to minute 80, 0 errors; difficulty with the scripted player, 16 games each, rules only: Easy 16 won, Normal 12, Hard 9, the same as 0.8.0. Not checked: no person has used the new buttons yet.
 
 ## New in 0.8.0
 
@@ -149,6 +163,7 @@ Troops on other worlds, walking on planets, more alien civilizations, a longer c
 ## How to work on it
 
 - `tools\unity.sh setup|build` prepares the project and makes the Windows build (about 20 seconds after the first time).
+- `tools\fleets.sh <new name> [save]`: only the list of ships and the orders for fleets, clicked in a saved game, 45 seconds, without a window. `tools\bench.sh 0 x -test -part fleets`: one part of the rules test.
 - `tools\film.sh`, `tools\tut.sh <new name>`: the film and the tutorial, with pictures. `QUIET=1` in front of `tut.sh`, `ui.sh` or `play.sh` runs them without a window.
 - `tools\quiet.sh worlds <new name> -seeds 1,2,3 [-short 1]`: pictures of new worlds; `tools\quiet.sh intro <new name> -home 3`: the film for the home of that seed.
 - `tools\quiet.sh kin|kinearth|kinfleet <new name> [-races a,b]`: pictures of what the peoples build, without a window.
