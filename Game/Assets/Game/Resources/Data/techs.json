@@ -19,7 +19,7 @@
 {"id": "radio", "name": "World Radio", "era": 3, "cost": 475, "req": ["computing", "envoys"], "desc": "Everybody hears our side of the story: those who know us like us better as time goes by. 8% more credits.", "line": "diplomacy", "mod": {"charm": 1, "credits": 0.08}},
 {"id": "refining", "name": "Orbital Refining", "era": 4, "cost": 1015, "req": ["spacecraft"], "desc": "Barges leave the worthless dust behind and carry 30% more.", "line": "industry", "mod": {"hold": 0.3}},
 {"id": "alloys", "name": "Exotic Metals", "era": 4, "cost": 1105, "req": ["spacecraft"], "desc": "Exotics melted into steel. Unlocks hulls of exotic alloy, and Reactive Plating.", "needs": "found:exotics", "line": "industry"},
-{"id": "ecology", "name": "Closed Ecology", "era": 4, "cost": 1040, "req": ["spacecraft"], "desc": "Unlocks the Colony Module. Settle the Moon and Mars.", "line": "society"},
+{"id": "ecology", "name": "Closed Ecology", "era": 4, "cost": 1040, "req": ["spacecraft"], "desc": "Unlocks the Colony Module. Settle the Moon, and other worlds around Sol.", "line": "society"},
 {"id": "missiles", "name": "Guided Missiles", "era": 4, "cost": 990, "req": ["spacecraft"], "desc": "Unlocks the Missile Rack and Point Defence.", "line": "war"},
 {"id": "deflector", "name": "Deflector Fields", "era": 4, "cost": 1285, "req": ["spacepower"], "desc": "Unlocks the Deflector Shield.", "line": "war"},
 {"id": "orbital", "name": "Orbital Rocketry", "era": 4, "cost": 795, "req": ["rocketry", "computing"], "desc": "Unlocks the Launch Complex. The first launch on Earth earns a large reward.", "line": "space"},

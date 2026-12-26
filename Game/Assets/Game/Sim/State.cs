@@ -75,7 +75,8 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 6; public Rings rings = new Rings(); /// <summary>1 until the armada is beaten, 2 behind the rings, 3 after the last door. interlude: the page between two chapters is open.</summary>
+        public int version = 6; /// <summary>The world where this game began, and the stars nearest to it. Older games have Earth and no stars of their own.</summary>
+        public Homeland home = new Homeland(); public List<SystemDef> stars = new List<SystemDef>(); public Rings rings = new Rings(); /// <summary>1 until the armada is beaten, 2 behind the rings, 3 after the last door. interlude: the page between two chapters is open.</summary>
         public int chapter = 1, pendingSign = -1; public bool interlude; /// <summary>The stars and peoples that only exist in this game.</summary>
         public List<SystemDef> extra = new List<SystemDef>(); public List<Civ> civs = new List<Civ>(); /// <summary>Peoples whose secret we know.</summary>
         public List<int> secrets = new List<int>(); public List<Agent> agents = new List<Agent>(); public float spyTimer = 420; public int pendingWho = -1; public string pendingAgent = ""; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>

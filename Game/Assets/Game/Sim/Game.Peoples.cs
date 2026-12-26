@@ -118,7 +118,7 @@ namespace MLS.Sim
         /// <summary>The words of an event with the names filled in.</summary>
         public string Words(string t)
         {
-            t = t.Replace("{agent}", S.pendingAgent); if (S.pendingSign >= 0 && S.pendingSign < Db.rings.signs.Count) t = t.Replace("{sign}", Db.rings.signs[S.pendingSign].text).Replace("{signname}", Db.rings.signs[S.pendingSign].name).Replace("{count}", Signs.ToString()); if (S.pendingWho <= 0) return t; string who = FDef(S.pendingWho).@short; int i; while ((i = t.IndexOf("{who}", StringComparison.Ordinal)) >= 0) { string q = t.Substring(0, i).TrimEnd(); t = t.Substring(0, i) + (q == "" || q.EndsWith(".") || q.EndsWith("!") || q.EndsWith("?") ? "The " : "the ") + who + t.Substring(i + 5); }
+            t = Elsewhere(t.Replace("{agent}", S.pendingAgent)); if (S.pendingSign >= 0 && S.pendingSign < Db.rings.signs.Count) t = t.Replace("{sign}", Db.rings.signs[S.pendingSign].text).Replace("{signname}", Db.rings.signs[S.pendingSign].name).Replace("{count}", Signs.ToString()); if (S.pendingWho <= 0) return t; string who = FDef(S.pendingWho).@short; int i; while ((i = t.IndexOf("{who}", StringComparison.Ordinal)) >= 0) { string q = t.Substring(0, i).TrimEnd(); t = t.Substring(0, i) + (q == "" || q.EndsWith(".") || q.EndsWith("!") || q.EndsWith("?") ? "The " : "the ") + who + t.Substring(i + 5); }
             return t.Replace("{greeting}", FDef(S.pendingWho).greeting);
         }
         public string ChoiceProblem(EventChoice c) { float need = c.act == "gift" ? 120 : c.act == "pay" ? 300 : 0; for (int g = 0; g < Goods.Count; g++) if (c[g] < 0 && Me[g] < -c[g]) return $"Need {-c[g]:0} {Goods.Name[g]}"; return Me.credits < need ? $"Need {need:0} credits" : ""; }
@@ -185,7 +185,7 @@ namespace MLS.Sim
         void TickAliens(float dt)
         {
             if (S.tutorial) return; float t = (float)S.time, charm = Mod("charm") - 1; TickAsk(2);
-            if (tick % 50 == 0) foreach (var u in S.units.ToList()) if (u.faction > 2 && u.order == Order.Idle && u.auto == 0) Send(u, Order.AttackMove, S.buildings.FirstOrDefault(b => b.faction == 0)?.pos ?? WorldMap.Bases[0], 0);
+            if (tick % 50 == 0) foreach (var u in S.units.ToList()) if (u.faction > 2 && u.order == Order.Idle && u.auto == 0) Send(u, Order.AttackMove, S.buildings.FirstOrDefault(b => b.faction == 0)?.pos ?? Map.Bases[0], 0);
             foreach (var d in Peoples.ToList())
             {
                 if (d.kind != "alien") { var r = S.factions[d.id]; if (r.embassy && r.attitude < 80) r.attitude += 0.02f * dt; continue; } var x = S.factions[d.id]; if (!x.alive) continue; bool war = AtWar(d.id);

@@ -41,7 +41,7 @@ namespace MLS
         // ---------------------------------------------------------------- big news at the top
         void Announce(string a, string b, string c) { if (a.StartsWith("PHASE")) { bans.RemoveAll(x => x.a.StartsWith("PHASE")); if (banOn && banA.text.StartsWith("PHASE")) banOn = false; } bans.Add(new Ban { a = a, b = b, c = c }); }
         /// <summary>A new age began.</summary>
-        public void NewAge() { if (M.AutoPlay) return; ClosePanel(); Announce("A NEW AGE", "The " + G.Age.name + " Age", G.Age.text); if (M.View == "earth" && G.S.age == 2) M.Earth.Focus(WorldMap.Bases[0], 95); }
+        public void NewAge() { if (M.AutoPlay) return; ClosePanel(); Announce("A NEW AGE", "The " + G.Age.name + " Age", G.Age.text); if (M.View == "earth" && G.S.age == 2) M.Earth.Focus(G.Map.Bases[0], 95); }
         void TickBanner()
         {
             bool can = !Blocking && open == "" && M.View != "design" && M.View != "battle" && M.View != "menu" && M.View != "intro" && !pauseP.gameObject.activeSelf; float q = Time.unscaledTime - bannerAt; if (banOn && q > 6.5f) banOn = false; if (!banOn && can && bans.Count > 0) { var x = bans[0]; bans.RemoveAt(0); banA.text = x.a; banB.text = x.b; banC.text = x.c; banOn = true; bannerAt = Time.unscaledTime; q = 0; } bool on = banOn && can; if (bannerP.gameObject.activeSelf != on) bannerP.gameObject.SetActive(on); if (on) { bannerG.alpha = Mathf.Clamp01(Mathf.Min(q / 0.35f, (6.5f - q) / 0.8f)); bannerP.localScale = Vector3.one * (0.97f + 0.03f * Mathf.Clamp01(q / 0.35f)); }
@@ -72,7 +72,7 @@ namespace MLS
         }
 
         // ---------------------------------------------------------------- the pointer
-        Btn Find(Transform on, string text) { Btn best = null; foreach (var b in on.GetComponentsInChildren<Btn>()) { foreach (var t in b.GetComponentsInChildren<Text>()) if (t.text == text) return b; else if (best == null && t.text.StartsWith(text)) best = b; } return best; }
+        Btn Find(Transform on, string text) { text = Label.Local(text); Btn best = null; foreach (var b in on.GetComponentsInChildren<Btn>()) { foreach (var t in b.GetComponentsInChildren<Text>()) if (t.text == text) return b; else if (best == null && t.text.StartsWith(text)) best = b; } return best; }
         /// <summary>Where the step wants the player to look: something on the screen, or a place in the world.</summary>
         public bool PointAt(out Rect ui, out Vector3 world, out bool inWorld)
         {
@@ -95,9 +95,9 @@ namespace MLS
                     case "mission": if (open != "spies") c = tabs["spies"]; else c = spyAt != 1 ? Find(panel, G.FDef(1).name) : Find(panel, "Watch"); break;
                     case "yard": if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else { c = Find(sideC, "Build the shipyard") ?? Find(sideC, "Shipyard"); if (c == null || !sideP.gameObject.activeSelf) { c = null; w = M.System_.BodyPos(Home); } } break;
                     case "barge": if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else { c = Find(sideC, "Mining Barge") ?? Find(sideC, "Shipyard"); if (c == null || !sideP.gameObject.activeSelf) { c = null; w = M.System_.BodyPos(Home); } } break;
-                    case "dig": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && G.IsBarge(x)); if (f == null || f.leg != "") return false; if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else c = SelFleet == f.id ? Find(sideC, "Moon") : Find(listC, f.name); break; }
+                    case "dig": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && G.IsBarge(x)); if (f == null || f.leg != "") return false; if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else c = SelFleet == f.id ? Find(sideC, G.SDef(0).bodies[G.MoonBody].name) : Find(listC, f.name); break; }
                     case "design": if (M.View != "design") c = tabs["design"]; else { var st0 = ShipStats.Of(Db, M.Design.Hull, M.Design.Parts, false, M.Design.Skin); c = Find(dBottom, st0.colony && st0.problem == "" && Enumerable.Range(Goods.Ice, Goods.Count - Goods.Ice).All(g => st0.cost[g] <= G.Me[g] || g == Goods.Ice) ? "Save and build" : "Colony"); } break;
-                    case "settle": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && x.ships.Any(z => G.Stats(z.design).colony)); if (f == null || f.colonize >= 0) return false; if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else c = SelFleet == f.id ? Find(sideC, "Moon") : Find(listC, f.name); break; }
+                    case "settle": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && x.ships.Any(z => G.Stats(z.design).colony)); if (f == null || f.colonize >= 0) return false; if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else c = SelFleet == f.id ? Find(sideC, G.SDef(0).bodies[G.MoonBody].name) : Find(listC, f.name); break; }
                     case "sail": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && x.path.Count == 0 && G.FleetHasWarp(x)); if (f == null) return false; if (M.View != "galaxy") c = tabs["galaxy"]; else if (SelFleet != f.id) c = Find(listC, f.name); else w = M.Galaxy.Pos(G.SDef(0).links[0]); break; }
                     case "enemy": if (M.Battle != null) { var f = M.Battle.sim.Alive(1).OrderBy(x => { var p = Look.Cam.WorldToViewportPoint(new Vector3(x.pos.x, x.y, x.pos.y)); return p.z < 0 ? 99 : (new Vector2(p.x, p.y) - Vector2.one * 0.5f).magnitude; }).FirstOrDefault(); if (f != null) w = new Vector3(f.pos.x, f.y, f.pos.y); } break;
                     case "btn": c = Find(root, a); break;
@@ -119,7 +119,7 @@ namespace MLS
         /// <summary>A good free place for a building, near the middle of the picture.</summary>
         V2 Spot(string type)
         {
-            var d = Db.Building(type); if (spotType == type && G.PlacementProblem(type, spotFor) == "") return spotFor; spotType = type; var hq = WorldMap.Bases[0]; V2 best = hq; float bd = 1e9f; var eye = new V2(M.Earth.rig.at.x, M.Earth.rig.at.z); if (G.Ground(d) != null) { foreach (var q in G.Ground(d)) if (G.PlacementProblem(type, q) == "") { float x = V2.Dist(q, hq) + (Clear(M.Earth.ground.On(q, 0.5f)) ? 0 : 60); if (x < bd) { bd = x; best = q; } } return spotFor = best; }
+            var d = Db.Building(type); if (spotType == type && G.PlacementProblem(type, spotFor) == "") return spotFor; spotType = type; var hq = G.Map.Bases[0]; V2 best = hq; float bd = 1e9f; var eye = new V2(M.Earth.rig.at.x, M.Earth.rig.at.z); if (G.Ground(d) != null) { foreach (var q in G.Ground(d)) if (G.PlacementProblem(type, q) == "") { float x = V2.Dist(q, hq) + (Clear(M.Earth.ground.On(q, 0.5f)) ? 0 : 60); if (x < bd) { bd = x; best = q; } } return spotFor = best; }
             for (int i = 0; i < 120; i++) { var p = Game.Snap(hq + V2.FromHeading(i * 0.7f) * (20 + i * 0.32f), d.size); if (G.PlacementProblem(type, p) != "") continue; float x = V2.Dist(p, eye) + V2.Dist(p, hq) * 0.5f; if (!Clear(M.Earth.ground.On(p, 0.5f))) x += 80; if (G.S.buildings.Any(b => V2.Dist(b.pos, p) < (Db.Building(b.type).size + d.size) * 2 + 4)) x += 60; if (x < bd) { bd = x; best = p; } } return spotFor = best;
         }
         void Pointer(TutStep st)

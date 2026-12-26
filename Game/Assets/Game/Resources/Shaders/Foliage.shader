@@ -1,10 +1,10 @@
 Shader "MLS/Foliage"
 {
-    Properties { _MainTex ("Leaves", 2D) = "white" {} _Color ("Tint", Color) = (1,1,1,1) _Wind ("Wind", Float) = 0.12 _Cut ("Cut-off", Range(0,1)) = 0.42 }
+    Properties { _MainTex ("Leaves", 2D) = "white" {} _Color ("Tint", Color) = (1,1,1,1) _Hue ("Other colour, alpha how much", Color) = (1,1,1,0) _Wind ("Wind", Float) = 0.12 _Cut ("Cut-off", Range(0,1)) = 0.42 }
     HLSLINCLUDE
     #include "MLSCommon.hlsl"
     CBUFFER_START(UnityPerMaterial)
-    float4 _Color; float _Wind, _Cut;
+    float4 _Color, _Hue; float _Wind, _Cut;
     CBUFFER_END
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
     #include "MLSPasses.hlsl"
@@ -31,7 +31,7 @@ Shader "MLS/Foliage"
             float4 frag(V i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i); float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv); clip(t.a - _Cut); float3 root = TransformObjectToWorld(float3(0, 0, 0)); float v = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, root.xz * 0.017, 0).g;
-                Surf s; s.albedo = t.rgb * _Color.rgb * lerp(float3(0.75, 0.85, 0.7), float3(1.35, 1.15, 0.85), v); s.normal = normalize(i.n); s.metal = 0; s.smooth = 0.22; s.ao = saturate(0.45 + i.op.y * 0.075); s.wrap = 0.55; s.emission = 0; return float4(Air(Shade(s, i.wp, i.cs), i.wp), 1);
+                Surf s; s.albedo = lerp(t.rgb * _Color.rgb, dot(t.rgb, float3(0.30, 0.55, 0.15)) * _Hue.rgb, _Hue.a) * lerp(float3(0.75, 0.85, 0.7), float3(1.35, 1.15, 0.85), v); s.normal = normalize(i.n); s.metal = 0; s.smooth = 0.22; s.ao = saturate(0.45 + i.op.y * 0.075); s.wrap = 0.55; s.emission = 0; return float4(Air(Shade(s, i.wp, i.cs), i.wp), 1);
             }
             ENDHLSL
         }

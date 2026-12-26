@@ -4,10 +4,10 @@ using System.Linq;
 
 namespace MLS.Sim
 {
-    /// <summary>The stars: fourteen that are the same in every game, and thirty that are not. Nobody sees a star before somebody has been next to it.</summary>
+    /// <summary>The stars: fourteen near home, and thirty-six further out. Nobody sees a star before somebody has been next to it.</summary>
     public partial class Game
     {
-        public const int Maw = 13, FirstCiv = 7, NewStars = 30, NewCivs = 12;
+        public const int Maw = 13, FirstCiv = 7, NewStars = 36, NewCivs = 15;
         List<SystemDef> sky = new List<SystemDef>(); readonly Dictionary<long, List<int>> routes = new Dictionary<long, List<int>>(); int[] homes = new int[0];
         public IReadOnlyList<SystemDef> Sky => sky;
         public SystemDef SDef(int id) => sky[id];
@@ -16,7 +16,7 @@ namespace MLS.Sim
         /// <summary>Puts the fixed stars and those of this game together. Lanes always go both ways.</summary>
         void BuildSky()
         {
-            sky = Db.galaxy.Select(d => new SystemDef { id = d.id, name = d.name, star = d.star, x = d.x, y = d.y, z = d.z, owner = d.owner, @event = d.@event, links = new List<int>(d.links), bodies = d.bodies }).ToList(); sky.AddRange(S.extra);
+            sky = Near.Select(d => new SystemDef { id = d.id, name = d.name, star = d.star, x = d.x, y = d.y, z = d.z, owner = d.owner, @event = d.@event, links = new List<int>(d.links), bodies = d.bodies }).ToList(); sky.AddRange(S.extra);
             foreach (var e in S.extra) foreach (int l in e.links) if (!sky[l].links.Contains(e.id)) sky[l].links.Add(e.id);
             routes.Clear(); homes = new int[FirstCiv + S.civs.Count]; foreach (var s in sky) if (s.owner > 0) homes[s.owner] = s.id;
         }
@@ -43,7 +43,7 @@ namespace MLS.Sim
         // ---------------------------------------------------------------- a new sky for every game
         void MakeSky()
         {
-            var r = new Rng((uint)(S.seed * 7919 + 77)); S.extra.Clear(); S.civs.Clear(); var all = Db.galaxy.ToList(); var names = Db.peoples.stars.Where(n => all.All(s => s.name != n)).ToList(); int first = all.Count;
+            var r = new Rng((uint)(S.seed * 7919 + 77)); S.extra.Clear(); S.civs.Clear(); var all = Near.ToList(); var names = (S.home.Earth ? Db.peoples.stars : Db.home.stars).Where(n => all.All(s => s.name != n)).ToList(); int first = all.Count;
             float Far(SystemDef a, float x, float y, float z) => (float)Math.Sqrt((a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) + (a.z - z) * (a.z - z));
             var spots = new List<(float x, float y, float z)>(); for (int guard = 0; guard < 6000 && spots.Count < NewStars; guard++)
             {
@@ -54,8 +54,8 @@ namespace MLS.Sim
                 int k = r.Int(names.Count); var s = new SystemDef { id = all.Count, name = names[k], x = (float)Math.Round(p.x, 1), y = (float)Math.Round(p.y, 1), z = (float)Math.Round(p.z, 1), star = "MMMKKKGGFA"[r.Int(10)].ToString() }; names.RemoveAt(k);
                 var near = all.Where(o => o.id != 0 && o.id != Maw).OrderBy(o => Far(o, s.x, s.y, s.z)).ToList(); s.links.Add(near[0].id); if (Far(near[1], s.x, s.y, s.z) < 46 && r.Chance(0.55f)) s.links.Add(near[1].id); all.Add(s); S.extra.Add(s);
             }
-            // who lives where: somebody like us close by, the old ones far away
-            var pool = Db.peoples.cultures.Where(c => c.home != "" && c.gal == 0).ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 2, 3, 2, 3, 4, 4 }; var at = new List<SystemDef>();
+            // who lives where: all peoples of the book, somebody like us close by, the old ones far away
+            var pool = Db.peoples.cultures.Where(c => c.home != "" && c.gal == 0).ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 2, 3, 2, 3, 2, 4, 3, 4, 4 }; var at = new List<SystemDef>();
             for (int i = 0; i < NewCivs; i++)
             {
                 int lv = levels[i]; var fit = pool.Where(c => c.level == lv && (i > 0 || c.temper == "open")).ToList(); if (fit.Count == 0) fit = pool; var c = fit[r.Int(fit.Count)]; pool.Remove(c); int from = i * line.Count / NewCivs; var home = line.Skip(from).FirstOrDefault(s => at.All(o => o != s && !o.links.Contains(s.id) && !s.links.Contains(o.id))) ?? line.First(s => !at.Contains(s)); at.Add(home); int id = FirstCiv + i; home.owner = id;

@@ -22,10 +22,11 @@ namespace MLS.Sim
 
         public Game(Database db) { Db = db; }
 
-        public static Game New(Database db, string difficulty, int seed)
+        /// <summary>earth: begin on Earth, whatever the seed says. film: the old land and sky, for the opening film.</summary>
+        public static Game New(Database db, string difficulty, int seed, bool earth = false, bool film = false)
         {
             var g = new Game(db) { S = new GameState { difficulty = difficulty, seed = seed, rng = new Rng((uint)(seed * 2654435 + 77)) } };
-            g.Map = new WorldMap(TerrainSeed);
+            if (!film) g.MakeHome(earth); g.Map = WorldMap.Of(g.S.home.land);
             foreach (var f in db.factions) g.S.factions.Add(new Faction { id = f.id, attitude = f.attitude, met = f.kind == "rival" || f.id == 0 });
             var st = db.balance.start; var me = g.Me;
             foreach (var x in st) me[Goods.Index(x.Key)] = x.Value;
@@ -34,12 +35,9 @@ namespace MLS.Sim
             return g;
         }
 
-        /// <summary>One hand-checked continent; the seed changes the course of the game, not the map.</summary>
-        public const int TerrainSeed = 11;
-
         public static Game Load(Database db, string json)
         {
-            var g = new Game(db) { S = Json.Read<GameState>(json), Map = new WorldMap(TerrainSeed) };
+            var g = new Game(db) { S = Json.Read<GameState>(json) }; g.Map = WorldMap.Of(g.S.home.land);
             g.BuildSky(); g.Migrate();
             g.RebuildCaches(); g.UpdateFog();
             return g;
@@ -83,7 +81,7 @@ namespace MLS.Sim
         {
             techSet.Clear(); mods.Clear();
             void Take(Dictionary<string, float> l) { foreach (var m in l) { mods.TryGetValue(m.Key, out var o); mods[m.Key] = o + m.Value; } }
-            foreach (var t in S.techs) { techSet.Add(t); Take(Db.Tech(t).mod); } for (int i = 0; i < S.roads.Count; i++) { var r = Road(i + 1); if (r != null) Take(r.mod); } foreach (int f in S.secrets) Take(CultureOf(f).secret.mod); stats.Clear();
+            foreach (var t in S.techs) { techSet.Add(t); Take(Db.Tech(t).mod); } for (int i = 0; i < S.roads.Count; i++) { var r = Road(i + 1); if (r != null) Take(r.mod); } foreach (int f in S.secrets) Take(CultureOf(f).secret.mod); if (Trait != null) Take(Trait.mod); stats.Clear();
         }
         public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has) && NeedsMet(t); }
         /// <summary>Some knowledge starts with something you hold in your hand.</summary>

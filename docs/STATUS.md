@@ -1,8 +1,19 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.7.1: the game says where to find what you lack. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
+Date: 26 December 2026. Version 0.8.0: every new game is another world. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.8.0
+
+- **Every new game has its own land,** drawn by the game itself: eight kinds (a mountain chain, straits, an inland sea, rivers, table mountains, lakes, a crater, fjords), with the three powers in other corners each time. Every land is checked before you get it: all bases can reach each other, and there is room and ore to start.
+- **Home is not always Earth.** The world, its moon, its sun and the other planets get their own names and order. Nine climates change the ground, the trees, the water, the sky and how the world looks from space: green, autumn, dry, savanna, snow, jungle, ash, violet, teal. About one game in seven is still Earth, with a new land. Every home has one small gift, for example towns that grow 20% faster.
+- **All 23 peoples of other stars are in every game** (it was a draw of 19 before), at 50 stars instead of 44, most of them with new places and names.
+- **The New game window shows the world first:** the globe, its name and sun, the land as a map, its gift. "Another world" draws a new one, "Earth" gives Earth.
+- The film, the tutorial and every text use the names of the new home.
+- **Games that are already going on keep exactly their map, stars and peoples.** The old land comes out bit for bit the same.
+
+Checked on 26 December: rules 224259 checks passed, 0 failed (240 new games: 240 different lands, 197 other homes, 43 times Earth; saved games of 0.3.0 to 0.6.0 played on, and a copy of the owner's game); virtual mouse 147 of 147 on random worlds; the tutorial pupil finishes on 9 random worlds, 0 errors; two whole games in the real build played to minute 80 with the armada beaten; difficulty with the scripted player, 16 games each, rules only: Easy 16 won, Normal 12, Hard 9 (0.7.0: 16, 13, 11). Every climate looked at in pictures. Not checked: no person has played a new world yet; in long games the scripted player still stops at the Great Ring for want of credits, so the second chapter was not played to its end on a new world.
 
 ## New in 0.7.1
 
@@ -139,6 +150,7 @@ Troops on other worlds, walking on planets, more alien civilizations, a longer c
 
 - `tools\unity.sh setup|build` prepares the project and makes the Windows build (about 20 seconds after the first time).
 - `tools\film.sh`, `tools\tut.sh <new name>`: the film and the tutorial, with pictures. `QUIET=1` in front of `tut.sh`, `ui.sh` or `play.sh` runs them without a window.
+- `tools\quiet.sh worlds <new name> -seeds 1,2,3 [-short 1]`: pictures of new worlds; `tools\quiet.sh intro <new name> -home 3`: the film for the home of that seed.
 - `tools\quiet.sh kin|kinearth|kinfleet <new name> [-races a,b]`: pictures of what the peoples build, without a window.
 - `tools\shots.sh <scenes> [name]`, `tools\ui.sh`, `tools\play.sh [name] [difficulty] [seed]`: pictures and logs land in `Logs\`. Test runs keep their saves in a folder of their own.
 - Rules: `Game\Assets\Game\Sim` (no Unity in it). Numbers: `Game\Assets\Game\Resources\Data`.

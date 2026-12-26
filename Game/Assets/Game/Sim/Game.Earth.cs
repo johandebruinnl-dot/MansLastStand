@@ -12,10 +12,10 @@ namespace MLS.Sim
 
         void SetupEarth()
         {
-            foreach (int f in new[] { 0, 1, 2 }) AddBuilding("hq", f, WorldMap.Bases[f], true);
+            foreach (int f in new[] { 0, 1, 2 }) AddBuilding("hq", f, Map.Bases[f], true);
             for (int f = 0; f <= 2; f++)
             {
-                var c = WorldMap.Bases[f]; var dir = (new V2(0, 0) - c).Norm;
+                var c = Map.Bases[f]; var dir = (new V2(0, 0) - c).Norm;
                 AddUnit("scout", f, c + dir * 20); AddUnit("tank", f, c + dir * 20 + new V2(7, 0)); if (f > 0) AddUnit("tank", f, c + dir * 20 + new V2(-7, 0));
                 S.factions[f].waveTimer = f == 0 ? 0 : Diff.rivalFirstWave + (f == 2 ? 150 : 0); S.factions[f].budget = f == 0 ? 0 : 260;
             }
@@ -423,12 +423,12 @@ namespace MLS.Sim
                     int enemy = calm || S.rng.Chance(0.25f) ? 3 - f : 0; if (enemy != 0 && (!S.factions[enemy].alive || S.factions[enemy].pact && x.pact)) enemy = calm ? -1 : 0;
                     if (size >= 2 && enemy >= 0)
                     {
-                        var home = WorldMap.Bases[f]; var goal = S.buildings.Where(b => b.faction == enemy).OrderBy(b => V2.Dist(b.pos, home) + S.rng.Range(0, 60)).FirstOrDefault();
+                        var home = Map.Bases[f]; var goal = S.buildings.Where(b => b.faction == enemy).OrderBy(b => V2.Dist(b.pos, home) + S.rng.Range(0, 60)).FirstOrDefault();
                         if (goal != null) { CommandUnits(army.OrderBy(u => V2.Dist(u.pos, home)).Take(size).ToList(), Order.AttackMove, goal.pos, 0); x.waves++; if (enemy == 0) { Say(FDef(f).name + " sends an attack force.", "warn", "earth", -1, goal.pos); Emit("warnAttack"); Mark("wave" + f + "_" + x.waves); } }
                     }
                 }
                 // units that finished an attack come home
-                if (tick % 200 == 0) foreach (var u in army) if (u.order == Order.Idle && u.auto == 0 && V2.Dist(u.pos, WorldMap.Bases[f]) > 110) { var foe = S.buildings.Where(b => Hostile(b.faction, f)).OrderBy(b => V2.Dist(b.pos, u.pos)).FirstOrDefault(); if (foe != null && V2.Dist(foe.pos, u.pos) < 90 && !calm) Send(u, Order.AttackMove, foe.pos, 0); else Send(u, Order.Move, WorldMap.Bases[f] + V2.FromHeading(u.id) * 30, 0); }
+                if (tick % 200 == 0) foreach (var u in army) if (u.order == Order.Idle && u.auto == 0 && V2.Dist(u.pos, Map.Bases[f]) > 110) { var foe = S.buildings.Where(b => Hostile(b.faction, f)).OrderBy(b => V2.Dist(b.pos, u.pos)).FirstOrDefault(); if (foe != null && V2.Dist(foe.pos, u.pos) < 90 && !calm) Send(u, Order.AttackMove, foe.pos, 0); else Send(u, Order.Move, Map.Bases[f] + V2.FromHeading(u.id) * 30, 0); }
                 // the space race
                 if (!x.launched) { x.raceProgress += dt / (f == 2 ? 1500f : 1800f) * (0.7f + 0.3f * Diff.rivalIncome) * (works ? 1 : 0.6f); if (x.raceProgress >= 1) { x.launched = true; if (!S.firstLaunch) { S.firstLaunch = true; Say(FDef(f).name + " is the first in space. The prize is theirs, the stars are not.", "warn", "earth"); } else Say(FDef(f).name + " reaches orbit.", "info"); } }
                 if (x.attitude < FDef(f).attitude) x.attitude += 0.012f * dt;
@@ -437,7 +437,7 @@ namespace MLS.Sim
 
         bool FindSpot(int f, BuildingDef d, out V2 at)
         {
-            var home = WorldMap.Bases[f]; at = home;
+            var home = Map.Bases[f]; at = home;
             if (Ground(d) != null) { foreach (var q in Ground(d).OrderBy(q => V2.Dist(q, home))) if (V2.Dist(q, home) < 190 && PlacementProblem(d.id, q, f) == "") { at = q; return true; } return false; }
             bool guard = d.weapon != null; float toC = (new V2(0, 0) - home).Heading;
             for (int k = 0; k < 90; k++)

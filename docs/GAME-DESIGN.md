@@ -12,7 +12,7 @@ Written 26 December 2026. Anything the owner did not say themselves is marked **
 | Research is the main line: progress lets you build a bigger, spacefaring civilization | A tree in seven ages and seven lines. Every new building, ship part and distance you can travel comes from research |
 | Discovery, like No Man's Sky | Unknown star systems, planets, and finds that ask you to make a choice |
 | Design your own ships from components, like Eve Online; combine industry and mechanics | Ship designer: hull plus parts in slots. Parts come out of your own Industrial Plants |
-| Meet other spacefaring civilizations, some hostile, some friendly, and trade | Twenty-two peoples in every game, with trade, pacts, alliances, requests, spies and war |
+| Meet other spacefaring civilizations, some hostile, some friendly, and trade | Twenty-five peoples in every game (two at home, 23 at other stars), with trade, pacts, alliances, requests, spies and war |
 | An ancient civilization nobody can find, a little like Stargate; ships are not the only way to the stars | Seven signs, a door on the Moon that teams walk through, and a Great Ring for fleets |
 | Travel to other galaxies, with other resources and technologies, and the attention of those who live there | The Lantern and the Garden, star glass and living amber, and old peoples who notice every trip |
 | The owner's own pictures of the aliens | All twenty are in: portraits, and full pictures when you meet somebody |
@@ -33,12 +33,22 @@ real time, and there is always time to think, as in Civilization. A space battle
 
 1. **Earth**: base building and ground war, seen from an angled camera that can turn, tilt and zoom.
 2. **Star system**: planets, the orbital shipyard, colonies and fleets.
-3. **Star map**: 44 stars, 30 of them different in every game, hidden in mist until a ship has been next door. Fleets travel along jump lanes. Two more galaxies of nine stars open later.
+3. **Star map**: 50 stars, different in every game, hidden in mist until a ship has been next door. Fleets travel along jump lanes. Two more galaxies of nine stars open later.
 4. **Battle**: your designed ships against theirs, commanded directly or resolved by the same rules without watching.
 
 Two smaller places belong to them: a base on another world, and the door on the Moon (`R`).
 
 `F1` to `F4` switch between Earth, Sol, the star map and the ship designer. Nothing stops while you look elsewhere.
+
+## Another world every time (0.8.0)  [choice]
+
+The owner: "I want you to randomize maps, world maps, because they need to be different every single time. It doesn't necessarily need to
+be the Earth Sol system." So one number, the seed, makes the whole game: the land, the home, the sun, the stars and who lives there.
+
+- **Land** (`Sim/WorldMap.cs`): one of eight kinds, then noise, rivers and bays. A land that cannot be played is thrown away and drawn again (at most twelve times; in 240 games never more than twice).
+- **Home** (`Sim/Game.Home.cs`, `Resources/Data/home.json`): names, climate, gift, and a chance of 15% for Earth. The texts of the game are written for Earth; `Game.Local` puts the other names in when they are shown.
+- **Fair**: every home system has what the first ships need (ice, helium-3, a world to settle), whatever the planets are called. A test proves it.
+- **Look** (`View/Climate.cs`, `View/Globe.cs`): colours for ground, trees, water and air; the globe is computed from the same seed.
 
 ## Economy
 
@@ -101,24 +111,24 @@ Which people looks like what is my **[choice]**, and easy to change (`Art/owner_
 |---|---|---|
 | 01 Ethereal | Lumen Choir | every game |
 | 02 Draconian | Drovane Clans | every game |
-| 03 Mantid Insectoid | Kithrik Brood | most games |
+| 03 Mantid Insectoid | Kithrik Brood | every game |
 | 04 Humanoid Aurelian | Ishari | every game, in the Lantern |
-| 05 Grey | Nommari | most games |
-| 06 Avian Skyborn | Tamarin Republic | most games |
-| 07 Cephalid | Ulumi Reef | most games |
-| 08 Crystalline Prism | Sehrin | most games |
-| 09 Lithic Titan | Buried of Ghorl | most games |
+| 05 Grey | Nommari | every game |
+| 06 Avian Skyborn | Tamarin Republic | every game |
+| 07 Cephalid | Ulumi Reef | every game |
+| 08 Crystalline Prism | Sehrin | every game |
+| 09 Lithic Titan | Buried of Ghorl | every game |
 | 10 Myconid | Rootmind | every game, in the Garden |
-| 11 Arboreal Sylvan | Quiet Fields of Oolan | most games |
+| 11 Arboreal Sylvan | Quiet Fields of Oolan | every game |
 | 12 Amphibian | Ommi Concord | every game |
 | 13 Arachnid | Sarrakh Dominion, the enemy | every game |
-| 14 Leviathan | Order of Aum | most games |
+| 14 Leviathan | Order of Aum | every game |
 | 15 Gelatinous Shapeshifter | Corvane Houses | every game, in the Garden |
-| 16 Plasmoid | Ilyxi Current, new for this picture | most games |
-| 17 Biomechanical Synth | Tik-Ankar Assembly | most games |
-| 18 Serpentine Naga | Throne of Vaskar | most games |
+| 16 Plasmoid | Ilyxi Current, new for this picture | every game |
+| 17 Biomechanical Synth | Tik-Ankar Assembly | every game |
+| 18 Serpentine Naga | Throne of Vaskar | every game |
 | 19 Felid Nomad | Hurrim Tribes | every game |
-| 20 Aerostat | Zefirat Caravans | most games |
+| 20 Aerostat | Zefirat Caravans | every game |
 
 Three peoples have no picture in the atlas and keep the portrait I made: Brasshaven, the Rustkin and the Pell. So do the two rivals
 on Earth, who are human.

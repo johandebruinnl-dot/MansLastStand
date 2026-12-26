@@ -226,14 +226,14 @@ namespace MLS.Sim
         /// <summary>The defence in orbit failed: what is left of the wave lands on Earth.</summary>
         void Descend(Fleet f)
         {
-            float str = Strength(f); int n = Math.Max(3, (int)Math.Round(str / Db.balance.landingDivisor)); var hq = S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "hq"); var home = hq?.pos ?? WorldMap.Bases[0]; float a0 = (new V2(0, 0) - home).Heading; var c = home + V2.FromHeading(a0 + S.rng.Range(-0.8f, 0.8f)) * 130;
+            float str = Strength(f); int n = Math.Max(3, (int)Math.Round(str / Db.balance.landingDivisor)); var hq = S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "hq"); var home = hq?.pos ?? Map.Bases[0]; float a0 = (new V2(0, 0) - home).Heading; var c = home + V2.FromHeading(a0 + S.rng.Range(-0.8f, 0.8f)) * 130;
             var kinds = new List<string>(); for (int left = n; left > 0;) { string k = kinds.Count % 3 == 2 ? "flyer" : kinds.Count % 6 == 4 && left > 2 ? "heavy" : "walker"; kinds.Add(k); left -= k == "heavy" ? 2 : 1; } n = kinds.Count; Soldiers(6, 6, c, kinds, home); foreach (int a in Peoples.Where(d => Civil(d.id) && S.factions[d.id].ally && S.factions[d.id].alive).Select(d => d.id).ToList()) { Soldiers(a, 0, home + V2.FromHeading(a0 + S.rng.Range(-0.6f, 0.6f)) * 34, LevelOf(a) > 2 ? new[] { "walker", "walker", "heavy" } : new[] { "walker", "walker" }, default); Say($"Soldiers of the {FDef(a).@short} land beside ours. They follow our orders.", "goal", "earth", -1, home); }
             S.landing = true; S.landed += n; DropFleet(f); Say($"The orbit is lost. {n} Sarrakh war machines are landing near our base!", "alarm", "earth", -1, c); Emit("alarm", c); Mark("landing" + S.landed);
         }
         void CheckVictory()
         {
             if (Over || S.chapter > 1 || S.armadaWave < 3 || S.battle != null) return; if (S.fleets.Any(f => f.role == "armada" && f.ships.Count > 0)) return;
-            bool left = false; foreach (var u in S.units) if (u.faction == 6) { left = true; if (tick % 50 == 0 && u.order == Order.Idle && u.auto == 0) Send(u, Order.AttackMove, (S.buildings.FirstOrDefault(b => b.faction == 0)?.pos) ?? WorldMap.Bases[0], 0); }
+            bool left = false; foreach (var u in S.units) if (u.faction == 6) { left = true; if (tick % 50 == 0 && u.order == Order.Idle && u.auto == 0) Send(u, Order.AttackMove, (S.buildings.FirstOrDefault(b => b.faction == 0)?.pos) ?? Map.Bases[0], 0); }
             if (left) return;
             EndChapter(S.landing ? "They took the sky and could not take the ground. When the smoke cleared, the Command Center still had its lights on. Humanity stands." : "The last Sarrakh ship broke up over the Moon at dawn. People on every continent went outside to watch. Humanity stands.");
         }

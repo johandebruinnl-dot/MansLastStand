@@ -14,6 +14,7 @@ static class Program
         string dir = a[0]; int games = a.Length > 1 ? int.Parse(a[1]) : 10; string diff = a.Length > 2 ? a[2] : "Normal"; bool v = a.Contains("-v"); int pi = Array.IndexOf(a, "-pace"); float pace = pi > 0 ? float.Parse(a[pi + 1], System.Globalization.CultureInfo.InvariantCulture) : 5;
         var db = Database.Load(n => File.ReadAllText(Path.Combine(dir, n + ".json"))); int ai = Array.IndexOf(a, "-armada"); if (ai > 0) db.balance.difficulty[diff].armada = float.Parse(a[ai + 1], System.Globalization.CultureInfo.InvariantCulture); int no = Array.IndexOf(a, "-noise"); if (no > 0) db.balance.noise = float.Parse(a[no + 1], System.Globalization.CultureInfo.InvariantCulture); Rude = a.Contains("-rude"); Greedy = a.Contains("-greedy"); if (a.Contains("-long")) Limit = 9000; var res = new List<Game>(); var sw = System.Diagnostics.Stopwatch.StartNew();
         if (a.Contains("-test")) return Tests.Run(db);
+        int li = Array.IndexOf(a, "-lands"); if (li > 0) { Lands(db, a[li + 1], int.Parse(a[li + 2]), int.Parse(a[li + 3])); return 0; }
         if (a.Contains("-ships")) { Ships(db); return 0; }
         int sv = Array.IndexOf(a, "-saves"); if (sv > 0) { Saves(db, a[sv + 1], a[sv + 2]); return 0; }
         if (v) { Run(db, diff, 1, pace, true); return 0; }
@@ -39,6 +40,20 @@ static class Program
     static void Inc(Game g, string k) { g.S.marks.TryGetValue(k, out var o); g.S.marks[k] = o + 1; }
     static string Med(List<Game> r, string k) => Med2(r, g => g.S.marks.TryGetValue(k, out var v) ? v : 0);
     static string Med2(List<Game> r, Func<Game, float> f) { var l = r.Select(f).OrderBy(x => x).ToList(); return $"{l[l.Count / 2]:0} ({l[0]:0}-{l[^1]:0})"; }
+    /// <summary>-lands folder first count: draws the lands of these seeds as small pictures, and says what they are.</summary>
+    static void Lands(Database db, string to, int first, int count)
+    {
+        var said = new string[count]; Parallel.For(0, count, i =>
+        {
+            int seed = first + i; var sw = System.Diagnostics.Stopwatch.StartNew(); var h = Game.HomeOf(db, seed); var m = new WorldMap(h.land); double t = sw.Elapsed.TotalMilliseconds; const int n = 200; var px = new byte[n * n * 3]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                var c = WorldMap.Center(x, n - 1 - y); float a = m.Height(c.x, c.y), lit = 0.75f + (m.Height(c.x - 3, c.y) - a) * 0.09f + (m.Height(c.x, c.y + 3) - a) * 0.09f; float r, g, b; if (a < 0.6f) { float d = Math.Clamp(1 + a / 9, 0, 1); r = 25 + 40 * d; g = 60 + 90 * d; b = 110 + 70 * d; } else { bool dr = m.Drivable(x, n - 1 - y), bu = m.Buildable(x, n - 1 - y); r = bu ? 120 : dr ? 150 : 120; g = bu ? 165 : dr ? 145 : 105; b = bu ? 85 : dr ? 95 : 95; if (a > 40) r = g = b = 215; if (dr && !m.Reachable(c)) { r = 205; g = 120; b = 190; } r *= lit; g *= lit; b *= lit; }
+                foreach (var q in m.deposits) if (V2.Dist(q, c) < 5) { r = 255; g = 150; b = 30; } foreach (var q in m.rocks) if (V2.Dist(q, c) < 5) { r = 90; g = 70; b = 60; } for (int k = 0; k < 3; k++) if (V2.Dist(m.Bases[k], c) < 11) { r = k == 0 ? 20 : 230; g = k == 1 ? 30 : k == 0 ? 90 : 200; b = k == 0 ? 255 : 20; } int o = (y * n + x) * 3; px[o] = (byte)Math.Clamp(r, 0, 255); px[o + 1] = (byte)Math.Clamp(g, 0, 255); px[o + 2] = (byte)Math.Clamp(b, 0, 255);
+            }
+            using (var f = File.Create(Path.Combine(to, $"land{seed:0000}.ppm"))) { f.Write(System.Text.Encoding.ASCII.GetBytes($"P6\n{n} {n}\n255\n")); f.Write(px); } var p = new Pathfinder(m); float Len(int u, int v) { var l = p.Find(m.Bases[u], m.Bases[v]); float s = 0; for (int k = 1; k < l.Count; k++) s += V2.Dist(l[k - 1], l[k]); return s; } int land = 0; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (m.Drivable(x, y)) land++;
+            said[i] = $"{seed,5} {h.world,-14} {h.climate,-8} {m.shape,-8} tries {m.Tries} {t,4:0} ms  roads {Len(0, 1),4:0} {Len(0, 2),4:0} {Len(1, 2),4:0}  room {m.Room(m.Bases[0]),4} {m.Room(m.Bases[1]),4} {m.Room(m.Bases[2]),4}  metal {m.deposits.Count} rock {m.rocks.Count}  land {land / 400}%";
+        }); foreach (var s in said) Console.WriteLine(s);
+    }
     static void Ships(Database db)
     {
         var g = Game.New(db, "Normal", 1);

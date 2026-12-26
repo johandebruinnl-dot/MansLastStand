@@ -74,9 +74,9 @@ namespace MLS.Sim
             var works = g.S.buildings.FirstOrDefault(b => b.faction == 0 && b.done && b.type == "works"); if (works == null) return; var army = g.S.units.Where(u => u.faction == 0 && u.type != "scout").ToList(); float t = (float)g.S.time; int cap = (int)Math.Min(16, 3 + t / 150);
             if (army.Count + works.queue.Count < cap && works.queue.Count < 2) { string type = g.Has("composites") && rng.Chance(0.4f) ? "heavy" : g.Has("rocketry") && rng.Chance(0.3f) ? "launcher" : "tank"; if (g.Me.metal > g.Db.Unit(type).metal + 60) g.Train(works.id, type); }
             var scout = g.S.units.FirstOrDefault(u => u.faction == 0 && u.type == "scout"); if (scout != null && scout.order == Order.Idle && t < 1500) g.Command(new[] { scout.id }, Order.Move, new V2(rng.Range(-300, 300), rng.Range(-300, 300)));
-            var foe = g.S.units.Where(u => u.faction != 0 && g.Hostile(u.faction, 0) && g.Visible(u.pos)).OrderBy(u => V2.Dist(u.pos, WorldMap.Bases[0])).FirstOrDefault();
-            if (foe != null && V2.Dist(foe.pos, WorldMap.Bases[0]) < 170) { var idle = army.Where(u => u.order != Order.AttackMove).Select(u => u.id).ToList(); if (idle.Count > 0) g.Command(idle, Order.AttackMove, foe.pos); }
-            else { var away = army.Where(u => u.order == Order.Idle && V2.Dist(u.pos, WorldMap.Bases[0]) > 95).Select(u => u.id).ToList(); if (away.Count > 0) g.Command(away, Order.Move, WorldMap.Bases[0] + (new V2(0, 0) - WorldMap.Bases[0]).Norm * 55); }
+            var foe = g.S.units.Where(u => u.faction != 0 && g.Hostile(u.faction, 0) && g.Visible(u.pos)).OrderBy(u => V2.Dist(u.pos, g.Map.Bases[0])).FirstOrDefault();
+            if (foe != null && V2.Dist(foe.pos, g.Map.Bases[0]) < 170) { var idle = army.Where(u => u.order != Order.AttackMove).Select(u => u.id).ToList(); if (idle.Count > 0) g.Command(idle, Order.AttackMove, foe.pos); }
+            else { var away = army.Where(u => u.order == Order.Idle && V2.Dist(u.pos, g.Map.Bases[0]) > 95).Select(u => u.id).ToList(); if (away.Count > 0) g.Command(away, Order.Move, g.Map.Bases[0] + (new V2(0, 0) - g.Map.Bases[0]).Norm * 55); }
         }
 
         void Space()
@@ -102,7 +102,7 @@ namespace MLS.Sim
             int best = -1; float top = 0; var d = g.SDef(f.sys); float[] enough = { 9e9f, 9e9f, 0, 0, 400, 300, 300, 300, 200, 200 }, worth = { 0.1f, 0.1f, 0, 0, 1.0f, 1.1f, 1.3f, 2.2f, 3, 3 };
             for (int i = 0; i < d.bodies.Count; i++)
             {
-                if (g.SendProblem(f, i) != "" || g.S.fleets.Any(x => x != f && x.faction == 0 && x.sys == f.sys && x.goal == i)) continue; float v = 0; if (!g.S.systems[f.sys].bodies[i].known) v = d.bodies[i].name == "Moon" ? 3 : d.bodies[i].field ? 1.2f : 0.3f;
+                if (g.SendProblem(f, i) != "" || g.S.fleets.Any(x => x != f && x.faction == 0 && x.sys == f.sys && x.goal == i)) continue; float v = 0; if (!g.S.systems[f.sys].bodies[i].known) v = f.sys == 0 && i == g.MoonBody ? 3 : d.bodies[i].field ? 1.2f : 0.3f;
                 else { foreach (var x in d.bodies[i].dig) { int k = Goods.Index(x.Key); v += x.Value * worth[k] * (k < Goods.Ice ? 0.3f : M.Clamp(1.4f - g.Me[k] / enough[k], 0.1f, 1.4f)); } v *= g.Richness(f.sys, i); }
                 v /= 30 + 2 * g.TripTime(f, -1, i); if (v > top) { top = v; best = i; }
             }

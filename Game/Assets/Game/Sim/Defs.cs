@@ -6,7 +6,7 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.7.1";
+        public const string Version = "0.8.0";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }
@@ -169,7 +169,7 @@ namespace MLS.Sim
     {
         public List<BuildingDef> buildings; public List<UnitDef> units; public List<TechDef> techs; public List<HullDef> hulls;
         public List<ComponentDef> components; public List<FactionDef> factions; public List<SystemDef> galaxy; public List<EventDef> events;
-        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules; public PeoplesDef peoples; public List<MissionDef> missions; public RingsDef rings;
+        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules; public PeoplesDef peoples; public List<MissionDef> missions; public RingsDef rings; public HomeBook home;
         readonly Dictionary<string, BuildingDef> b = new Dictionary<string, BuildingDef>();
         readonly Dictionary<string, UnitDef> u = new Dictionary<string, UnitDef>();
         readonly Dictionary<string, TechDef> t = new Dictionary<string, TechDef>();
@@ -186,7 +186,7 @@ namespace MLS.Sim
                 components = Json.Read<List<ComponentDef>>(text("components")), factions = Json.Read<List<FactionDef>>(text("factions")),
                 galaxy = Json.Read<List<SystemDef>>(text("galaxy")), events = Json.Read<List<EventDef>>(text("events")),
                 objectives = Json.Read<List<ObjectiveDef>>(text("objectives")), aliens = Json.Read<Dictionary<string, AlienDef>>(text("aliens")),
-                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules")), peoples = Json.Read<PeoplesDef>(text("peoples")), missions = Json.Read<List<MissionDef>>(text("missions")), rings = Json.Read<RingsDef>(text("rings"))
+                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules")), peoples = Json.Read<PeoplesDef>(text("peoples")), missions = Json.Read<List<MissionDef>>(text("missions")), rings = Json.Read<RingsDef>(text("rings")), home = Json.Read<HomeBook>(text("home"))
             };
             foreach (var x in d.buildings) d.b[x.id] = x;
             foreach (var x in d.units) d.u[x.id] = x;

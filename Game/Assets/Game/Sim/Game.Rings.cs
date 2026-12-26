@@ -52,7 +52,7 @@ namespace MLS.Sim
                 Home(made[2], def.people); Home(made[made.Count - 1], def.elder); var tales = def.events.ToList(); foreach (var s in made) { FarWorlds(s, r, def); if (s.owner < 0 && s != made[0] && tales.Count > 0) { int k = r.Int(tales.Count); s.@event = tales[k]; tales.RemoveAt(k); } } S.extra.AddRange(made);
             }
             // where the seven signs lie: at home, at three stars of our own, and at three out there
-            int from = Db.galaxy.Count, far = from + NewStars; var q = new Rng((uint)(S.seed * 31337 + 11)); R.signs.Clear(); void Put(int sys) => R.signs.Add(new Sign { sys = sys }); Put(0); Put(1 + q.Int(3)); var mid = S.extra.Where(s => s.gal == 0 && s.owner < 0 && s.x * s.x + s.z * s.z > 1600 && s.x * s.x + s.z * s.z < 9000).ToList(); if (mid.Count == 0) mid = S.extra.Where(s => s.gal == 0 && s.owner < 0).ToList(); Put(mid[q.Int(mid.Count)].id); Put(10); Put(far + 4 + q.Int(2)); Put(far + FarStars + 3 + q.Int(2)); Put(far + FarStars + 6 + q.Int(2));
+            int far = Db.galaxy.Count + S.extra.Count(s => s.gal == 0); var q = new Rng((uint)(S.seed * 31337 + 11)); R.signs.Clear(); void Put(int sys) => R.signs.Add(new Sign { sys = sys }); Put(0); Put(1 + q.Int(3)); var mid = S.extra.Where(s => s.gal == 0 && s.owner < 0 && s.x * s.x + s.z * s.z > 1600 && s.x * s.x + s.z * s.z < 9000).ToList(); if (mid.Count == 0) mid = S.extra.Where(s => s.gal == 0 && s.owner < 0).ToList(); Put(mid[q.Int(mid.Count)].id); Put(10); Put(far + 4 + q.Int(2)); Put(far + FarStars + 3 + q.Int(2)); Put(far + FarStars + 6 + q.Int(2));
         }
         void FarWorlds(SystemDef s, Rng r, FarDef def)
         {
@@ -64,7 +64,7 @@ namespace MLS.Sim
             }
         }
         /// <summary>The world where the door stands: our Moon, or the first solid ground there.</summary>
-        public int DoorBody(int sys) { var l = sky[sys].bodies; int k = sys == 0 ? l.FindIndex(b => b.name == "Moon") : l.FindIndex(b => !b.field && b.type != "gas" && b.type != "ringed"); return k < 0 ? 0 : k; }
+        public int DoorBody(int sys) { var l = sky[sys].bodies; int k = sys == 0 ? MoonBody : l.FindIndex(b => !b.field && b.type != "gas" && b.type != "ringed"); return k < 0 ? 0 : k; }
         public bool HasDoor(int sys) => sys == 0 || Gal(sys) > 0 || R.signs.Any(x => x.sys == sys && x.found);
         /// <summary>Can ships come out of a ring here?</summary>
         public bool RingAt(int sys) => sys == 0 ? GreatRing : sys == 10 ? R.signs.Count > 3 && R.signs[3].found && !R.broken : Gal(sys) > 0 && sys == EntryOf(Gal(sys)) && (S.systems[sys].visited || Known(sys));
@@ -93,7 +93,7 @@ namespace MLS.Sim
         public string LastProblem() => !Has("lastdoor") ? "Research The Last Address first" : R.last >= 1 ? "It is open" : R.last >= 0 ? "It is opening" : R.shut ? "The door is shut" : R.strikeBy >= 0 ? "Not while somebody is coming through" : Missing(Db.rings.last.Price);
         public string OpenLast()
         {
-            string p = LastProblem(); if (p != "") return p; Pay(Db.rings.last.Price); R.last = 0; R.calls = 0; Say("Seven signs burn on the ring. The whole Moon hums. Everybody in three galaxies can hear this.", "alarm", "ring"); Emit("lastdoor"); return "";
+            string p = LastProblem(); if (p != "") return p; Pay(Db.rings.last.Price); R.last = 0; R.calls = 0; Say("Seven signs burn on the ring. Dust dances on the Moon. Everybody in three galaxies can hear this.", "alarm", "ring"); Emit("lastdoor"); return "";
         }
         /// <summary>Do the old ones of this galaxy let us pass?</summary>
         public bool ElderFriend(int gal) { var x = S.factions[ElderOf(gal)]; return !x.alive || x.ally || x.pact; }

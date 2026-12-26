@@ -80,9 +80,9 @@ namespace MLS.Sim
         /// <summary>What a barge or an explorer is doing, in a few words.</summary>
         public string Doing(Fleet f)
         {
-            string at = f.goal >= 0 ? SDef(f.sys).bodies[f.goal].name : ""; bool moon = at == "Moon"; string the = (moon ? "the " : "") + at;
+            string the = f.goal >= 0 ? Place(f.sys, f.goal) : "";
             switch (f.leg) { case "out": return "flying to " + the; case "survey": return "looking around on " + the; case "dig": return $"digging on {the}, {f.load.Sum:0} of {Hold(f):0}"; case "home": return $"bringing {f.load.Sum:0} home"; }
-            return f.site >= 0 ? "at " + SDef(f.sys).bodies[f.site].name : "waiting for orders";
+            return f.site >= 0 ? "at " + Place(f.sys, f.site) : "waiting for orders";
         }
         public static string LoadText(Purse p) { var l = new List<string>(); for (int g = 0; g < Goods.Count; g++) if (p[g] >= 0.5f) l.Add($"{p[g]:0} {Goods.Name[g]}"); return l.Count == 0 ? "nothing" : string.Join(", ", l); }
 

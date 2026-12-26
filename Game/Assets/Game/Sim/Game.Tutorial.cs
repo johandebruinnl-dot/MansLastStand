@@ -17,9 +17,9 @@ namespace MLS.Sim
         /// <summary>Answers questions about the screen ("view:system", "open:research"). The interface fills it in; without pictures the answer is no.</summary>
         public Func<string, bool> Sees; bool tutNext;
 
-        public static Game NewTutorial(Database db, int seed)
+        public static Game NewTutorial(Database db, int seed, bool earth = false)
         {
-            var g = New(db, "Easy", seed); g.S.tutorial = true; g.S.messages.Clear(); g.TutEnter(true); return g;
+            var g = New(db, "Easy", seed, earth); g.S.tutorial = true; g.S.messages.Clear(); g.TutEnter(true); return g;
         }
         /// <summary>The interface saw the player do something, like turning the camera.</summary>
         public void TutMark(string k) { if (S.tutorial) Mark("tut:" + k); }
@@ -73,7 +73,7 @@ namespace MLS.Sim
                 case "ordered": return S.yard.ordered;
                 case "bargeordered": return Barge() != null || S.yard.queue.Any(q => Stats(q.design).drill > 0);
                 case "bargesent": return KnownWorlds(0) > 0 || S.fleets.Any(f => f.faction == 0 && IsBarge(f) && f.leg != "");
-                case "seen": return S.systems[0].bodies[SDef(0).bodies.FindIndex(b => b.name == v)].known;
+                case "seen": return S.systems[0].bodies[v == "Moon" ? MoonBody : SDef(0).bodies.FindIndex(b => b.name == v)].known;
                 case "loads": return S.fleets.Where(f => f.faction == 0).Sum(f => f.trips) >= int.Parse(v);
                 case "field": return S.fleets.Any(f => f.faction == 0 && f.goal >= 0 && SDef(f.sys).bodies[f.goal].field);
                 case "mission": return S.marks.ContainsKey("mission"); case "missiondone": return S.marks.ContainsKey("missiondone");
@@ -117,13 +117,13 @@ namespace MLS.Sim
         /// <summary>A place just outside what we know, with iron in the ground if there is some.</summary>
         V2 TutSpot()
         {
-            var home = WorldMap.Bases[0]; foreach (var q in Map.deposits.OrderBy(q => V2.Dist(q, home))) { float d = V2.Dist(q, home); if (d > 62 && d < 150 && !Explored(q)) return q; }
+            var home = Map.Bases[0]; foreach (var q in Map.deposits.OrderBy(q => V2.Dist(q, home))) { float d = V2.Dist(q, home); if (d > 62 && d < 150 && !Explored(q)) return q; }
             var dir = (new V2(0, 0) - home).Heading; for (int k = 0; k < 40; k++) { var p = home + V2.FromHeading(dir + (k % 2 == 0 ? 1 : -1) * k * 0.08f) * 85; if (Map.Buildable((int)((p.x + WorldMap.Half) / WorldMap.Cell), (int)((p.y + WorldMap.Half) / WorldMap.Cell))) return p; }
             return home + V2.FromHeading(dir) * 60;
         }
         void TutRaid()
         {
-            if (S.tutIds.Count > 0) return; var home = WorldMap.Bases[0]; float a = (new V2(0, 0) - home).Heading; var at = home + V2.FromHeading(a) * 95;
+            if (S.tutIds.Count > 0) return; var home = Map.Bases[0]; float a = (new V2(0, 0) - home).Heading; var at = home + V2.FromHeading(a) * 95;
             for (int i = 0; i < 2; i++) { var u = AddUnit("tank", 1, at + new V2(i * 8 - 4, 4 - i * 8)); u.hp *= 0.5f; S.tutIds.Add(u.id); Send(u, Order.AttackMove, home + V2.FromHeading(a) * 58, 0); }
             S.tutSpot = home + V2.FromHeading(a) * 62; Say(TutRaidText, "warn", "earth", -1, at); Emit("warnAttack");
         }
@@ -144,10 +144,10 @@ namespace MLS.Sim
             switch (p[0])
             {
                 case "building": for (int g = 0; g < 8 && S.buildings.Count(b => b.faction == 0 && b.done && b.type == p[1]) < n; g++) { var half = S.buildings.FirstOrDefault(b => b.faction == 0 && !b.done && b.type == p[1]); if (half != null) { half.progress = 1; half.done = true; half.hp = Db.Building(half.type).hp; OnBuilt(half, Db.Building(half.type)); continue; } if (!Has(Db.Building(p[1]).tech)) Learn(Db.Building(p[1]).tech); Grow(p[1]); if (p[1] == "spaceport") Me.launched = S.firstLaunch = true; } break;
-                case "unit": while (S.units.Count(u => u.faction == 0 && u.type == p[1]) < n) AddUnit(p[1], 0, WorldMap.Bases[0] + V2.FromHeading(S.units.Count) * 26); break;
+                case "unit": while (S.units.Count(u => u.faction == 0 && u.type == p[1]) < n) AddUnit(p[1], 0, Map.Bases[0] + V2.FromHeading(S.units.Count) * 26); break;
                 case "techs": Learn("steam"); Learn("engines"); foreach (var t in Db.techs.Where(t => !Has(t.id) && t.era == 1)) if (S.techs.Count < int.Parse(p[1])) Learn(t.id); S.research = ""; S.researchProgress = 0; break;
                 case "age": while (S.roads.Count < S.age) S.roads.Add(Db.ages[S.roads.Count].roads[0].id); JumpToAge(int.Parse(p[1])); break;
-                case "modules": { var col = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")].colony; if (col != null && !col.modules.Any(m => m.done)) { col.modules.RemoveAll(m => m.slot == 0); col.modules.Add(new Module { type = "drill", slot = 0, progress = 1, done = true }); } break; }
+                case "modules": { var col = S.systems[0].bodies[MoonBody].colony; if (col != null && !col.modules.Any(m => m.done)) { col.modules.RemoveAll(m => m.slot == 0); col.modules.Add(new Module { type = "drill", slot = 0, progress = 1, done = true }); } break; }
                 case "gifts": S.factions[2].gifts++; Feel(2, 13, "Our gifts"); break;
                 case "agents": { var a = S.agents.FirstOrDefault(); if (a == null) S.agents.Add(a = new Agent { id = S.nextId++, name = AgentNames[S.rng.Int(AgentNames.Length)] }); a.mission = ""; a.progress = 0; a.trained = true; break; }
                 case "mission": Mark("mission"); break; case "missiondone": Mark("mission"); Mark("missiondone"); S.factions[1].insight = 0.5f; foreach (var a in S.agents) if (a.trained) { a.mission = ""; a.at = -1; a.progress = 0; } break;
@@ -157,10 +157,10 @@ namespace MLS.Sim
                 case "bargeordered": case "bargesent": case "seen": case "loads": case "field":
                 {
                     var f = Barge(); if (f == null) { foreach (var q in S.yard.queue.Where(q => Stats(q.design).drill > 0).ToList()) S.yard.queue.Remove(q); f = NewFleet(0, 0, "Barge " + ++S.barges, "mine"); f.ships.Add(TutShip("Mining Barge", "barge", "mine")); }
-                    if (p[0] == "bargeordered") break; int moon = SDef(0).bodies.FindIndex(x => x.name == "Moon"); if (p[0] == "field") { SendTo(f.id, SDef(0).bodies.FindIndex(x => x.field)); break; } if (f.leg == "") SendTo(f.id, moon); if (p[0] == "bargesent") break; Reveal(0, moon, f); if (p[0] == "seen") break; foreach (var x in SDef(0).bodies[moon].dig) Gain(Goods.Index(x.Key), 40 * x.Value); f.trips = Math.Max(f.trips, int.Parse(p[1])); break;
+                    if (p[0] == "bargeordered") break; int moon = MoonBody; if (p[0] == "field") { SendTo(f.id, SDef(0).bodies.FindIndex(x => x.field)); break; } if (f.leg == "") SendTo(f.id, moon); if (p[0] == "bargesent") break; Reveal(0, moon, f); if (p[0] == "seen") break; foreach (var x in SDef(0).bodies[moon].dig) Gain(Goods.Index(x.Key), 40 * x.Value); f.trips = Math.Max(f.trips, int.Parse(p[1])); break;
                 }
                 case "colonyready": if (ColonyShip() == null && ColonyCount(0) == 0) { var f = NewFleet(0, 0, "Colony Ship", "colony"); f.ships.Add(TutShip("Colony Ship", "pathfinder", "colony")); } break;
-                case "colonies": { var b = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")]; if (b.colony == null) b.colony = new Colony { faction = 0, founded = (float)S.time }; b.known = true; var f = ColonyShip(); if (f != null) DropFleet(f); break; }
+                case "colonies": { var b = S.systems[0].bodies[MoonBody]; if (b.colony == null) b.colony = new Colony { faction = 0, founded = (float)S.time }; b.known = true; var f = ColonyShip(); if (f != null) DropFleet(f); break; }
                 case "explored": { var s = S.systems[SDef(0).links[0]]; s.visited = true; break; }
                 case "charted": foreach (var s in S.systems) if (s.visited) { s.explored = true; s.eventDone = true; foreach (var w in s.bodies) w.known |= s.id != 0; } S.pendingEvent = ""; S.pendingEventSys = -1; break;
                 case "fought": if (S.battle != null) AutoResolve(); break;

@@ -26,14 +26,18 @@ namespace MLS
         public void Quality(int q) { var a = UniversalRenderPipeline.asset; if (a == null) return; a.renderScale = q == 0 ? 0.72f : 1; a.msaaSampleCount = q == 0 ? 1 : q == 1 ? 2 : 4; a.shadowCascadeCount = q == 0 ? 2 : 4; } public void Full(bool on) { if (on) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow); else Screen.SetResolution(1600, 900, FullScreenMode.Windowed); }
 
         // ---------------------------------------------------------------- games
+        /// <summary>The world of the next new game: another one every time, sometimes Earth.</summary>
+        public Cradle Next { get; private set; } public Homeland FilmOn { get; private set; }
+        public void Roll(bool earth = false) { Next = new Cradle(Db, UnityEngine.Random.Range(1, 999999), earth); }
         public void NewGame(string difficulty)
         {
-            int seed = UnityEngine.Random.Range(1, 99999); bool learn = difficulty == "Tutorial"; void Begin() => StartCoroutine(Open(() => learn ? Game.NewTutorial(Db, seed) : Game.New(Db, difficulty, seed), "Building the world")); bool seen = AutoTest.Running || PlayerPrefs.GetInt("intro", 0) == 1; if (learn || !seen) PlayIntro(Begin); else Begin();
+            if (busy) return; if (Next == null) Roll(); var on = Next; Next = null; bool learn = difficulty == "Tutorial"; void Begin() => StartCoroutine(Open(() => { on.Wait(); return learn ? Game.NewTutorial(Db, on.seed, on.earth) : Game.New(Db, difficulty, on.seed, on.earth); }, "Building the world")); on.Wait(); FilmOn = on.home; bool seen = AutoTest.Running || PlayerPrefs.GetInt("intro", 0) == 1; if (learn || !seen) PlayIntro(Begin); else Begin();
         }
+        public void Test_Film(int seed) { FilmOn = Game.HomeOf(Db, seed, false); PlayIntro(() => ToMenu()); }
         Action afterFilm; public void PlayIntro(Action then) { if (busy || Film != null) return; afterFilm = then; StartCoroutine(OpenFilm()); }
         IEnumerator OpenFilm()
         {
-            busy = true; Hud.Loading(" "); yield return null; yield return null; Drop(); menu.Leave(); View = "intro"; Cinema = true; NoFog = true; try { Film = new IntroView(Db, Fx, World); } catch (Exception e) { Debug.LogException(e); } Sfx.Ambient(""); if (Film == null) { busy = false; Hud.Loading(""); EndIntro(); yield break; } Hud.IntroOpen(); Film.Tick(0, 0.02f); yield return null; yield return null; Hud.Loading(""); Cursor.visible = false; Sfx.Music(Film.film.music); busy = false;
+            busy = true; Hud.Loading(" "); yield return null; yield return null; Drop(); menu.Leave(); if (afterFilm == null) FilmOn = null; View = "intro"; Cinema = true; NoFog = true; try { Film = new IntroView(Db, Fx, World, FilmOn); Label.Here = FilmOn; } catch (Exception e) { Debug.LogException(e); } Sfx.Ambient(""); if (Film == null) { busy = false; Hud.Loading(""); EndIntro(); yield break; } Hud.IntroOpen(); Film.Tick(0, 0.02f); yield return null; yield return null; Hud.Loading(""); Cursor.visible = false; Sfx.Music(Film.film.music); busy = false;
         }
         void EndIntro()
         {
@@ -47,12 +51,12 @@ namespace MLS
         public IEnumerator Open(Func<Game> make, string text)
         {
             busy = true; Hud.Loading(text); yield return null; yield return null; Drop(); Game g = null; try { g = make(); } catch (Exception e) { Debug.LogException(e); } if (g == null) { Hud.Loading(""); busy = false; ToMenu(); Hud.Toast("This save can not be read"); yield break; }
-            G = g; if (menu != null) menu.Leave(); Earth = new EarthView(G, Fx, World); System_ = new SystemView(G, Fx, World); Galaxy = new GalaxyView(G, Fx, World); Design = new DesignView(G, Fx, World); Base = new BaseView(G, Fx, World); Gate = new BaseView(G, Fx, World, true); Hud.ResetPanels(); View = ""; Speed = 1; UserPause = false; autosave = 0; Go("earth"); yield return null; G.Events.Clear(); Hud.Loading(""); busy = false;
+            G = g; Label.Here = g.Home; if (menu != null) menu.Leave(); Earth = new EarthView(G, Fx, World); System_ = new SystemView(G, Fx, World); Galaxy = new GalaxyView(G, Fx, World); Design = new DesignView(G, Fx, World); Base = new BaseView(G, Fx, World); Gate = new BaseView(G, Fx, World, true); Hud.ResetPanels(); View = ""; Speed = 1; UserPause = false; autosave = 0; Go("earth"); yield return null; G.Events.Clear(); Hud.Loading(""); busy = false;
         }
         void Drop() { Battle?.Destroy(); Battle = null; Earth?.Destroy(); System_?.Destroy(); Galaxy?.Destroy(); Design?.Destroy(); Base?.Destroy(); Base = null; Gate?.Destroy(); Gate = null; Town?.Destroy(); Town = null; Earth = null; System_ = null; Galaxy = null; Design = null; G = null; Fx.Clear(); }
-        public void ToMenu() { Drop(); Hud.ResetPanels(); View = "menu"; menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Sfx.Ambient(""); }
+        public void ToMenu() { Drop(); Label.Here = null; Next = null; Hud.ResetPanels(); View = "menu"; menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Sfx.Ambient(""); }
         static string Dir { get { string d = Path.Combine(Application.persistentDataPath, AutoTest.Running ? "saves-test" + AutoTest.Arg("-saves", "") : "saves"); Directory.CreateDirectory(d); return d; } } static string PathOf(string n) => Path.Combine(Dir, n + ".json");
-        public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{(G.S.tutorial ? "Tutorial" : G.S.difficulty)}, {Ui.Clock(G.S.time)}, {G.Age.name} Age"); }
+        public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{(G.S.tutorial ? "Tutorial" : G.S.difficulty)}, {Ui.Clock(G.S.time)}, {G.Age.name} Age, on {G.Home.world}"); }
         public List<string> Saves() => new DirectoryInfo(Dir).GetFiles("*.json").OrderByDescending(f => f.LastWriteTime).Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList(); public string SaveInfo(string n) { string p = Path.Combine(Dir, n + ".txt"); return File.Exists(p) ? File.ReadAllText(p) : ""; } public void DeleteSave(string n) { File.Delete(PathOf(n)); File.Delete(Path.Combine(Dir, n + ".txt")); }
 
         // ---------------------------------------------------------------- places

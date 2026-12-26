@@ -43,6 +43,11 @@ namespace MLS
         }
         static void Light(Vector3 from, Color c, float power, float shadow, float dist) { Sun.transform.rotation = Quaternion.LookRotation(-from.normalized); Sun.color = c; Sun.intensity = power; Sun.shadowStrength = shadow; var a = UniversalRenderPipeline.asset; if (a != null) a.shadowDistance = dist; }
 
+        /// <summary>Daylight on our own world, with the air of its climate and the light of its star.</summary>
+        public static void Earth(Climate c, string star = "G")
+        {
+            Earth(); if (c.id == "green" && star == "G") return; Sun.color = Color.Lerp(c.sun, StarColor(star), star == "G" ? 0 : 0.18f); Shader.SetGlobalColor("_HazeColor", c.haze); Shader.SetGlobalColor("_HazeSun", c.hazeSun); Shader.SetGlobalFloat("_HazeDensity", c.density); sky.SetColor("_Zenith", c.zenith); sky.SetFloat("_CloudAmt", c.clouds); var side = Color.Lerp(C(0.42f, 0.45f, 0.48f), c.haze * 0.7f, 0.5f); Shader.SetGlobalColor("_AmbSide", side);
+        }
         public static void Earth()
         {
             Light(new Vector3(-0.52f, 0.66f, -0.36f), C(1.0f, 0.91f, 0.78f), 2.05f, 0.90f, 420); Globals(C(0.42f, 0.52f, 0.68f), C(0.42f, 0.45f, 0.48f), C(0.24f, 0.22f, 0.17f), C(0.56f, 0.64f, 0.74f), C(0.32f, 0.22f, 0.10f), 0.00115f, new Vector3(0.6f, 0.4f, 0.5f), C(0.10f, 0.13f, 0.18f), envEarth, 0.8f);
