@@ -9,31 +9,31 @@ namespace MLS.Sim
         readonly Dictionary<int, Fleet> fById = new Dictionary<int, Fleet>();
         public Fleet FleetById(int id) => fById.TryGetValue(id, out var f) ? f : null;
         void RefreshFleets() { fById.Clear(); designById.Clear(); foreach (var f in S.fleets) fById[f.id] = f; }
-        public SystemDef SDef(int id) => Db.galaxy[id];
 
         void SetupGalaxy()
         {
-            foreach (var d in Db.galaxy) { var s = new SystemState { id = d.id, owner = d.owner, explored = d.id == 0, visited = d.id == 0, eventDone = string.IsNullOrEmpty(d.@event) }; foreach (var b in d.bodies) s.bodies.Add(new Body { known = b.home }); S.systems.Add(s); }
+            MakeSky(); BuildSky();
             foreach (var a in Db.aliens) { int f = Db.factions.First(x => x.key == a.Key).id; foreach (var d in a.Value.designs) S.designs.Add(new Design { id = S.nextId++, name = d.name, hull = d.hull, parts = d.parts.ToList(), faction = f }); }
             foreach (var f in Db.factions) if (f.kind == "alien") { var g = NewFleet(f.id, HomeOf(f.id), f.@short + " Home Guard", "garrison"); Grow(g, GuardStrength(f.id)); S.factions[f.id].raidTimer = 200; }
+            SettleSky(); S.systems[0].explored = S.systems[0].visited = true;
         }
-        public int HomeOf(int f) { foreach (var s in Db.galaxy) if (s.owner == f) return s.id; return 0; }
         Fleet NewFleet(int f, int sys, string name, string role) { var x = new Fleet { id = S.nextId++, faction = f, sys = sys, name = name, role = role }; S.fleets.Add(x); fById[x.id] = x; return x; }
         public float Strength(Fleet f) { float s = 0; foreach (var x in f.ships) s += Stats(x.design).strength * (float)Math.Sqrt(Math.Max(0.05f, x.hp)); return s; }
         public float PlayerStrengthAt(int sys) { float s = 0; foreach (var f in S.fleets) if (f.faction == 0 && f.sys == sys && f.path.Count == 0) s += Strength(f); if (sys == 0) s += S.yard.platforms * PlatformStats().strength; return s; }
         float GuardStrength(int f)
         {
-            float t = (float)S.time; switch (Db.factions[f].key) { case "ommi": return 500 + t * 0.15f; case "lumen": return 900 + t * 0.25f; case "drovane": return (350 + t * 0.16f) * Diff.raid; default: return (2200 + t * 0.95f) * Diff.armada; }
+            float t = (float)S.time; if (f >= FirstCiv) switch (LevelOf(f)) { case 1: return 0; case 2: return 420 + t * 0.16f; case 3: return 1300 + t * 0.42f; default: return 3600 + t * 0.7f; }
+            switch (Db.factions[f].key) { case "ommi": return 500 + t * 0.15f; case "lumen": return 900 + t * 0.25f; case "drovane": return (350 + t * 0.16f) * Diff.raid; default: return (2200 + t * 0.95f) * Diff.armada; }
         }
         /// <summary>Adds ships until the fleet has the wanted strength. Bigger fleets get bigger ships.</summary>
         void Grow(Fleet g, float want, bool boss = false)
         {
-            var def = Db.aliens[Db.factions[g.faction].key]; var ds = S.designs.Where(d => d.faction == g.faction).ToList();
-            if (boss) { var b = ds[ds.Count - 1]; g.ships.Add(new Ship { id = S.nextId++, design = b.id }); }
+            var def = g.faction < FirstCiv ? Db.aliens[Db.factions[g.faction].key] : Db.aliens[CultureOf(g.faction).style == "" ? "ommi" : CultureOf(g.faction).style]; var ds = S.designs.Where(d => d.faction == g.faction).ToList();
+            if (ds.Count == 0) return; if (boss) { var b = ds[ds.Count - 1]; g.ships.Add(new Ship { id = S.nextId++, design = b.id }); }
             for (int guard = 0; guard < 60; guard++)
             {
                 float have = Strength(g), left = want - have; if (left < Stats(ds[0].id).strength * 0.6f) break; float sum = 0; var w = new float[ds.Count];
-                for (int i = 0; i < ds.Count; i++) { float st = Stats(ds[i].id).strength; w[i] = st > left * 1.15f ? 0 : def.weights[i] * (1 + st / 400f); sum += w[i]; }
+                for (int i = 0; i < ds.Count; i++) { float st = Stats(ds[i].id).strength; w[i] = st > left * 1.15f ? 0 : def.weights[Math.Min(i, def.weights.Count - 1)] * (1 + st / 400f); sum += w[i]; }
                 int pick = 0; if (sum > 0) { float r = S.rng.F() * sum; while (pick < ds.Count - 1 && r > w[pick]) r -= w[pick++]; } g.ships.Add(new Ship { id = S.nextId++, design = ds[pick].id });
             }
         }
@@ -42,22 +42,12 @@ namespace MLS.Sim
         public bool FleetHasWarp(Fleet f) => f.ships.Count > 0 && f.ships.All(s => Stats(s.design).warp);
         public float LaneLength(int a, int b) { var p = SDef(a); var q = SDef(b); return (float)Math.Sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) + (p.z - q.z) * (p.z - q.z)); }
         public float LaneTime(int a, int b, int faction) => LaneLength(a, b) / Db.balance.laneSpeed / (faction == 0 ? Mod("warpSpeed") : 1);
-        public List<int> Route(int a, int b)
-        {
-            var dist = new Dictionary<int, float> { [a] = 0 }; var prev = new Dictionary<int, int>(); var open = new List<int> { a };
-            while (open.Count > 0)
-            {
-                int n = open.OrderBy(x => dist[x]).First(); open.Remove(n); if (n == b) break;
-                foreach (int m in SDef(n).links) { float c = dist[n] + LaneLength(n, m); if (dist.TryGetValue(m, out var o) && o <= c) continue; dist[m] = c; prev[m] = n; if (!open.Contains(m)) open.Add(m); }
-            }
-            var path = new List<int>(); if (!prev.ContainsKey(b)) return path; for (int n = b; n != a; n = prev[n]) path.Insert(0, n); return path;
-        }
         public float RouteTime(int a, int b, int faction = 0) { float t = 0; int at = a; foreach (int n in Route(a, b)) { t += LaneTime(at, n, faction); at = n; } return t; }
         public string MoveFleet(int id, int sys)
         {
             var f = FleetById(id); if (f == null || f.faction != 0) return "No fleet"; if (!FleetHasWarp(f)) return Has("warp") ? "Every ship in the fleet needs a Warp Drive" : "Research Warp Theory to leave the solar system";
-            f.colonize = -1; f.goal = f.site = f.dock = -1; f.leg = ""; f.trip = f.work = 0; if (f.path.Count > 0) { int next = f.path[0]; f.path.Clear(); f.path.Add(next); if (next != sys) f.path.AddRange(Route(next, sys)); }
-            else { if (f.sys == sys) return ""; f.path = Route(f.sys, sys); f.progress = 0; } if (f.role == "home") f.role = "war"; Emit("fleetOrder"); return "";
+            f.colonize = -1; f.goal = f.site = f.dock = -1; f.leg = ""; f.trip = f.work = 0; if (f.path.Count > 0) { int next = f.path[0]; f.path.Clear(); f.path.Add(next); if (next != sys) f.path.AddRange(OurRoute(next, sys)); }
+            else { if (f.sys == sys) return ""; f.path = OurRoute(f.sys, sys); f.progress = 0; } if (f.role == "home") f.role = "war"; Emit("fleetOrder"); return "";
         }
         public string Settle(int id, int body)
         {
@@ -93,7 +83,7 @@ namespace MLS.Sim
 
         void Stationed(Fleet f, float dt)
         {
-            float heal = f.sys == 0 && S.yard.done ? 0.012f : S.systems[f.sys].bodies.Any(b => b.colony != null && b.colony.faction == 0) ? 0.005f : 0.0008f;
+            float heal = Mod("heal") * (f.sys == 0 && S.yard.done ? 0.012f : S.systems[f.sys].bodies.Any(b => b.colony != null && b.colony.faction == 0) ? 0.005f : 0.0008f);
             foreach (var s in f.ships) if (s.hp < 1) s.hp = Math.Min(1, s.hp + heal * dt);
             var sys = S.systems[f.sys];
             if (!sys.explored)
@@ -101,7 +91,7 @@ namespace MLS.Sim
                 bool scan = f.ships.Any(s => Stats(s.design).scan); sys.survey += dt / (scan ? 7 : 24);
                 if (sys.survey >= 1)
                 {
-                    sys.explored = true; foreach (var w in sys.bodies) w.known = true; float gain = (110 + 14 * S.systems.Count(x => x.explored)) * (scan ? 2 : 1); Me.science += gain; Say($"{SDef(f.sys).name} is charted. (+{gain:0} science)", "discovery", "galaxy", f.sys); Emit("charted", default, default, f.sys); Mark("charted" + S.systems.Count(x => x.explored));
+                    sys.explored = true; foreach (var w in sys.bodies) w.known = true; float gain = (110 + 14 * Math.Min(10, S.systems.Count(x => x.explored))) * (scan ? 2 : 1); Me.science += gain; Say($"{SDef(f.sys).name} is charted. (+{gain:0} science)", "discovery", "galaxy", f.sys); Emit("charted", default, default, f.sys); Mark("charted" + S.systems.Count(x => x.explored));
                     if (!sys.eventDone) { sys.eventDone = true; S.pendingEvent = SDef(f.sys).@event; S.pendingEventSys = f.sys; Emit("find"); }
                 }
             }
@@ -114,18 +104,7 @@ namespace MLS.Sim
             }
         }
 
-        public void ChooseEvent(int index)
-        {
-            var e = Db.Event(S.pendingEvent); if (e == null) return; var c = e.choices[Math.Max(0, Math.Min(index, e.choices.Count - 1))]; Me.science += c.science; for (int g = 0; g < Goods.Count; g++) Gain(g, c[g]); S.threatShift -= c.threat;
-            if (c.attitudeAll != 0) foreach (var f in Db.factions) if (f.key == "ommi" || f.key == "lumen") S.factions[f.id].attitude = M.Clamp(S.factions[f.id].attitude + c.attitudeAll, -100, 100);
-            for (int i = 0; i < c.reveal; i++) { var s = S.systems.Where(x => !x.visited && x.id != 13).OrderBy(x => RouteTime(0, x.id)).FirstOrDefault(); if (s != null) s.visited = true; }
-            S.pendingEvent = ""; S.pendingEventSys = -1; Say(c.result, "discovery", "galaxy");
-        }
-
         // ---------------------------------------------------------------- arriving
-        void Meet(int f) { var x = S.factions[f]; if (x.met) return; x.met = true; Say($"First contact: {FDef(f).name}. \"{FDef(f).greeting}\"", "contact", "diplomacy"); Emit("contact", default, default, f); Mark("met" + f); }
-        public bool AtWar(int f) { if (f < 5) return false; return f == 6 || S.factions[f].peaceUntil < S.time; }
-
         void Arrive(Fleet f)
         {
             var sys = S.systems[f.sys];
@@ -136,7 +115,7 @@ namespace MLS.Sim
                 var foes = S.fleets.Where(x => x.sys == f.sys && x.path.Count == 0 && x.faction > 0 && AtWar(x.faction) && x.ships.Count > 0).ToList(); if (foes.Count > 0) { StartBattle(f.sys, new List<Fleet> { f }, foes, true); f.path.Clear(); return; }
                 if (f.path.Count == 0) Say(f.name + " arrives at " + SDef(f.sys).name + ".", "info", "galaxy", f.sys); return;
             }
-            if (!AtWar(f.faction)) return; bool armada = f.role == "armada";
+            if (!AtWar(f.faction)) { if (f.role == "raid") SendHome(f); return; } bool armada = f.role == "armada";
             var mine = S.fleets.Where(x => x.sys == f.sys && x.path.Count == 0 && x.faction == 0 && x.ships.Any(s => Stats(s.design).Warship)).ToList();
             if (mine.Count > 0 || (f.sys == 0 && S.yard.platforms > 0)) { Meet(f.faction); StartBattle(f.sys, mine, new List<Fleet> { f }, false); return; }
             if (f.path.Count > 0) return; if (armada && f.sys == 0) { Descend(f); return; } Plunder(f);
@@ -175,7 +154,7 @@ namespace MLS.Sim
             foreach (var f in foes.Concat(mine).ToList()) if (f.ships.Count == 0) DropFleet(f);
             if (won)
             {
-                S.battlesWon++; float salvage = killed * 45; Me.metal += salvage; Gain(Goods.Exotics, killed * 1.5f); Me.science += killed * 12; Say($"Victory at {SDef(b.sys).name}. {killed} enemy ships destroyed, {lost} of ours lost. (+{salvage:0} metal, +{killed * 1.5f:0} exotics)", "goal", "galaxy", b.sys); Mark("battleWon" + S.battlesWon);
+                S.battlesWon++; float loot = Mod("salvage"), salvage = killed * 45 * loot; Me.metal += salvage; Gain(Goods.Exotics, killed * 1.5f * loot); if (foes.Any(x => x.role == "raid") || !b.playerAttacks) S.factions[enemy].warLost++; Me.science += killed * 12; Say($"Victory at {SDef(b.sys).name}. {killed} enemy ships destroyed, {lost} of ours lost. (+{salvage:0} metal, +{killed * 1.5f * loot:0} exotics)", "goal", "galaxy", b.sys); Mark("battleWon" + S.battlesWon);
                 foreach (var f in foes.Where(x => x.ships.Count > 0).ToList()) if (f.role == "garrison") { } else SendHome(f);
                 if (b.armada) S.wavesBeaten++;
                 if (S.systems[b.sys].owner == enemy && !S.fleets.Any(x => x.faction == enemy && x.sys == b.sys && x.ships.Count > 0)) Liberate(b.sys, enemy);
@@ -194,8 +173,8 @@ namespace MLS.Sim
         {
             S.systems[sys].owner = 0; S.factions[f].alive = false; Mark("beat" + f);
             if (f == 6) { Finish("won", "The Throne is silent. The Sarrakh will not come, not this year and not ever. Humanity did not only stand. It walked up to the dark and switched on the light."); return; }
-            Gain(Goods.Exotics, 80); Me.metal += 900; Me.science += 500; foreach (var g in S.fleets.Where(x => x.faction == f).ToList()) DropFleet(g); foreach (var d in Db.factions) if (d.key == "ommi" || d.key == "lumen") S.factions[d.id].attitude = Math.Min(100, S.factions[d.id].attitude + 20);
-            Say($"{SDef(sys).name} is ours. The raids are over, and the peaceful worlds noticed. (+80 exotics, +900 metal, +500 science)", "goal", "galaxy", sys); Emit("goal");
+            Gain(Goods.Exotics, 80); Me.metal += 900; Me.science += 500; foreach (var g in S.fleets.Where(x => x.faction == f).ToList()) DropFleet(g); bool raiders = f == 5 || CultureOf(f).temper == "fierce"; foreach (var d in Peoples) if (Civil(d.id) && d.id != f && (S.factions[d.id].met || d.id < FirstCiv)) Feel(d.id, raiders ? 20 : -14, raiders ? "We ended the raids of the " + FDef(f).@short : "We broke the " + FDef(f).@short); if (S.secrets.All(x => x != f)) LearnSecret(f, "take");
+            Say($"{SDef(sys).name} is ours. {(raiders ? "The raids are over, and the peaceful worlds noticed." : "The other peoples look at us differently now.")} (+80 exotics, +900 metal, +500 science)", "goal", "galaxy", sys); Emit("goal");
         }
 
         void Plunder(Fleet f)
@@ -227,57 +206,6 @@ namespace MLS.Sim
         {
             var d = SDef(i).bodies[j]; float l = ColonyScale(c.level); for (int g = 0; g < Goods.Count; g++) if (d[g] != 0) flow[g] += d[g] * l * k * Focus(c.focus, Goods.Id[g]); science += d.science * l * k * Focus(c.focus, "science"); BaseIncome(i, j, c, k, flow, ref science);
         }
-        void TreatyIncome(Cost flow, ref float science)
-        {
-            int n = ColonyCount(0); float k = Mod("trade"); if (S.factions[3].trade) { flow.credits += (2 + 0.5f * n) * k; flow.exotics += (0.12f + 0.02f * n) * k; } if (S.factions[4].trade) flow.credits += (1 + 0.3f * n) * k; if (S.factions[2].trade) flow.credits += 1.5f * k;
-            if (S.factions[4].pact) science *= 1.20f; if (S.factions[2].pact) science *= 1.08f;
-        }
-
-        public string DiplomacyProblem(int f, string act)
-        {
-            var x = S.factions[f]; var kind = FDef(f).kind; if (!x.met) return "Unknown"; if (!x.alive) return "No longer exists"; if (kind == "alien" && !Has("xeno")) return "Research Xenolinguistics to talk with them";
-            switch (act)
-            {
-                case "gift": return f == 6 ? "They do not want gifts. They want silence." : Me.credits < GiftCost(f) ? "Need more credits" : x.attitude >= 100 ? "They already adore you" : "";
-                case "trade": return f == 5 || f == 6 || f == 1 ? "They do not trade" : x.trade ? "The route is open" : x.attitude < 20 ? "They need to like you more (20)" : "";
-                case "pact": return f == 5 || f == 6 ? "Impossible" : x.pact ? "Signed" : f == 3 ? "They only trade" : x.attitude < (kind == "alien" ? 35 : 25) ? $"They need to like you more ({(kind == "alien" ? 35 : 25)})" : "";
-                case "ally": return kind != "alien" || f >= 5 ? "Impossible" : x.ally ? "Allied" : x.attitude < 65 ? "They need to like you more (65)" : "";
-                case "bribe": return f != 5 ? "Impossible" : x.peaceUntil > S.time ? "They keep the peace for now" : Me.credits < BribeCost ? $"Need {BribeCost:0} credits" : "";
-            }
-            return "";
-        }
-        public float GiftCost(int f) => 150 + 50 * S.factions[f].gifts; public float BribeCost => 400 + 150 * S.factions[5].gifts;
-        public string Diplomacy(int f, string act)
-        {
-            string p = DiplomacyProblem(f, act); if (p != "") return p; var x = S.factions[f]; string n = FDef(f).name;
-            switch (act)
-            {
-                case "gift": Me.credits -= GiftCost(f); x.gifts++; x.attitude = Math.Min(100, x.attitude + 13 * Mod("gift")); Say(n + " accepts the gift.", "contact", "diplomacy"); break;
-                case "trade": x.trade = true; x.attitude += 4; Mark("trade" + f); Say("A trade route with the " + n + " is open.", "contact", "diplomacy"); break;
-                case "pact": x.pact = true; x.attitude += 6; Mark("pact" + f); Say(FDef(f).kind == "rival" ? "Peace with the " + n + "." : "Our scholars now work with the " + n + ".", "contact", "diplomacy"); break;
-                case "ally": x.ally = true; Mark("ally" + f); Say("The " + n + " will stand with Earth when the armada comes.", "contact", "diplomacy"); break;
-                case "bribe": Me.credits -= BribeCost; x.gifts++; x.peaceUntil = (float)S.time + 720; Say("The " + n + " count the coins twice and smile. Peace, for a while.", "contact", "diplomacy"); break;
-            }
-            Emit("treaty"); return "";
-        }
-
-        // ---------------------------------------------------------------- the others
-        void TickAliens(float dt)
-        {
-            if (S.tutorial) return;
-            float t = (float)S.time, charm = Mod("charm") - 1; if (charm > 0) foreach (int f in new[] { 2, 3, 4 }) if (S.factions[f].met && S.factions[f].alive && S.factions[f].attitude < 60) S.factions[f].attitude += 0.012f * charm * dt;
-            foreach (var d in Db.factions)
-            {
-                if (d.kind != "alien") continue; var x = S.factions[d.id]; if (!x.alive) continue; if (x.trade) x.attitude = Math.Min(100, x.attitude + 0.02f * dt); if (x.pact) x.attitude = Math.Min(100, x.attitude + 0.015f * dt);
-                if (tick % 600 == 0) { var g = S.fleets.FirstOrDefault(f => f.faction == d.id && f.role == "garrison"); if (g != null) { foreach (var s in g.ships) s.hp = Math.Min(1, s.hp + 0.4f); Grow(g, GuardStrength(d.id)); } }
-                if (d.id != 5 && d.id != 6) continue; bool active = d.id == 5 ? Has("warp") || t > 1900 : S.signal && t > 2300; if (!active || !AtWar(d.id)) continue; x.raidTimer -= dt; if (x.raidTimer > 0) continue;
-                x.raidTimer = (d.id == 5 ? 260 : 330) * S.rng.Range(0.85f, 1.25f); if (ColonyCount(0) == 0) continue;
-                var targets = S.systems.Where(s => s.bodies.Any(b => b.colony != null && b.colony.faction == 0)).OrderBy(s => RouteTime(HomeOf(d.id), s.id, d.id) + S.rng.Range(0, 50)).ToList(); if (targets.Count == 0) continue;
-                x.waves++; float str = (d.id == 5 ? 110 + 55 * x.waves : 220 + 110 * x.waves) * Diff.raid; var raid = NewFleet(d.id, HomeOf(d.id), d.@short + " Raiders", "raid"); Grow(raid, str); raid.path = Route(raid.sys, targets[0].id);
-                Say($"{d.name} raiders are on their way to {SDef(targets[0].id).name}.", "warn", "galaxy", targets[0].id); Emit("warnAttack");
-            }
-        }
-
         public float ArmadaTime => Diff.armadaTime + S.threatShift; public float ArmadaIn => Math.Max(0, ArmadaTime - (float)S.time);
         void TickThreat(float dt)
         {
@@ -286,9 +214,9 @@ namespace MLS.Sim
             if (!S.signal && (left < 1500 || Has("warp"))) { S.signal = true; Meet(6); Say("Deep space answers our signals. It is not a greeting. A Sarrakh armada is preparing to sail for Earth.", "alarm", "galaxy", 13); Emit("signal"); }
             if (!S.signal || !S.factions[6].alive || S.armadaWave >= 3) { if (S.armadaWave >= 3 && tick % 10 == 0) CheckVictory(); return; }
             float travel = RouteTime(13, 0, 6); float due = ArmadaTime + S.armadaWave * 110 - travel; if (t < due) return;
-            var str = Db.balance.armadaWaves; var f = NewFleet(6, 13, $"Sarrakh Armada, wave {S.armadaWave + 1}", "armada"); Grow(f, str[S.armadaWave] * Diff.armada, S.armadaWave == 2 && S.difficulty != "Easy"); f.path = Route(13, 0); S.armadaWave++; S.armadaLaunched = true;
+            var str = Db.balance.armadaWaves; var f = NewFleet(6, 13, $"Sarrakh Armada, wave {S.armadaWave + 1}", "armada"); Grow(f, str[S.armadaWave] * Diff.armada * (1 + Noise), S.armadaWave == 2 && S.difficulty != "Easy"); f.path = Route(13, 0); S.armadaWave++; S.armadaLaunched = true;
             Say(S.armadaWave == 1 ? "The Sarrakh armada has left the Maw. Bring every ship home." : $"Wave {S.armadaWave} of the armada is under way.", "alarm", "galaxy", 13); Emit("armada"); Mark("armada" + S.armadaWave);
-            if (S.armadaWave == 1) foreach (int a in new[] { 3, 4 }) if (S.factions[a].ally) { var g = NewFleet(a, 0, FDef(a).name + " Relief Fleet", "ally"); Grow(g, (a == 3 ? 500 : 800) * Mod("allies")); Say("The " + FDef(a).name + " keeps its word. Its ships are at Sol.", "goal", "system", 0); }
+            if (S.armadaWave == 1) foreach (int a in Peoples.Where(d => d.id > 2 && S.factions[d.id].ally && S.factions[d.id].alive).Select(d => d.id).ToList()) { var g = NewFleet(a, 0, FDef(a).name + " Relief Fleet", "ally"); Grow(g, (a == 3 ? 500 : a == 4 ? 800 : 250 * LevelOf(a)) * Mod("allies")); Say("The " + FDef(a).name + " keeps its word. Its ships are at Sol.", "goal", "system", 0); }
         }
 
         /// <summary>The defence in orbit failed: what is left of the wave lands on Earth.</summary>

@@ -27,7 +27,7 @@ namespace MLS
             switch (q)
             {
                 case "scout": return M.View == "earth" && M.Earth.Sel.Any(i => G.UnitById(i)?.type == "scout"); case "tanks": return M.View == "earth" && M.Earth.Sel.Count(i => G.UnitById(i)?.type == "tank") >= Mathf.Min(3, Mathf.Max(1, G.S.units.Count(u => u.faction == 0 && u.type == "tank"))); case "fast": return M.Speed > 1 && !M.UserPause;
-                case "allships": return M.Battle != null && M.Battle.Sel.Count > 0 && M.Battle.Sel.Count >= M.Battle.sim.Alive(0).Count(s => !s.st.hull.@fixed); case "attack": return M.Battle != null && M.Battle.sim.Ships.Any(s => s.side == 0 && s.order == Order.Attack && s.orderTarget != 0); default: return M.View == q;
+                case "allships": return M.Battle != null && M.Battle.Sel.Count > 0 && M.Battle.Sel.Count >= M.Battle.sim.Alive(0).Count(s => !s.st.hull.@fixed); case "attack": return M.Battle != null && M.Battle.sim.Ships.Any(s => s.side == 0 && s.order == Order.Attack && s.orderTarget != 0); default: return M.View == q || open == q;
             }
         }
         /// <summary>Before the rules look: note how the camera moved since the step began.</summary>
@@ -76,7 +76,7 @@ namespace MLS
         public bool PointAt(out Rect ui, out Vector3 world, out bool inWorld)
         {
             ui = default; world = default; inWorld = false; var st = G?.TutStep; if (st == null || st.point == "") return false; int i = st.point.IndexOf(':'); string k = i < 0 ? st.point : st.point.Substring(0, i), a = i < 0 ? "" : st.point.Substring(i + 1); Component c = null; Vector3? w = null; if (Blocking) { if (k != "btn") return false; c = Find(dialog, a); }
-            else if (open != "" && k != "research" && !(k == "age" && open == "ages")) c = Close();
+            else if (open != "" && k != "research" && !(k == "age" && open == "ages") && !(k == "gift" && open == "diplomacy") && !((k == "agent" || k == "mission") && open == "spies")) c = Close();
             else switch (k)
                 {
                     case "build": { int need = 1; foreach (var o in st.check.Split('|')) { var p = o.Split(':'); if (p[0] == "building" && p[1] == a) need = int.Parse(p[2]); } if (G.S.buildings.Count(b => b.faction == 0 && b.type == a) >= need) return false; if (M.View != "earth") { c = tabs["earth"]; break; } if (M.Earth.Placing == a) { var sp = Spot(a); w = M.Earth.ground.On(sp, 0.5f); if (!Clear(w.Value) && glideFor != sp.ToString()) { glideFor = sp.ToString(); M.Earth.rig.wantAt = new Vector3(sp.x, M.Earth.rig.wantAt.y, sp.y); } break; } foreach (var x in cards) if (x.d.id == a) c = x.b; if (c == null) c = cats[Db.Building(a).cat]; break; }
@@ -87,7 +87,11 @@ namespace MLS
                     case "visit": case "module": { if (M.View == "base") { if (k == "visit" || M.Base.C == null || M.Base.C.modules.Count > 0) return false; c = Find(sideC, "Drill Hall"); break; } var (cs, cb) = FirstBase(); if (cs < 0) return false; if (M.View != "system" || M.System_.Sys != cs) { c = tabs["system"]; break; } c = M.System_.SelBody == cb && SelFleet == 0 && sideP.gameObject.activeSelf ? Find(sideC, "Visit the base") : null; if (c == null) w = M.System_.BodyPos(cb); break; }
                     case "train": { var b = G.S.buildings.FirstOrDefault(x => x.faction == 0 && x.done && x.type == "works"); if (b == null || G.S.units.Count(u => u.faction == 0 && u.type == a) + G.S.buildings.Sum(x => x.faction == 0 ? x.queue.Count(z => z == a) : 0) >= 3) return false; if (M.View != "earth") c = tabs["earth"]; else if (M.Earth.SelB == b.id) c = Find(selC, Db.Unit(a).name.Split(' ')[0]); else w = M.Earth.ground.On(b.pos, 4); break; }
                     case "raid": { var u = G.S.tutIds.Select(G.UnitById).FirstOrDefault(x => x != null); if (u != null) w = M.Earth.ground.On(u.pos, 2); if (M.View != "earth") { w = null; c = tabs["earth"]; } break; }
-                    case "tab": if (M.View != a) c = tabs[a]; break;
+                    case "tab": if (M.View != a && open != a) c = tabs[a]; break;
+                    case "close": return false;
+                    case "gift": if (open != "diplomacy") c = tabs["diplomacy"]; else c = peopleSel != 2 ? Find(panel, G.FDef(2).name) : Find(panel, "Send a gift"); break;
+                    case "agent": if (G.S.agents.Count > 0) { c = open == "spies" ? Close() : null; if (c == null) return false; } else c = open != "spies" ? tabs["spies"] : Find(panel, "Train an agent"); break;
+                    case "mission": if (open != "spies") c = tabs["spies"]; else c = spyAt != 1 ? Find(panel, G.FDef(1).name) : Find(panel, "Watch"); break;
                     case "yard": if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else { c = Find(sideC, "Build the shipyard") ?? Find(sideC, "Shipyard"); if (c == null || !sideP.gameObject.activeSelf) { c = null; w = M.System_.BodyPos(Home); } } break;
                     case "barge": if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else { c = Find(sideC, "Mining Barge") ?? Find(sideC, "Shipyard"); if (c == null || !sideP.gameObject.activeSelf) { c = null; w = M.System_.BodyPos(Home); } } break;
                     case "dig": { var f = G.S.fleets.FirstOrDefault(x => x.faction == 0 && G.IsBarge(x)); if (f == null || f.leg != "") return false; if (M.View != "system" || M.System_.Sys != 0) c = tabs["system"]; else c = SelFleet == f.id ? Find(sideC, "Moon") : Find(listC, f.name); break; }

@@ -60,6 +60,7 @@
   "max": 6
  },
  "laneSpeed": 0.85,
+ "noise": 0.035,
  "difficulty": {
   "Easy": {
    "rivalIncome": 0.6,

@@ -8,11 +8,11 @@ Written 26 December 2026. Anything the owner did not say themselves is marked **
 | Asked for | Where it lives in the game |
 |---|---|
 | Start as a very basic industrial civilization, on Earth | The game opens with one Command Center, a coal age economy and two rival powers on the same continent |
-| The fight and competition start on Earth and move on into space | Rival bases and tanks, a space race, then the Launch Complex, the solar system and the stars |
-| Research is the main line: progress lets you build a bigger, spacefaring civilization | A tree in five eras. Every new building, ship part and distance you can travel comes from research |
+| The fight and competition start on Earth and move on into space | Rival bases and tanks, a space race, then the Launch Complex, mining barges, the solar system and the stars |
+| Research is the main line: progress lets you build a bigger, spacefaring civilization | A tree in six ages and six lines. Every new building, ship part and distance you can travel comes from research |
 | Discovery, like No Man's Sky | Unknown star systems, planets, and finds that ask you to make a choice |
 | Design your own ships from components, like Eve Online; combine industry and mechanics | Ship designer: hull plus parts in slots. Parts come out of your own Industrial Plants |
-| Meet other spacefaring civilizations, some hostile, some friendly, and trade | Four alien civilizations, with trade, research pacts, alliances, raids and war |
+| Meet other spacefaring civilizations, some hostile, some friendly, and trade | Fifteen peoples in every game, with trade, pacts, alliances, requests, spies and war |
 | Civilization | Eras, research, diplomacy, growth, one more turn |
 | A little Command and Conquer | Place buildings around your base, build tanks, drag a box, right-click to attack |
 | Not super hard, not super easy, but doable | Difficulty is measured: a scripted average player plays many games and the numbers are tuned on the result |
@@ -30,20 +30,23 @@ real time, and there is always time to think, as in Civilization. A space battle
 
 1. **Earth**: base building and ground war, seen from an angled camera that can turn, tilt and zoom.
 2. **Star system**: planets, the orbital shipyard, colonies and fleets.
-3. **Star map**: fourteen real nearby stars. Fleets travel along jump lanes.
+3. **Star map**: 44 stars, 30 of them different in every game, hidden in mist until a ship has been next door. Fleets travel along jump lanes.
 4. **Battle**: your designed ships against theirs, commanded directly or resolved by the same rules without watching.
 
 `F1` to `F4` switch between Earth, Sol, the star map and the ship designer. Nothing stops while you look elsewhere.
 
 ## Economy
 
-Metal comes from mines on deposits and from colonies. **Power** is a balance: too little and everything slows down.
-**Industrial Plants** turn metal into **Parts**, and ships are built from Parts. City Blocks hold people, who pay
-**Credits**. Labs give **Science**. **Exotics** are found only in space and are needed for the best components.
+On Earth: **metal** and **rock** from mines and quarries, **power** as a balance (too little and everything slows down),
+**parts** from Industrial Plants, **credits** from people, **science** from labs. From space, by barge or by a base: **ice**
+(settlers), **helium-3** (fusion, warp), **rare metals** (lasers, shields, large hulls) and **exotics** (the best parts and hulls).
+For every good there is always one way to get it that does not need that good, so nobody gets locked in. A test proves it.
 
-## Research eras
+## Ages and research
 
-Industrial, Electronic, Space, Interplanetary, Interstellar. An era opens when enough of the previous one is known.
+Pioneer, Industrial, Electronic, Space, Interplanetary, Interstellar. Every age asks three things to be done; then the player
+chooses one of three roads, a lasting advantage, and the next age opens. Research has 57 technologies in six lines: Industry,
+Society, Defence, Space, Diplomacy, Espionage. The levels in the last two give embassies, alliances and agents.
 
 ## The other powers
 
@@ -55,6 +58,19 @@ Industrial, Electronic, Space, Interplanetary, Interstellar. An era opens when e
 | Lumen Choir | Friendly scholars, careful with whom they trust |
 | Drovane Clans | Raiders; can be bribed or beaten |
 | Sarrakh Dominion | The enemy. They are coming for Earth |
+| Nine more, drawn from fourteen in every game | From tribes that know no wheel to minds far ahead of us. All in `Resources/Data/peoples.json` |
+
+## Diplomacy and espionage (0.5.0)  [choice]
+
+* **What they think of us** is one number from -100 to 100, and the panel always shows the reasons that made it. A temper (open,
+  careful, proud, greedy, warlike) decides what works on them.
+* **Treaties need a level of friendship;** an embassy lowers it. Peoples behind us can be taught, or conquered; peoples ahead of us
+  can teach us. Whoever befriends one people gets a cold look from its rival.
+* **Every people has one secret** that gives a lasting advantage: learn it as a friend, steal it, or win it in a war.
+* **Agents** watch, whisper, steal, sabotage, or guard us at home. The chance to work and the chance to be caught are always shown.
+  Being caught costs friendship, up to war.
+* **The Sarrakh listen:** each treaty with another star and each secret makes their armada larger. Friendship pays, but not for nothing.
+* At most two wars at once that we did not start ourselves, and a people that loses too many ships asks for peace.
 
 ## The story and how it ends  [choice]
 
@@ -70,8 +86,8 @@ the last stand the title speaks of.
 * **The film** is 113 seconds and is played by the game itself, with its own models and its own music. It tells where we come
   from, that somebody was here before us, who is on the way, and the four things the player has to do. Every shot, word and
   time is in `Resources/Data/intro.json`, so it can change without touching the game. Space, Escape, Enter or a click skips it.
-* **The tutorial** is a world of its own in six phases: First look, Industry, Knowledge, Neighbours, Leaving Earth, To the
-  stars. Each phase has small steps. A step is done when the player did it, never after a waiting time. Building, research and
+* **The tutorial** is a world of its own in seven phases: first look, the town and its industry, knowledge, neighbours, other ways
+  (diplomacy and spying), leaving Earth, to the stars. Each phase has small steps. A step is done when the player did it, never after a waiting time. Building, research and
   travel go two and a half times faster than in a real game, rivals and the armada hold still, and the stores never run dry.
 * The guide shows what to do, points at the button or the place, and offers Skip step, Skip phase and Leave. At the end the
   player can go on in the same world as a normal game.

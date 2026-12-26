@@ -6,7 +6,7 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }
@@ -111,9 +111,9 @@ namespace MLS.Sim
 
     public class EventChoice : Purse
     {
-        public string text, result; public float science, threat, attitudeAll; public int reveal;
+        public string text, result, act = ""; public float science, threat, attitudeAll; public int reveal;
     }
-    public class EventDef { public string id, title, text; public List<EventChoice> choices = new List<EventChoice>(); }
+    public class EventDef { public string id, title, text, kind = ""; public List<EventChoice> choices = new List<EventChoice>(); }
 
     public class ObjectiveDef { public string id, title, text, check, view = "earth"; public Dictionary<string, float> reward = new Dictionary<string, float>(); }
 
@@ -126,7 +126,7 @@ namespace MLS.Sim
     public class Balance
     {
         public Dictionary<string, float> start = new Dictionary<string, float>();
-        public float creditsPerPop, sciencePerPop, popGrowth; public int buildSlots; public float buildRadius, laneSpeed, fleetUpkeep, unitUpkeep, landingDivisor = 120; public List<float> armadaWaves;
+        public float noise = 0.04f; public float creditsPerPop, sciencePerPop, popGrowth; public int buildSlots; public float buildRadius, laneSpeed, fleetUpkeep, unitUpkeep, landingDivisor = 120; public List<float> armadaWaves;
         public Dictionary<string, Dictionary<string, float>> vs, space;
         public YardDef yard, platform, city; public List<LevelDef> cityLevels = new List<LevelDef>();
         public Dictionary<string, DifficultyDef> difficulty;
@@ -145,6 +145,15 @@ namespace MLS.Sim
         public bool Single => port || guard > 0;
     }
 
+    // ---------------------------------------------------------------- other peoples
+    /// <summary>A kind of people. level: 1 behind us, 2 our equals, 3 ahead, 4 far ahead. temper: open, shy, proud, greedy or fierce.</summary>
+    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
+    public class SecretDef { public string name = "", desc = "", icon = "science"; public Dictionary<string, float> mod = new Dictionary<string, float>(); }
+    public class HelloDef { public float n; public string text = ""; }
+    public class RequestDef { public string kind = "", text = ""; }
+    public class PeoplesDef { public List<CultureDef> cultures = new List<CultureDef>(); public Dictionary<string, Dictionary<string, HelloDef>> tempers = new Dictionary<string, Dictionary<string, HelloDef>>(); public List<RequestDef> requests = new List<RequestDef>(); public List<string> stars = new List<string>(); }
+    public class MissionDef { public string id = "", name = "", desc = "", icon = "", tech = ""; public float time, risk; }
+
     /// <summary>The tutorial: phases with steps. All words and conditions live in tutorial.json.</summary>
     public class TutorialDef { public float pace = 2.5f; public string end = ""; public List<TutPhase> phases = new List<TutPhase>(); }
     public class TutPhase { public string id = "", title = "", text = "", @do = ""; public List<TutStep> steps = new List<TutStep>(); }
@@ -155,7 +164,7 @@ namespace MLS.Sim
     {
         public List<BuildingDef> buildings; public List<UnitDef> units; public List<TechDef> techs; public List<HullDef> hulls;
         public List<ComponentDef> components; public List<FactionDef> factions; public List<SystemDef> galaxy; public List<EventDef> events;
-        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules;
+        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules; public PeoplesDef peoples; public List<MissionDef> missions;
         readonly Dictionary<string, BuildingDef> b = new Dictionary<string, BuildingDef>();
         readonly Dictionary<string, UnitDef> u = new Dictionary<string, UnitDef>();
         readonly Dictionary<string, TechDef> t = new Dictionary<string, TechDef>();
@@ -172,7 +181,7 @@ namespace MLS.Sim
                 components = Json.Read<List<ComponentDef>>(text("components")), factions = Json.Read<List<FactionDef>>(text("factions")),
                 galaxy = Json.Read<List<SystemDef>>(text("galaxy")), events = Json.Read<List<EventDef>>(text("events")),
                 objectives = Json.Read<List<ObjectiveDef>>(text("objectives")), aliens = Json.Read<Dictionary<string, AlienDef>>(text("aliens")),
-                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules"))
+                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules")), peoples = Json.Read<PeoplesDef>(text("peoples")), missions = Json.Read<List<MissionDef>>(text("missions"))
             };
             foreach (var x in d.buildings) d.b[x.id] = x;
             foreach (var x in d.units) d.u[x.id] = x;
@@ -187,6 +196,7 @@ namespace MLS.Sim
         public TechDef Tech(string id) => t[id];
         public HullDef Hull(string id) => h[id];
         public ComponentDef Component(string id) => !string.IsNullOrEmpty(id) && c.TryGetValue(id, out var x) ? x : null;
+        public CultureDef Culture(string id) => peoples.cultures.Find(x => x.id == id); public MissionDef Mission(string id) => missions.Find(x => x.id == id);
         public ModuleDef Module(string id) => modules.Find(x => x.id == id);
         public EventDef Event(string id) => !string.IsNullOrEmpty(id) && e.TryGetValue(id, out var x) ? x : null;
     }

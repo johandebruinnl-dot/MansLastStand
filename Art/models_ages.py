@@ -163,6 +163,28 @@ def orbital_city_l3():
     m = Model('orbital_city_l3'); r = random.Random(2); m.cyl((0, 0, 30), 2.4, 17, 'windows', 1.6, seg=24, bev=.1); m.cyl((0, 0, 39), 2.6, .8, 'team', seg=24); m.cyl((0, 0, 44), 1.4, 10, 'pane', .3, seg=16); m.ball((0, 0, 50), .8, 'glow', seg=16)
     for k in range(8): a = TAU * k / 8; H = 9 + 5 * (k % 2) + r.uniform(0, 2); m.cyl((*cs(a, 6.4), 21 + H / 2), 1.25, H, 'windows', .95, seg=16, bev=.08); m.cyl((*cs(a, 6.4), 21 + H + .2), 1.15, .5, 'team', seg=16); m.cyl((*cs(a, 6.4), 21 + H + 2), .7, 3.4, 'pane', .12, seg=12); m.pipe([(*cs(a, 6.4), 27), (0, 0, 29.5)], .28, 'metal', 7)
     m.ring((0, 0, 22), 8.2, .5, 'metal', seg=48, sub=8); m.ring((0, 0, 33), 11, .35, 'glow', seg=56, sub=7); [m.pipe([(*cs(TAU * k / 4 + .4, 2), 33), (*cs(TAU * k / 4 + .4, 11), 33)], .2, 'metal', 6) for k in range(4)]; return m
+# ------------------------------------------------ a house without a sign
+@model
+def agency():
+    """Grey, heavy, and nearly without windows. Only the roof says that somebody listens."""
+    m = Model('agency'); z = yard(m, 3, 'concrete'); r = random.Random(6)
+    m.box((0, -.7, z + .45), (9.0, 7.8, .9), 'concrete', .08); m.box((0, -.9, z + 3.3), (7.4, 6.4, 4.9), 'concrete', .10, top=.93); m.box((0, -.9, z + 5.95), (7.7, 6.7, .5), 'dark', .06); m.box((0, -1.2, z + 7.2), (4.6, 4.2, 2.2), 'concrete', .08, top=.92); m.box((0, -1.2, z + 8.4), (4.8, 4.4, .3), 'dark', .05)
+    for s in (-1, 1): # deep slits instead of windows, a light in one of them
+        for k in range(5): m.box((s * 3.62, -3.1 + k * 1.1, z + 3.4), (.35, .30, 3.4), 'black', .02, (0, s * -1.5, 0)); m.box((-2.6 + k * 1.3, -4.16, z + 3.4), (.30, .3, 3.4), 'black', .02)
+        m.box((s * 2.55, 2.22, z + 3.4), (.32, .35, 3.4), 'black', .02); m.box((s * 1.75, 2.22, z + 3.4), (.32, .35, 3.4), 'warm' if s > 0 else 'black', .02); [m.box((s * 3.2, 1.9 - k * .02, z + 1.2 + k * .9), (.6, .75, .28), 'dark', .04) for k in range(5)]
+        m.box((s * 4.9, .2, z + .85), (.30, 9.6, 1.7), 'concrete', .06); m.box((s * 4.9, .2, z + 1.76), (.42, 9.7, .14), 'dark', .03); [m.box((s * 4.9, -4.2 + k * 1.75, z + 2.0), (.06, .06, .45), 'metal', .01) for k in range(6)]; m.pipe([(s * 4.9, -4.3, z + 2.15), (s * 4.9, 4.7, z + 2.15)], .03, 'metal', 5)
+        m.box((s * 3.35, 4.9, z + .85), (3.0, .3, 1.7), 'concrete', .06); m.box((s * 1.7, 4.9, z + 1.1), (.5, .55, 2.2), 'dark', .06); m.box((s * 1.7, 4.9, z + 2.3), (.3, .3, .2), 'red' if s < 0 else 'warm', .04)
+    m.box((0, 2.35, z + 1.9), (2.5, .5, 2.4), 'dark', .08); m.box((0, 2.62, z + 1.75), (1.5, .12, 2.0), 'black', .03); m.box((.42, 2.70, z + 1.7), (.08, .06, .35), 'brass', .01); [m.box((0, 2.9 + k * .42, z + .62 - k * .18), (2.6 + k * .5, .5, .28), 'concrete', .03) for k in range(3)]; m.box((0, 2.75, z + 3.2), (2.9, .9, .16), 'team', .04)
+    # the black car at the door
+    m.box((-2.6, 3.95, z + .42), (2.3, 1.0, .42), 'black', .14); m.box((-2.7, 3.95, z + .78), (1.25, .86, .42), 'glass', .12, top=.78); [m.cyl((-2.6 + x, 3.95 + y, z + .28), .27, .16, 'dark', axis='y', seg=18) for x in (-.72, .72) for y in (-.48, .48)]; m.box((-1.42, 3.95, z + .45), (.05, .7, .1), 'warm', .01)
+    # the roof listens
+    m.lattice((1.5, -2.4, z + 8.5), (1.5, -2.4, z + 14.2), .62, .05, 'metal', 8, .22); [m.box((1.5, -2.4, z + 10.4 + k * .8), (1.5 - k * .22, .05, .05), 'metal', .01, (0, 0, 35 * k)) for k in range(5)]; m.ball((1.5, -2.4, z + 14.4), .16, 'red', seg=12); m.pipe([(-1.7, -2.7, z + 8.5), (-1.7, -2.7, z + 11.6)], .05, 'metal', 6); m.pipe([(-1.2, -2.9, z + 8.5), (-1.2, -2.9, z + 10.8)], .04, 'metal', 6)
+    m.cyl((3.0, -3.3, z + 6.5), .42, .6, 'dark', seg=16); m.greeble(-3.2, -2.5, -3.6, 1.4, z + 6.2, 9, 4, ('dark', 'metal', 'sheet'), (.2, .7), (.3, .7)); m.greeble(2.6, 3.3, -2.4, 1.6, z + 6.2, 7, 5, ('dark', 'metal'), (.2, .6), (.3, .7))
+    m.part('spin', (-.6, -.7, z + 8.6)); m.cyl((-.6, -.7, z + 8.9), .30, .8, 'dark', seg=16)
+    n = 40; prof = [(0, 0), (.45, .06), (.9, .22), (1.3, .48), (1.6, .80)]; tilt = math.radians(48); c0 = V((-.6, -.7, z + 9.7))
+    def q(rad, d, a): x, y, w = math.cos(a) * rad, math.sin(a) * rad, d; return tuple(c0 + V((x, y * math.cos(tilt) + w * math.sin(tilt), -y * math.sin(tilt) + w * math.cos(tilt))))
+    m.loft([[q(rr if rr else .02, d, TAU * k / n) for k in range(n)] for rr, d in prof], 'white', False); m.loft([[q(rr if rr else .02, d - .07, TAU * k / n) for k in range(n)] for rr, d in prof][::-1], 'metal', False)
+    [m.pipe([q(1.3, .48, a), q(.05, 1.35, a)], .035, 'metal', 5) for a in (0, TAU / 3, TAU * 2 / 3)]; m.ball(q(0, 1.38, 0), .13, 'glow', seg=12); m.part('body'); return m
 if __name__ == '__main__':
     names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for n, f in MODELS.items():

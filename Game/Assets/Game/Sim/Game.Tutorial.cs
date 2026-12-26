@@ -76,6 +76,7 @@ namespace MLS.Sim
                 case "seen": return S.systems[0].bodies[SDef(0).bodies.FindIndex(b => b.name == v)].known;
                 case "loads": return S.fleets.Where(f => f.faction == 0).Sum(f => f.trips) >= int.Parse(v);
                 case "field": return S.fleets.Any(f => f.faction == 0 && f.goal >= 0 && SDef(f.sys).bodies[f.goal].field);
+                case "mission": return S.marks.ContainsKey("mission"); case "missiondone": return S.marks.ContainsKey("missiondone");
                 case "colonyship": return ColonyCount(0) > 0 || S.yard.queue.Any(q => Stats(q.design).colony) || ColonyShip() != null;
                 case "colonyready": return ColonyCount(0) > 0 || ColonyShip() != null;
                 case "sailing": return S.fleets.Any(f => f.faction == 0 && f.path.Count > 0) || S.systems.Any(s => s.id != 0 && s.visited);
@@ -145,6 +146,9 @@ namespace MLS.Sim
                 case "techs": Learn("steam"); Learn("engines"); foreach (var t in Db.techs.Where(t => !Has(t.id) && t.era == 1)) if (S.techs.Count < int.Parse(p[1])) Learn(t.id); S.research = ""; S.researchProgress = 0; break;
                 case "age": while (S.roads.Count < S.age) S.roads.Add(Db.ages[S.roads.Count].roads[0].id); JumpToAge(int.Parse(p[1])); break;
                 case "modules": { var col = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")].colony; if (col != null && !col.modules.Any(m => m.done)) { col.modules.RemoveAll(m => m.slot == 0); col.modules.Add(new Module { type = "drill", slot = 0, progress = 1, done = true }); } break; }
+                case "gifts": S.factions[2].gifts++; Feel(2, 13, "Our gifts"); break;
+                case "agents": { var a = S.agents.FirstOrDefault(); if (a == null) S.agents.Add(a = new Agent { id = S.nextId++, name = AgentNames[S.rng.Int(AgentNames.Length)] }); a.mission = ""; a.progress = 0; a.trained = true; break; }
+                case "mission": Mark("mission"); break; case "missiondone": Mark("mission"); Mark("missiondone"); S.factions[1].insight = 0.5f; foreach (var a in S.agents) if (a.trained) { a.mission = ""; a.at = -1; a.progress = 0; } break;
                 case "raidover": foreach (int id in S.tutIds) { var u = UnitById(id); if (u != null) { S.units.Remove(u); uById.Remove(id); } } break;
                 case "ordered": S.yard.ordered = true; break;
                 case "shipyard": S.yard.ordered = S.yard.done = true; S.yard.progress = 1; break;

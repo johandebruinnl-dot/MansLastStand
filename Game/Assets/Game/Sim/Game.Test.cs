@@ -7,6 +7,7 @@ namespace MLS.Sim
     public partial class Game
     {
         public void Test_Skirmish(V2 at, int mine, int foes) { for (int i = 0; i < mine; i++) { var u = AddUnit(i % 4 == 3 ? "launcher" : i % 3 == 2 ? "heavy" : i % 5 == 4 ? "gunship" : "tank", 0, at + new V2(-18 + (i % 3) * 8, -30 + i * 6)); Send(u, Order.AttackMove, at + new V2(20, 0), 0); } for (int i = 0; i < foes; i++) { var u = AddUnit(i % 4 == 3 ? "launcher" : i % 3 == 2 ? "heavy" : "tank", 1, at + new V2(34 + (i % 3) * 8, -28 + i * 6)); Send(u, Order.AttackMove, at + new V2(-20, 0), 0); } UpdateFog(); }
+        public void Test_Building(string type) => Grow(type);
         public int Test_Fleet(int sys, int design) { var d = DesignById(design); var f = NewFleet(0, sys, Stats(design).drill > 0 ? "Barge " + ++S.barges : d.name, Stats(design).drill > 0 ? "mine" : "home"); f.ships.Add(new Ship { id = S.nextId++, design = design, hp = 1 }); return f.id; }
         public void Test_Battle()
         {

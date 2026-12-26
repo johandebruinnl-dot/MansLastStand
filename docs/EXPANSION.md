@@ -5,7 +5,7 @@ my decision, open to change. Names, numbers and texts live in data files, so cha
 
 Four parts. Each part ends with a version the owner can play, and saved games of the version before keep working.
 
-## Part 1, version 0.3.0: rocks and barges
+## Part 1, version 0.3.0: rocks and barges (done, 26 December)
 
 * **Rock** is dug up on Earth by a new building, the Quarry, on rock deposits. Buildings cost rock as well as metal. Nothing else is added on Earth.
 * **Goods from space**, each with its own use **[choice]**: *ice* (air, water and fuel: needed to settle a world), *helium-3* (fusion), *rare metals* (electronics, lasers, shields, large hulls), *exotics*. The bar at the top shows a good from the day it is found.
@@ -16,7 +16,7 @@ Four parts. Each part ends with a version the owner can play, and saved games of
 * **Next level for mines, quarries and industrial plants** (levels 1 to 3), with a building that visibly grows.
 * **Exotic metals**: finding exotics opens that research. It gives better hull metals (chosen in the ship designer), better plating and better shields.
 
-## Part 2, version 0.4.0: ages and bases
+## Part 2, version 0.4.0: ages and bases (done, 26 December)
 
 * **A little further back in time**: a Pioneer Age before the first power station. **[choice]**
 * **Graduation**: every age ends with a few things to have done. Then the player graduates, sees what opens up, and chooses one of three roads for the people **[choice]**: a lasting advantage that differs per road.
@@ -24,7 +24,7 @@ Four parts. Each part ends with a version the owner can play, and saved games of
 * **Orbital City** beside the shipyard: visitors from friendly species dock there and make offers.
 * **Moon base, Mars base**: a colony gets modules you choose, and you can go and look at it on the ground.
 
-## Part 3, version 0.5.0: strangers
+## Part 3, version 0.5.0: strangers (done, 26 December)
 
 * **Many more stars**, different in every game, hidden until you come near.
 * **Civilizations of every kind**: behind us, equal, far ahead, grown along another road. Each has its own needs, goods and temper.

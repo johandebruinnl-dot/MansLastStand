@@ -6,7 +6,8 @@ namespace MLS.Sim
     public class Faction : Purse
     {
         public int id; public float science; public float attitude; public bool alive = true;
-        public bool met, pact, trade, ally; public float peaceUntil; public int gifts; public float raceProgress; public bool launched;
+        public bool met, pact, trade, ally, war, embassy; /// <summary>What we know about them, 0 to 1. notes: why they think what they think, "number|reason", the newest first.</summary>
+        public float insight; public List<string> notes = new List<string>(); public int taught, warLost; public float warSince, nextAsk, nextLook; public Request ask; public float peaceUntil; public int gifts; public float raceProgress; public bool launched;
         // computer players
         public float budget, buildTimer, waveTimer; public int waves; public float raidTimer; public float strength = 1;
     }
@@ -47,6 +48,13 @@ namespace MLS.Sim
     /// <summary>A building in a base on another world. slot: its place on the ground there.</summary>
     public class Module { public string type = ""; public int slot; public float progress; public bool done; }
 
+    /// <summary>A people of this game's own sky.</summary>
+    public class Civ : FactionDef { public string culture = ""; public int level = 2, home = -1, rival = -1; }
+    /// <summary>What somebody asks of us. kind: goods, science, or fleet: be there with ships.</summary>
+    public class Request { public string kind = "goods", text = ""; public int good = -1; public float n, since, until; }
+    /// <summary>One of our spies. at: the people where the agent works, -1 at home. mission: empty when there is nothing to do.</summary>
+    public class Agent { public int id, skill = 1, at = -1, done; public string name = "", mission = ""; public float progress; public bool trained, caught; }
+
     /// <summary>What a visitor of the Orbital City proposes. kind: goods, science, map or favour.</summary>
     public class Offer { public string kind = "goods"; public int give = -1, get = -1; public float giveN, getN; public string text = ""; public bool done; }
     /// <summary>A ship at the Orbital City. faction -1: a free trader. fly: 0 far away, 1 at the dock.</summary>
@@ -67,7 +75,9 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 3; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>
+        public int version = 4; /// <summary>The stars and peoples that only exist in this game.</summary>
+        public List<SystemDef> extra = new List<SystemDef>(); public List<Civ> civs = new List<Civ>(); /// <summary>Peoples whose secret we know.</summary>
+        public List<int> secrets = new List<int>(); public List<Agent> agents = new List<Agent>(); public float spyTimer = 420; public int pendingWho = -1; public string pendingAgent = ""; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>
         public int age = 1; public List<string> roads = new List<string>(); public City city = new City(); public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
         public List<Faction> factions = new List<Faction>();
         public List<Building> buildings = new List<Building>(); public List<Unit> units = new List<Unit>(); public List<Shot> shots = new List<Shot>();

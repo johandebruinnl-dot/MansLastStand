@@ -68,33 +68,38 @@ namespace MLS
         // ---------------------------------------------------------------- materials
         static readonly Color[] Paint = { C(0.52f, 0.55f, 0.59f), C(0.27f, 0.26f, 0.27f), C(0.60f, 0.55f, 0.45f), C(0.72f, 0.78f, 0.78f), C(0.74f, 0.72f, 0.82f), C(0.38f, 0.33f, 0.28f), C(0.22f, 0.15f, 0.20f) };
         public static readonly Color[] GlowC = { C(0.18f, 0.72f, 1.5f), C(1.6f, 0.28f, 0.08f), C(1.5f, 0.92f, 0.20f), C(0.22f, 1.4f, 0.95f), C(0.95f, 0.62f, 1.7f), C(1.6f, 0.62f, 0.10f), C(1.7f, 0.06f, 0.42f) };
-        public static Color Team(int f) { var c = Main.I.Db.factions[Mathf.Clamp(f, 0, 6)].color; return new Color(c[0], c[1], c[2]); }
+        /// <summary>Whose shipbuilding a people follows: 0 to 6. New peoples build like one of the old ones, in their own colours.</summary>
+        public static int StyleNo(int f) { if (f < 7) return Mathf.Max(0, f); var g = Main.I.G; if (g == null) return 3; switch (g.CultureOf(f).style) { case "lumen": return 4; case "drovane": return 5; case "sarrakh": return 6; default: return 3; } }
+        static Color PaintOf(int f) => f < 7 ? Paint[f] : Color.Lerp(Paint[StyleNo(f)], Team(f), StyleNo(f) == 6 ? 0.30f : 0.38f);
+        public static Color GlowOf(int f) { if (f < 7) return GlowC[Mathf.Max(0, f)]; var c = Team(f); float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), q = Mathf.Min(c.r, Mathf.Min(c.g, c.b)) * 0.75f; return new Color(c.r - q, c.g - q, c.b - q) * (1.6f / Mathf.Max(0.05f, m - q)); }
+        static string MatKey(string n, int f) { if (f < 7) return n + f; var c = Team(f); return n + f + "." + (int)(c.r * 99) + "." + (int)(c.g * 99) + "." + (int)(c.b * 99) + StyleNo(f); }
+        public static Color Team(int f) { var c = f < 7 || Main.I.G == null ? Main.I.Db.factions[Mathf.Clamp(f, 0, 6)].color : Main.I.G.FDef(f).color; return new Color(c[0], c[1], c[2]); }
 
         public static Material Mat(string n, int f)
         {
-            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
+            string key = MatKey(n, f); if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
             if (n == "pane") return mats[key] = Glow(null, 7, false, C(0.50f, 0.80f, 0.92f, 0.10f)); int skin = n[n.Length - 1] - '0'; if ((skin == 1 || skin == 2) && (n.StartsWith("hull") || n.StartsWith("plate") || n.StartsWith("lights"))) n = n.Substring(0, n.Length - 1); else skin = 0; // a hull of exotic alloy or of starsteel
             switch (n)
             {
-                case "hull": col = Paint[f]; metal = 0.45f; smooth = 0.62f; break;
+                case "hull": col = PaintOf(f); metal = 0.45f; smooth = 0.62f; break;
                 case "dark": col = C(0.125f, 0.133f, 0.148f); metal = 0.55f; smooth = 0.55f; break;
                 case "team": { var q = Team(f); float gr = (q.r + q.g + q.b) / 3; q = Color.Lerp(q, C(gr, gr, gr), 0.30f); col = new Color(Mathf.Pow(q.r, 1.6f) * 0.50f, Mathf.Pow(q.g, 1.6f) * 0.50f, Mathf.Pow(q.b, 1.6f) * 0.50f) + C(0.015f, 0.015f, 0.015f, 0); metal = 0.25f; smooth = 0.72f; break; }
                 case "metal": col = C(0.50f, 0.50f, 0.50f); t = "plate"; metal = 0.95f; smooth = 0.72f; scale = 0.2f; break;
-                case "plate": col = Paint[f] * 0.62f; t = "plate"; metal = 0.7f; smooth = 0.6f; scale = 0.10f; break;
+                case "plate": col = PaintOf(f) * 0.62f; t = "plate"; metal = 0.7f; smooth = 0.6f; scale = 0.10f; break;
                 case "concrete": col = C(0.40f, 0.39f, 0.37f); t = "concrete"; metal = 0; smooth = 0.45f; scale = 0.09f; break;
                 case "windows": col = f == 1 ? C(0.40f, 0.36f, 0.35f) : f == 2 ? C(0.62f, 0.56f, 0.46f) : C(0.52f, 0.56f, 0.61f); t = "windows"; metal = 0.35f; smooth = 0.9f; scale = 0.072f; em = C(0.72f, 0.50f, 0.25f); mode = 1; break;
                 case "sheet": col = f == 1 ? C(0.30f, 0.27f, 0.26f) : C(0.46f, 0.48f, 0.49f); t = "sheet"; metal = 0.45f; smooth = 0.6f; scale = 0.14f; break;
                 case "warm": em = C(3.4f, 2.0f, 0.75f); col = C(0.3f, 0.2f, 0.1f); break; case "red": em = C(4.2f, 0.35f, 0.15f); col = C(0.3f, 0.02f, 0.02f); break;
-                case "glow": em = GlowC[f] * 2.6f; col = GlowC[f] * 0.1f; break;
+                case "glow": em = GlowOf(f) * 2.6f; col = GlowOf(f) * 0.1f; break;
                 case "glass": col = C(0.030f, 0.055f, 0.080f); metal = 0.35f; smooth = 1.7f; bump = 0.1f; fres = 1.6f; break;
                 case "black": col = C(0.008f, 0.008f, 0.010f); metal = 0; smooth = 0.2f; break; case "coal": col = C(0.020f, 0.020f, 0.022f); t = "concrete"; metal = 0; smooth = 0.8f; scale = 0.5f; bump = 2; break;
                 case "ore": col = C(0.40f, 0.19f, 0.10f); t = "concrete"; metal = 0.6f; smooth = 0.9f; scale = 0.4f; bump = 1.8f; break; case "rust": col = C(0.30f, 0.14f, 0.075f); t = "sheet"; metal = 0.35f; smooth = 0.4f; break;
                 case "track": col = C(0.035f, 0.034f, 0.034f); t = "plate"; metal = 0.3f; smooth = 0.4f; scale = 0.4f; break;
-                case "bone": col = C(0.105f, 0.070f, 0.115f); t = "concrete"; metal = 0.35f; smooth = 1.15f; scale = 0.16f; bump = 1.4f; fres = 0.5f; break; case "flesh": col = C(0.34f, 0.035f, 0.10f); t = "concrete"; metal = 0.1f; smooth = 1.2f; scale = 0.25f; bump = 1.5f; em = C(0.10f, 0.004f, 0.025f); break;
-                case "pearl": col = C(0.72f, 0.69f, 0.82f); t = "plate"; metal = 0.35f; smooth = 1.25f; scale = 0.05f; bump = 0.3f; fres = 0.5f; break; case "crystal": col = C(0.42f, 0.30f, 0.95f); t = "plate"; metal = 0.2f; smooth = 1.5f; bump = 0.2f; em = C(0.45f, 0.28f, 1.25f) * 0.8f; fres = 2.2f; break;
+                case "bone": col = C(0.105f, 0.070f, 0.115f); t = "concrete"; metal = 0.35f; smooth = 1.15f; scale = 0.16f; bump = 1.4f; fres = 0.5f; break; case "flesh": col = C(0.34f, 0.035f, 0.10f); t = "concrete"; metal = 0.1f; smooth = 1.2f; scale = 0.25f; bump = 1.5f; em = C(0.10f, 0.004f, 0.025f); if (f > 6) { col = Team(f) * 0.42f; em = Team(f) * 0.10f; } break;
+                case "pearl": col = C(0.72f, 0.69f, 0.82f); t = "plate"; metal = 0.35f; smooth = 1.25f; scale = 0.05f; bump = 0.3f; fres = 0.5f; break; case "crystal": col = C(0.42f, 0.30f, 0.95f); t = "plate"; metal = 0.2f; smooth = 1.5f; bump = 0.2f; em = C(0.45f, 0.28f, 1.25f) * 0.8f; fres = 2.2f; if (f > 6) { col = Team(f) * 0.8f; em = GlowOf(f) * 0.45f; } break;
                 case "brass": col = C(0.72f, 0.47f, 0.18f); t = "plate"; metal = 1; smooth = 0.95f; bump = 0.4f; break; case "solar": col = C(0.022f, 0.040f, 0.125f); t = "windows"; metal = 0.6f; smooth = 1.4f; scale = 0.16f; bump = 0.5f; break;
-                case "lights": col = Paint[f]; metal = 0.45f; smooth = 0.62f; em = f == 6 ? C(1.8f, 0.1f, 0.5f) : f == 5 ? C(2.4f, 0.9f, 0.2f) : C(2.4f, 1.9f, 1.2f); mode = 2; break; case "warnpaint": col = C(0.80f, 0.44f, 0.03f); metal = 0.1f; smooth = 0.7f; break;
+                case "lights": col = PaintOf(f); metal = 0.45f; smooth = 0.62f; em = f > 6 ? Color.Lerp(GlowOf(f), Color.white, 0.4f) * 1.4f : f == 6 ? C(1.8f, 0.1f, 0.5f) : f == 5 ? C(2.4f, 0.9f, 0.2f) : C(2.4f, 1.9f, 1.2f); mode = 2; break; case "warnpaint": col = C(0.80f, 0.44f, 0.03f); metal = 0.1f; smooth = 0.7f; break;
                 case "white": col = C(0.72f, 0.71f, 0.67f); t = "concrete"; metal = 0; smooth = 0.6f; bump = 0.3f; break; case "plaster": col = C(0.66f, 0.58f, 0.45f); t = "concrete"; metal = 0; smooth = 0.4f; scale = 0.16f; bump = 0.5f; break;
                 case "brick": col = C(0.40f, 0.165f, 0.11f); t = "brick"; metal = 0; smooth = 0.6f; scale = 0.34f; bump = 1; break; case "roof": col = C(0.42f, 0.15f, 0.085f); t = "tiles"; metal = 0; smooth = 0.7f; scale = 0.26f; bump = 1.2f; break;
                 case "thatch": col = C(0.38f, 0.29f, 0.165f); t = "planks"; metal = 0; smooth = 0.3f; scale = 0.9f; bump = 1.6f; break; case "wood": col = C(0.25f, 0.155f, 0.085f); t = "planks"; metal = 0; smooth = 0.6f; scale = 0.42f; break; case "wood2": col = C(0.40f, 0.46f, 0.44f); t = "planks"; metal = 0; smooth = 0.5f; scale = 0.36f; break;

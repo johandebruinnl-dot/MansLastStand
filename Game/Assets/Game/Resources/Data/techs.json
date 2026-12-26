@@ -9,7 +9,7 @@
 {"id":"medicine","name":"Modern Medicine","era":2,"cost":150,"req":[],"desc":"People live longer: towns grow 50% faster and hold 10% more people.","line":"society","mod":{"growth":0.5,"pop":0.1}},
 {"id":"urban","name":"Urban Planning","era":2,"cost":140,"req":[],"desc":"City Blocks house 30% more people.","mod":{"pop":0.3},"line":"society"},
 {"id":"ballistics","name":"Ballistics","era":2,"cost":90,"req":[],"desc":"Unlocks the Gun Turret. Vehicle guns hit 10% harder.","mod":{"groundDmg":0.1},"line":"war"},
-{"id":"envoys","name":"Envoys","era":2,"cost":140,"req":[],"desc":"People who know how to bring a gift. Gifts please others 30% more.","line":"diplomacy","mod":{"gift":0.3}},
+{"id":"envoys","name":"Envoys","era":2,"cost":140,"req":[],"desc":"People who know how to bring a gift. Unlocks embassies. Gifts please others 30% more.","line":"diplomacy","mod":{"gift":0.3}},
 {"id":"fission","name":"Nuclear Fission","era":3,"cost":545,"req":["computing"],"desc":"Unlocks the Fission Reactor.","line":"industry"},
 {"id":"computing","name":"Computing Machines","era":3,"cost":375,"req":["assembly"],"desc":"Labs work 30% faster, and an Industrial Plant can go to level 2.","mod":{"science":0.3},"line":"society"},
 {"id":"economics","name":"Global Economics","era":3,"cost":345,"req":["urban"],"desc":"Unlocks the Trade Exchange and its market.","mod":{"credits":0.1},"line":"society"},
@@ -36,7 +36,7 @@
 {"id":"warp","name":"Warp Theory","era":5,"cost":2240,"req":["ion","ecology"],"desc":"Unlocks the Warp Drive. The stars are within reach.","line":"space"},
 {"id":"frigates","name":"Frigate Hulls","era":5,"cost":2655,"req":["deflector"],"desc":"Unlocks the Frigate hull.","line":"space"},
 {"id":"customs","name":"Strange Customs","era":5,"cost":2240,"req":["xeno"],"desc":"We learn when to bow and when to whistle. Visitors come 50% more often, and gifts please 30% more.","line":"diplomacy","mod":{"visitors":0.5,"gift":0.3}},
-{"id":"xeno","name":"Xenolinguistics","era":5,"cost":2095,"req":["warp"],"desc":"Speak with alien civilizations: trade routes, research pacts and alliances.","line":"diplomacy"},
+{"id":"xeno","name":"Xenolinguistics","era":5,"cost":2095,"req":["warp"],"desc":"Speak with the peoples of other stars: gifts, embassies, trade, pacts and alliances.","line":"diplomacy"},
 {"id":"starsteel","name":"Starsteel","era":6,"cost":9600,"req":["alloys","fusion"],"needs":"found:rare","desc":"The second exotic metal. Unlocks hulls of starsteel, and Starsteel Plating.","line":"industry"},
 {"id":"antimatter","name":"Antimatter Containment","era":6,"cost":13200,"req":["torch","alloys"],"desc":"Unlocks the Antimatter Core and the Torpedo.","line":"industry"},
 {"id":"thinking","name":"Thinking Machines","era":6,"cost":9100,"req":["fusion"],"desc":"Machines that ask questions of their own. 30% more science.","line":"society","mod":{"science":0.3}},
@@ -49,5 +49,11 @@
 {"id":"cruisers","name":"Cruiser Hulls","era":6,"cost":8650,"req":["frigates","fusion"],"desc":"Unlocks the Cruiser hull.","line":"space"},
 {"id":"warp2","name":"Deep Warp","era":6,"cost":7750,"req":["warp","fusion"],"desc":"Fleets travel 60% faster between the stars.","mod":{"warpSpeed":0.6},"line":"space"},
 {"id":"battleships","name":"Battleship Hulls","era":6,"cost":15500,"req":["cruisers"],"desc":"Unlocks the Battleship hull.","line":"space"},
-{"id":"federation","name":"Federation","era":6,"cost":10500,"req":["customs"],"desc":"One table for many peoples. Trade brings half as much again, and allies send twice as many ships.","line":"diplomacy","mod":{"trade":0.5,"allies":1}}
+{"id":"federation","name":"Federation","era":6,"cost":10500,"req":["customs"],"desc":"One table for many peoples. Trade brings half as much again, and allies send twice as many ships.","line":"diplomacy","mod":{"trade":0.5,"allies":1}},
+{"id": "service", "name": "Secret Service", "era": 2, "line": "espionage", "cost": 120, "req": ["post"], "desc": "Some doors open only at night. Unlocks the Intelligence Agency, and agents who watch."},
+{"id": "codes", "name": "Code Breaking", "era": 3, "line": "espionage", "cost": 420, "req": ["service"], "desc": "Reading what was not meant for us. Agents can steal and whisper.", "mod": {"spy": 0.08}},
+{"id": "sleepers", "name": "Sleeper Agents", "era": 4, "line": "espionage", "cost": 980, "req": ["codes"], "desc": "People who wait for years. Agents can sabotage, even far away.", "mod": {"spy": 0.08}},
+{"id": "masks", "name": "Other Faces", "era": 5, "line": "espionage", "cost": 2150, "req": ["sleepers"], "desc": "A mask that breathes. Agents can go to peoples of other stars."},
+{"id": "blackroom", "name": "Black Chamber", "era": 5, "line": "espionage", "cost": 2050, "req": ["sleepers"], "desc": "A room that opens letters. Spies of others are caught twice as often.", "mod": {"guard": 1.0}},
+{"id": "ghosts", "name": "Ghosts", "era": 6, "line": "espionage", "cost": 9200, "req": ["masks"], "desc": "Agents nobody remembers seeing. Missions succeed far more often.", "mod": {"spy": 0.18}}
 ]

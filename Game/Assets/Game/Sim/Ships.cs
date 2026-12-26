@@ -43,7 +43,7 @@ namespace MLS.Sim
         public Design DesignById(int id) { if (designById.TryGetValue(id, out var d)) return d; d = S.designs.FirstOrDefault(x => x.id == id); if (d != null) designById[id] = d; return d; }
         public ShipStats Stats(int design) { if (stats.TryGetValue(design, out var s)) return s; var d = DesignById(design); return stats[design] = d.faction == 0 ? Rate(d.hull, d.parts, d.skin) : ShipStats.Of(Db, d.hull, d.parts, true, d.skin); }
         /// <summary>One of our own ships, with everything our people do better than others.</summary>
-        public ShipStats Rate(string hull, IList<string> parts, int skin = 0) { var s = ShipStats.Of(Db, hull, parts, false, skin); float a = Mod("shipDmg"), h = Mod("shipHull"); s.dmgMod += a - 1; s.dps *= a; s.hp *= h; s.strength *= (float)Math.Sqrt(a * h); return s; }
+        public ShipStats Rate(string hull, IList<string> parts, int skin = 0) { var s = ShipStats.Of(Db, hull, parts, false, skin); float a = Mod("shipDmg"), h = Mod("shipHull"), f = Mod("shipShield"), r = Mod("heal") - 1; s.dmgMod += a - 1; s.dps *= a; s.hp *= h; float wall = s.shield / Math.Max(1, s.shield + s.hp); s.shield *= f; s.regen *= f; s.repair += r * s.hp * 0.0012f; s.strength *= (float)Math.Sqrt(a * h * (1 + (f - 1) * wall) * (1 + r * 0.02f)); return s; }
         public IEnumerable<HullDef> Hulls => Db.hulls.Where(h => !h.hidden && Has(h.tech));
         public IEnumerable<ComponentDef> Components(string slot) => Db.components.Where(c => c.slot == slot && Has(c.tech)).OrderBy(c => c.tier);
 

@@ -1,8 +1,21 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.4.0: the ages, bases on other worlds, the Orbital City and a wider tree of knowledge. This is part 2 of 4 of the expansion (`docs\EXPANSION.md`).
+Date: 26 December 2026. Version 0.5.0: strangers. Many more stars, peoples of every kind, diplomacy and espionage. This is part 3 of 4 of the expansion (`docs\EXPANSION.md`).
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.5.0
+
+- **44 stars instead of 14, and 30 of them are different in every game.** Stars nobody has come near are lights in the mist; a star shows its name when a ship of ours has been next door.
+- **Fifteen peoples in every game:** the two rivals on Earth, the four that were there, and nine more drawn from fourteen. Some are behind us (they cannot leave their world), some our equals, some far ahead. Each has a face, a temper, something it needs, something it sells, and one secret nobody else knows.
+- **Diplomacy (G):** what they think of us, and why, line by line. Gifts, embassies, trade routes, pacts, alliances, teaching those who are behind, learning from those who are ahead, and war and peace with anybody. They speak first when you meet, and they ask for help now and then.
+- **Intelligence (I):** build the agency, train agents, send them to watch, whisper, steal or sabotage, or keep them home against the spies of others. The chance to be caught is on the button. Whoever is caught makes people angry; you choose what to say then.
+- **The Sarrakh hear us.** Every treaty and every secret makes their armada larger, and the panel says by how much.
+- **Research has 57 technologies in six lines;** Espionage is new. Diplomacy and Espionage have levels that give more embassies, alliances and agents.
+- The tutorial has a new phase about other peoples (seven phases, 45 steps).
+- Games of 0.2, 0.3 and 0.4 go on; the new stars and peoples appear in them.
+
+Checked on 26 December: rules 69076 checks passed, 0 failed (with 31 saved games of 0.3.0 and 0.4.0 played on); virtual mouse 101 of 101; the tutorial pupil finishes all phases; one whole Normal game in the real build won after 60 minutes; the owner's own save continued through the tutorial to the end, on a copy; difficulty with the scripted player, 16 games each, rules only: Easy 16 won, Normal 15, Hard 10. Not checked: no person has played 0.5.0, and nobody has listened to the sound.
 
 ## New in 0.4.0
 
@@ -11,7 +24,7 @@ Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reas
 - **Research has 51 technologies in five lines:** Industry, Society, Defence, Space, Diplomacy. The window shows all of it at once, with threads to what each one needs.
 - **Bases you can visit** on the Moon, Mars, Europa, Titan and every other world you settle. Seven buildings to put there: Drill Hall, Greenhouses, Star Lab, Trade Hall, Barge Port, Shield Tower, Assembly Dome. A base gets one more place with every level.
 - **The Orbital City** above Earth, in three levels. Friends and free traders dock there with offers: goods, science, a star chart, a good word.
-- The tutorial teaches the town, the first graduation and the first base (six phases, 38 steps).
+- The tutorial teaches the town, the first graduation and the first base (six phases, 39 steps).
 - Repaired: a click could get lost when a panel drew itself again at that moment. Panels now wait until the mouse button is up.
 - Games of 0.2 and 0.3 go on. Ages that went by without a choice can still be given a road.
 
@@ -48,8 +61,8 @@ Checked on 26 December: rules 12398 checks passed, 0 failed; virtual mouse 60 of
 
 - **One whole game, from the first furnace to the last battle above Earth.** About an hour on Normal. It ends in victory or defeat.
 - **Earth:** build a base, dig metal, make power, grow a city, command vehicles, two rival nations, fog of war.
-- **Research:** 51 technologies in six ages and five lines, from the Pioneer Age to the Interstellar Age.
-- **Space:** the solar system and 13 other stars, colonies, surveys and discoveries, trade and pacts, friendly and hostile civilizations.
+- **Research:** 57 technologies in six ages and six lines, from the Pioneer Age to the Interstellar Age.
+- **Space:** the solar system and 43 other stars, mining barges, bases, an Orbital City, surveys and discoveries, fifteen peoples with diplomacy, war and espionage.
 - **Ship designer:** six hulls, every slot is chosen by the player, the ship on the screen changes with it.
 - **Space battles** the player commands or leaves to the officers. If orbit is lost, the armada lands and the fight goes on on the ground.
 - **Everything is our own work:** models, textures, icons, sound effects and six pieces of music are made by the scripts in `Art\`. Nothing was downloaded or bought. The one exception is the lettering: that is Bahnschrift, a font that is part of Windows.

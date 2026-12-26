@@ -40,7 +40,7 @@ namespace MLS.Sim
         public static Game Load(Database db, string json)
         {
             var g = new Game(db) { S = Json.Read<GameState>(json), Map = new WorldMap(TerrainSeed) };
-            g.Migrate();
+            g.BuildSky(); g.Migrate();
             g.RebuildCaches(); g.UpdateFog();
             return g;
         }
@@ -59,7 +59,7 @@ namespace MLS.Sim
             TickEarth();
             if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f * Pace); UpdateFog(); }
             TickSpace(Dt);
-            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickObjectives(); TickAge(); }
+            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickSpies(1f); TickObjectives(); TickAge(); }
         }
 
         // ---------------------------------------------------------------- messages
@@ -73,7 +73,6 @@ namespace MLS.Sim
         {
             if (Events.Count < 4000) Events.Add(new SimEvent { type = type, a = a, b = b, id = id, faction = faction, text = text, f = f });
         }
-        public FactionDef FDef(int f) => Db.factions[f];
         public void Mark(string k) { if (!S.marks.ContainsKey(k)) S.marks[k] = (float)S.time; }
 
         // ---------------------------------------------------------------- research
@@ -84,7 +83,7 @@ namespace MLS.Sim
         {
             techSet.Clear(); mods.Clear();
             void Take(Dictionary<string, float> l) { foreach (var m in l) { mods.TryGetValue(m.Key, out var o); mods[m.Key] = o + m.Value; } }
-            foreach (var t in S.techs) { techSet.Add(t); Take(Db.Tech(t).mod); } for (int i = 0; i < S.roads.Count; i++) { var r = Road(i + 1); if (r != null) Take(r.mod); } stats.Clear();
+            foreach (var t in S.techs) { techSet.Add(t); Take(Db.Tech(t).mod); } for (int i = 0; i < S.roads.Count; i++) { var r = Road(i + 1); if (r != null) Take(r.mod); } foreach (int f in S.secrets) Take(CultureOf(f).secret.mod); stats.Clear();
         }
         public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has) && NeedsMet(t); }
         /// <summary>Some knowledge starts with something you hold in your hand.</summary>
@@ -154,8 +153,11 @@ namespace MLS.Sim
                 case "ships": return S.shipsBuilt >= n;
                 case "colonies": return ColonyCount(0) >= n;
                 case "explored": return S.systems.Count(x => x.visited) >= n;
-                case "contact": return S.factions.Count(f => f.met && Db.factions[f.id].kind == "alien") >= n;
-                case "treaty": return S.factions.Count(f => (f.trade || f.pact) && Db.factions[f.id].kind == "alien") >= n;
+                case "contact": return S.factions.Count(f => f.met && Alien(f.id)) >= n;
+                case "embassies": return Embassies >= n || S.marks.Keys.Any(k => k.StartsWith("embassy"));
+                case "agents": return S.agents.Count(a => a.trained) >= n || S.marks.ContainsKey("agent"); case "gifts": return S.factions.Sum(f => f.gifts) >= n; case "missions": return S.marks.ContainsKey("mission");
+                case "secrets": return S.secrets.Count >= n; case "allies": return S.factions.Count(f => f.ally) >= n;
+                case "treaty": return S.factions.Count(f => (f.trade || f.pact) && Alien(f.id)) >= n;
                 case "strength": return PlayerStrengthAt(0) >= n;
                 case "won": return S.result == "won";
                 case "found": return S.found.Contains(p[1]);

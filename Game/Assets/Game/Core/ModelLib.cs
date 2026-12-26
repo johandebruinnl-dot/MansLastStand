@@ -64,7 +64,7 @@ namespace MLS
         }
 
         static readonly string[] Style = { "", "", "", "ommi_", "lumen_", "drovane_", "sarrakh_" };
-        public static string HullModel(string hull, int faction) { string s = Style[faction] + hull; return Has(s) ? s : hull; }
+        public static string HullModel(string hull, int faction) { string s = Style[Look.StyleNo(faction)] + hull; return Has(s) ? s : hull; }
         /// <summary>A hull with the chosen component on every socket. Everything that does not move is melted together per material, so a battleship costs a dozen draw calls, not hundreds.</summary>
         public static ShipView Ship(string hull, IList<string> comps, int faction, Transform parent, int skin = 0)
         {
@@ -104,7 +104,7 @@ namespace MLS
         public ModelView view; public float length; public Transform[] weapons, slots; readonly List<Transform> flames = new List<Transform>(); readonly List<float> size = new List<float>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); float shown;
         public void AddFlame(Transform slot, string engine)
         {
-            if (!mats.TryGetValue(engine + view.faction, out var m)) { var c = view.faction == 6 ? new Color(1.8f, 0.15f, 0.7f) : engine == "chemical" ? new Color(1.9f, 0.85f, 0.32f) : engine == "iondrive" ? new Color(0.35f, 0.95f, 2.1f) : new Color(1.0f, 0.75f, 2.2f); m = Look.Glow(null, 3, true, c); m.SetVector("_P", new Vector4(2.2f, 0, 0, 0)); mats[engine + view.faction] = m; }
+            if (!mats.TryGetValue(engine + Look.StyleNo(view.faction), out var m)) { var c = Look.StyleNo(view.faction) == 6 ? new Color(1.8f, 0.15f, 0.7f) : engine == "chemical" ? new Color(1.9f, 0.85f, 0.32f) : engine == "iondrive" ? new Color(0.35f, 0.95f, 2.1f) : new Color(1.0f, 0.75f, 2.2f); m = Look.Glow(null, 3, true, c); m.SetVector("_P", new Vector4(2.2f, 0, 0, 0)); mats[engine + Look.StyleNo(view.faction)] = m; }
             var r = ModelLib.Shape(ModelLib.Cone, m, slot, "flame"); r.transform.localPosition = new Vector3(0, 0, engine == "iondrive" ? -1.4f : engine == "torch" ? -2.2f : -1.1f); flames.Add(r.transform); size.Add(engine == "iondrive" ? 1.9f : engine == "torch" ? 2.2f : 1.7f);
         }
         /// <summary>power 0..1</summary>

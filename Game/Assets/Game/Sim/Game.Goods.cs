@@ -51,10 +51,17 @@ namespace MLS.Sim
         void Migrate()
         {
             for (int i = 0; i < S.systems.Count; i++) while (S.systems[i].bodies.Count < SDef(i).bodies.Count) S.systems[i].bodies.Add(new Body()); // worlds that were added since
-            if (S.version >= 3) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : Steps2; var l = ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
-            if (S.version < 2) Migrate2(); Migrate3(); S.version = 3;
+            if (S.version >= 4) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : S.version < 3 ? Steps2 : Steps3; var l = ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
+            if (S.version < 2) Migrate2(); if (S.version < 3) Migrate3(); Migrate4(); S.version = 4;
             if (step == null) return; step = step == "power" ? "wind" : step == "city" ? "homes" : step == "lab" ? "school" : step; for (int p = 0; p < Db.tutorial.phases.Count; p++) { int k = Db.tutorial.phases[p].steps.FindIndex(x => x.id == step); if (k >= 0) { S.tutPhase = p; S.tutStep = k; } }
         }
+        /// <summary>0.5.0 brought thirty new stars, nine peoples and spies.</summary>
+        void Migrate4()
+        {
+            MakeSky(); BuildSky(); SettleSky(); foreach (var f in S.factions) { f.warSince = 0; f.nextAsk = (float)S.time + 60 + 20 * f.id; } S.pendingWho = -1; S.spyTimer = 420; RefreshFleets();
+            if (S.version == 3) { if (S.objective >= Goals3.Length) S.objective = Db.objectives.Count; else S.objective = Math.Max(0, Db.objectives.FindIndex(o => o.id == Goals3[S.objective])); }
+        }
+        static readonly string[] Goals3 = { "wind", "mine", "quarry", "homes", "school", "tech1", "age2", "power", "lab", "army", "city", "parts", "level", "age3", "age4", "launch", "yard", "barge", "ship", "age5", "colony", "module", "field", "warp", "contact", "orbital", "friend", "fleet", "stand" };
         /// <summary>0.4.0 brought the Pioneer Age before all others, and ages that are closed by the player.</summary>
         void Migrate3()
         {
@@ -72,6 +79,11 @@ namespace MLS.Sim
         {
             new[] { "move", "turn", "select", "send" }, new[] { "power", "mines", "stores", "city", "speed" }, new[] { "lab", "choose", "learn" }, new[] { "works", "tanks", "box", "raid" },
             new[] { "launch", "sol", "yard", "wait", "design", "ready", "settle" }, new[] { "map", "sail", "arrive", "chart", "alarm", "all", "attack", "win" }
+        };
+        static readonly string[][] Steps3 =
+        {
+            new[] { "move", "turn", "select", "send" }, new[] { "wind", "mines", "quarry", "stores", "homes", "speed" }, new[] { "school", "choose", "learn", "graduate" }, new[] { "works", "tanks", "box", "raid" },
+            new[] { "launch", "sol", "yard", "wait", "barge", "digmoon", "survey", "load", "design", "ready", "settle", "base", "module" }, new[] { "map", "sail", "arrive", "chart", "alarm", "all", "attack", "win" }
         };
         static readonly string[][] Steps2 =
         {

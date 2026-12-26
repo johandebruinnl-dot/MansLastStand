@@ -1,29 +1,29 @@
 # Where the game is going
 
 Said by the owner on 26 December 2026, after the first look at version 0.1.0. They play the intro and the tutorial
-first and give the details after that. **Nothing on this page is built yet**, unless the last column says so.
+first and give the details after that. The last column says what is in the game since version 0.5.0.
 "This is going to change" was said about the intro and the tutorial, so their texts and steps live in data files.
 
 ## What the owner asked for
 
 | Asked for | In the game today |
 |---|---|
-| More complex, and quite a bit bigger | One game of about an hour |
-| Start further back in time, then expand into space | Starts in the Industrial Age |
-| Resources: many different ones, special ones and alien ones, that have to be mined or won | Four: metal, credits, machine parts, exotics (plus power and science). Only metal is mined on a deposit |
-| Resources that change along the timeline and make it possible to become spacefaring | No. The same four from start to end |
-| Later: populate your own solar system, and discover other resources there | Colonies on worlds of the solar system, but they all give the same goods |
-| Fog of war over the whole thing | On Earth, yes. In space only "unvisited" and "charted" stars |
-| Graduation steps that put you in the next level | Five research ages, but nothing that feels like a graduation |
-| The spacefaring part a lot larger, many more solar systems to discover | 14 systems on one map |
+| More complex, and quite a bit bigger | Six ages, 44 stars, fifteen peoples, 57 technologies; a game still takes about an hour |
+| Start further back in time, then expand into space | Done (0.4.0): starts in the Pioneer Age, a town hall by a river |
+| Resources: many different ones, special ones and alien ones, that have to be mined or won | Done (0.3.0): eight goods. Metal and rock on Earth; ice, helium-3, rare metals and exotics in space |
+| Resources that change along the timeline and make it possible to become spacefaring | Done (0.3.0): each good appears when it is found, and opens the next step |
+| Later: populate your own solar system, and discover other resources there | Done (0.3.0, 0.4.0): every world has its own mix in the ground, and bases you can visit |
+| Fog of war over the whole thing | Done (0.5.0): on Earth, on worlds nobody has been to, and mist over the star map |
+| Graduation steps that put you in the next level | Done (0.4.0): three goals per age, then a choice of three roads |
+| The spacefaring part a lot larger, many more solar systems to discover | 44 systems, 30 of them different in every game (0.5.0) |
 | An ancient alien civilization, nobody knows where it is; a little like the Stargate story | One small find, "The Ring" at 61 Cygni |
 | Ships are not the only way to travel to the stars | Ships only |
-| Every system can have a civilization that is ahead of us, behind us, or developed in another way with other technology | Four civilizations with a fixed character |
+| Every system can have a civilization that is ahead of us, behind us, or developed in another way with other technology | Done (0.5.0): fifteen in every game, behind us, equal, ahead, far ahead |
 | Then travel to other galaxies, with the same fog and exploration | One galaxy |
 | Resources from there allow technology that makes life on our own planets better | No |
 | ...but it also draws the attention of further developed civilizations in other galaxies | Only the Sarrakh, who hear our first signal |
-| Diplomacy plays a part | Gifts, trade routes, pacts, alliances, paying off raiders |
-| Spying plays a part | No |
+| Diplomacy plays a part | Done (0.5.0): embassies, treaties, requests, teaching and learning, war and peace with anybody |
+| Spying plays a part | Done (0.5.0): an agency, agents, five missions, spies of others |
 | And of course fighting | On the ground and in space |
 
 ## Added after they played 0.2.0 (26 December 2026)

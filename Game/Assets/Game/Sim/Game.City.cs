@@ -38,8 +38,8 @@ namespace MLS.Sim
         /// <summary>Somebody comes to look at the city: friendly peoples we know, and free traders who go everywhere.</summary>
         void Welcome()
         {
-            var who = new List<int> { -1 }; foreach (int f in new[] { 2, 3, 4 }) if (S.factions[f].alive && S.factions[f].met && S.factions[f].attitude > -10) { who.Add(f); if (S.factions[f].trade || S.factions[f].ally) who.Add(f); }
-            int who1 = who[S.rng.Int(who.Count)]; var names = ShipNames[who1 < 0 ? 0 : who1 - 1].Where(n => S.city.visitors.All(x => x.name != n)).ToArray(); int bay = 0; while (S.city.visitors.Any(x => x.bay == bay)) bay++;
+            var who = new List<int> { -1 }; foreach (int f in Peoples.Where(d => (d.id == 2 || Civil(d.id)) && LevelOf(d.id) > 1 && (d.id < FirstCiv || CultureOf(d.id).ships.Count > 0) && !S.factions[d.id].war).Select(d => d.id).ToList()) if (S.factions[f].alive && S.factions[f].met && S.factions[f].attitude > -10) { who.Add(f); if (S.factions[f].trade || S.factions[f].ally) who.Add(f); }
+            int who1 = who[S.rng.Int(who.Count)]; var names = (who1 >= FirstCiv ? CultureOf(who1).ships.ToArray() : ShipNames[who1 < 0 ? 0 : who1 - 1]).Where(n => S.city.visitors.All(x => x.name != n)).ToArray(); if (names.Length == 0) return; int bay = 0; while (S.city.visitors.Any(x => x.bay == bay)) bay++;
             var v = new Visitor { id = S.nextId++, faction = who1, bay = bay, left = S.rng.Range(95, 130), name = names[S.rng.Int(names.Length)], hull = who1 < 0 ? "barge" : who1 == 2 ? "pathfinder" : S.designs.First(d => d.faction == who1).hull }; int n2 = Math.Min(3, 1 + S.city.level); for (int i = 0; i < 12 && v.offers.Count < n2; i++) { var o = Propose(who1, i); if (o != null && v.offers.All(x => x.kind != o.kind || x.kind == "goods" && (x.get != o.get) && x.give != o.get)) v.offers.Add(o); } S.city.visitors.Add(v);
         }
         static readonly int[][] Brings = { new[] { 4, 5, 6, 3, 2, 0, 1 }, new[] { 3, 2, 0, 4 }, new[] { 7, 6, 2, 5 }, new[] { 7, 4, 5 } };
@@ -48,10 +48,10 @@ namespace MLS.Sim
             float worth = S.rng.Range(150, 300) * (0.75f + 0.25f * S.city.level) * (1 + (float)S.time / 2400), fair = (1.0f + 0.1f * S.city.level + (f < 0 ? 0 : S.factions[f].attitude * 0.003f)) * (0.5f + 0.5f * Mod("trade")); var r = S.rng;
             int Pays() { var l = Enumerable.Range(0, Goods.Count).Where(g => g != Goods.Exotics && Found(g) && Me[g] * Value(g) > worth * 0.6f).ToList(); return l.Count == 0 ? Goods.Credits : l[r.Int(l.Count)]; }
             float Round(float v) => v >= 100 ? (float)Math.Round(v / 10) * 10 : (float)Math.Max(1, Math.Round(v)); int give = Pays(); float n = Round(worth / Value(give));
-            if (f == 4 && nr == 0) return new Offer { kind = "science", give = give, giveN = n, getN = Round(worth * fair * 1.1f), text = "They want to explain something they think we are ready for." };
-            if (nr == 1 && f != 2 && r.Chance(0.35f) && S.systems.Any(x => !x.visited && x.id != 13)) return new Offer { kind = "map", give = give, giveN = Round(n * 0.6f), getN = 1, text = "A chart of a sun where we have never been." };
-            if (nr == 1 && f >= 2 && r.Chance(0.5f)) { int a = r.Chance(0.5f) ? Goods.Ice : Goods.Parts; return new Offer { kind = "favour", give = a, giveN = Round(worth * 0.45f / Value(a)), getN = 12, text = f == 3 ? "A cousin's ship is in trouble. They will not forget it." : f == 4 ? "A choir ship lost its water. They ask, and ask nothing twice." : "A flood in the south. They ask for help." }; }
-            var can = Brings[f < 0 ? 0 : f - 1].Where(g => g != give && (Found(g) || f > 2 || Goods.FromSpace(g))).ToArray(); if (can.Length == 0) return null; int get = can[r.Int(can.Length)]; return new Offer { give = give, giveN = n, get = get, getN = Round(worth * fair / Value(get)) };
+            if (nr == 0 && (f == 4 || f >= FirstCiv && CultureOf(f).gives.Contains("science"))) return new Offer { kind = "science", give = give, giveN = n, getN = Round(worth * fair * 1.1f), text = "They want to explain something they think we are ready for." };
+            if (nr == 1 && f != 2 && r.Chance(0.35f) && S.systems.Any(x => !x.visited && x.id != Maw)) return new Offer { kind = "map", give = give, giveN = Round(n * 0.6f), getN = 1, text = "A chart of a sun where we have never been." };
+            if (nr == 1 && f >= 2 && r.Chance(0.5f)) { int a = r.Chance(0.5f) ? Goods.Ice : Goods.Parts; return new Offer { kind = "favour", give = a, giveN = Round(worth * 0.45f / Value(a)), getN = 12, text = f == 3 ? "A cousin's ship is in trouble. They will not forget it." : f == 4 ? "A choir ship lost its water. They ask, and ask nothing twice." : f == 2 ? "A flood in the south. They ask for help." : "Something went wrong on the way here. They ask for help." }; }
+            var can = (f >= FirstCiv ? CultureOf(f).gives.Where(x => x != "science").Select(Goods.Index).ToArray() : Brings[f < 0 ? 0 : f - 1]).Where(g => g != give && (Found(g) || f > 2 || Goods.FromSpace(g))).ToArray(); if (can.Length == 0) return null; int get = can[r.Int(can.Length)]; return new Offer { give = give, giveN = n, get = get, getN = Round(worth * fair / Value(get)) };
         }
         public Visitor VisitorById(int id) => S.city.visitors.FirstOrDefault(v => v.id == id);
         public string DealProblem(int visitor, int offer) { var v = VisitorById(visitor); if (v == null || v.left <= 0) return "They have left"; if (v.fly < 1) return "They are still coming in"; var o = v.offers[offer]; if (o.done) return "Done"; var c = new Cost(); c[o.give] = o.giveN; return Missing(c); }
@@ -66,7 +66,5 @@ namespace MLS.Sim
             }
             if (v.faction >= 2) Like(v.faction, o.kind == "favour" ? o.getN * Mod("gift") : 2.5f); Say($"A deal with {(v.faction < 0 ? v.name : "the " + FDef(v.faction).@short)}: {got}.", "contact", "city", 0); Emit("trade"); return "";
         }
-        /// <summary>Somebody thinks better, or worse, of us.</summary>
-        void Like(int f, float n) { var x = S.factions[f]; x.attitude = M.Clamp(x.attitude + n, -100, 100); }
     }
 }

@@ -1,0 +1,7 @@
+[
+{"id": "watch", "name": "Watch", "desc": "See how strong they are and what they are planning. Every other mission there gets easier.", "icon": "spy", "time": 40, "risk": 0.25, "tech": "service"},
+{"id": "whisper", "name": "Whisper", "desc": "The right word at the right table. They think better of us, and a war may end.", "icon": "diplomacy", "time": 75, "risk": 0.6, "tech": "codes"},
+{"id": "steal", "name": "Steal", "desc": "Their secret, the one thing nobody else knows. When we have it already: plain science.", "icon": "science", "time": 85, "risk": 0.9, "tech": "codes"},
+{"id": "sabotage", "name": "Sabotage", "desc": "Something breaks at the right moment. Attacks come later, ships are damaged. The Sarrakh armada leaves later.", "icon": "alert", "time": 80, "risk": 1.0, "tech": "sleepers"},
+{"id": "counter", "name": "Guard home", "desc": "Stays on Earth and looks for their spies.", "icon": "defence", "time": 0, "risk": 0, "tech": "service"}
+]

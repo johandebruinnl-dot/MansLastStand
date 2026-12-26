@@ -1,6 +1,6 @@
 {
 "pace": 2.5,
-"end": "You know the way now: iron and stone, knowledge, a road at the end of every age, miners among the planets, a base on another world, and a fleet to defend it. Later you can build a city in orbit where strangers come to trade. One thing you have not seen yet. Our ships were heard by the Sarrakh, and their armada will come to Earth. Everything you build is for that day.",
+"end": "You know the way now: iron and stone, knowledge, a road at the end of every age, miners among the planets, a base on another world, and a fleet to defend it. Later you can build a city in orbit where strangers come to trade, and out there live peoples who are ahead of us, or behind us. One thing you have not seen yet. Our ships were heard by the Sarrakh, and their armada will come to Earth. Everything you build is for that day.",
 "phases": [
 {"id":"look","title":"First look","text":"One Town Hall, one rover and one tank. Everything else is up to you.","steps":[
  {"id": "move", "title": "Move the camera", "text": "Fly over your land. Hold W, A, S or D, or push the mouse against the edge of the screen.", "keys": "W A S D", "check": "mark:cam_move"},
@@ -27,6 +27,14 @@
  {"id": "tanks", "title": "Three Bulldogs", "text": "Click your Vehicle Works and order Bulldog Tanks until you have three.", "check": "unit:tank:3", "point": "train:tank", "tag": "Click", "do": "rally", "stock": {"metal": 400, "credits": 200}},
  {"id": "box", "title": "Take them all", "text": "Hold the left mouse button and draw a box around your three tanks.", "check": "see:tanks|raidover", "point": "unit:tank", "tag": "Draw a box"},
  {"id": "raid", "title": "Meet them at the gate", "text": "Two damaged Volkar tanks are coming. Press F and click near them: your tanks drive there and shoot at everything on the way.", "keys": "F", "check": "raidover", "point": "raid", "tag": "F, then click", "do": "raid", "stock": {"metal": 300, "credits": 150}}
+]},
+{"id":"people","title":"Other ways","text":"Tanks are one way to deal with others. There are two more: talk with them, or find out what they do not tell.","do":"learn:post,envoys,service","steps":[
+ {"id": "talk", "title": "Who lives next door?", "text": "Open Diplomacy. On the left you see everybody we know, and what they think of us.", "keys": "G", "check": "see:diplomacy|gifts:1", "point": "tab:diplomacy"},
+ {"id": "gift", "title": "A present for the League", "text": "Choose the Meridian League and send a gift. The people who like you trade with you, teach you, and later fight beside you. Below you can read why they think what they think.", "check": "gifts:1", "point": "gift", "stock": {"credits": 300}},
+ {"id": "agency", "title": "A house without a sign", "text": "Not everybody tells you what they are planning. Close the panel and build the Intelligence Agency, under Military.", "keys": "Esc", "check": "building:agency:1", "point": "build:agency", "tag": "Build here", "stock": {"metal": 300, "credits": 300, "rock": 120}},
+ {"id": "agent", "title": "Somebody nobody notices", "text": "Open Intelligence and train an agent. Then close the panel: the clock stands still while you read, and the training takes a moment.", "keys": "I,Esc", "check": "agents:1", "point": "agent", "stock": {"credits": 300}},
+ {"id": "mission", "title": "Across the border", "text": "Choose your agent, then the Volkar, then the mission Watch. You see the chance that it works before you send anybody.", "keys": "I", "check": "mission", "point": "mission"},
+ {"id": "report", "title": "Word from abroad", "text": "Close the panel and let the clock run. This time it will go well. Later an agent can be caught, and then others become angry: spying is a sharp knife.", "keys": "Esc", "check": "missiondone", "point": "close"}
 ]},
 {"id":"space","title":"Leaving Earth","text":"Eleven years later. The town has grown into a city, and its people look up.","do":"learn:steam,masonry,schooling,engines,metallurgy,ballistics,assembly,urban,computing,fission,rocketry,orbital,spacecraft,ecology;age:4;grow:power_fission,factory,quarry,habitat,habitat,habitat,lab;years:Eleven years go by. Our engineers know how to reach orbit.","steps":[
  {"id": "launch", "title": "The first launch", "text": "Build the Launch Complex, under Space. It needs machine parts, and your new Industrial Plant makes them. Then watch it.", "check": "building:spaceport:1", "point": "build:spaceport", "tag": "Build here", "stock": {"metal": 1000, "credits": 750, "parts": 140, "rock": 340}},
