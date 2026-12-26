@@ -56,10 +56,19 @@ namespace MLS
         /// <summary>On the ground of another world. Without air the sky is black and full of stars.</summary>
         public static void World(string type, Color star, Color tint)
         {
-            var from = new Vector3(-0.60f, 0.46f, -0.42f); bool air = type == "desert" || type == "toxic" || type == "ocean" || type == "earth" || type == "lava" || type == "hive" || type == "bloom"; Space(from, star, tint, 1.3f, 1.1f, 320, 0.8f, 4000);
+            var from = new Vector3(-0.60f, 0.46f, -0.42f); bool air = type == "desert" || type == "toxic" || type == "ocean" || type == "earth" || type == "lava" || type == "hive" || type == "bloom" || type == "cloud" || type == "storm"; Space(from, star, tint, 1.3f, 1.1f, 320, 0.8f, 4000);
             if (!air) { bool ice = type == "ice"; Globals(C(0.17f, 0.185f, 0.22f), C(0.15f, 0.155f, 0.17f), ice ? C(0.20f, 0.23f, 0.27f) : C(0.14f, 0.13f, 0.12f), Color.black, Color.black, 0, new Vector3(0.7f, 0.35f, 0.4f), C(0.13f, 0.17f, 0.24f), envSpace, 0.9f); grade.postExposure.value = 0.42f; bloom.intensity.value = 0.55f; return; }
-            Color haze = C(0.60f, 0.40f, 0.28f), zenith = C(0.42f, 0.27f, 0.20f); float dense = 0.0016f, clouds = 0.10f, power = 1.75f; if (type == "toxic") { haze = C(0.62f, 0.47f, 0.22f); zenith = C(0.40f, 0.29f, 0.12f); dense = 0.0034f; clouds = 0.30f; power = 1.5f; } if (type == "ocean" || type == "earth") { haze = C(0.55f, 0.66f, 0.76f); zenith = C(0.08f, 0.26f, 0.50f); dense = 0.0011f; clouds = 0.8f; power = 2.0f; } if (type == "bloom") { haze = C(0.60f, 0.62f, 0.66f); zenith = C(0.17f, 0.27f, 0.50f); dense = 0.0013f; clouds = 0.6f; power = 2.0f; } if (type == "lava") { haze = C(0.25f, 0.10f, 0.055f); zenith = C(0.055f, 0.030f, 0.030f); dense = 0.0030f; clouds = 0.12f; power = 2.3f; } if (type == "hive") { haze = C(0.24f, 0.08f, 0.17f); zenith = C(0.06f, 0.02f, 0.06f); dense = 0.0030f; clouds = 0.12f; power = 1.4f; }
+            Color haze = C(0.60f, 0.40f, 0.28f), zenith = C(0.42f, 0.27f, 0.20f); float dense = 0.0016f, clouds = 0.10f, power = 1.75f; if (type == "toxic") { haze = C(0.62f, 0.47f, 0.22f); zenith = C(0.40f, 0.29f, 0.12f); dense = 0.0034f; clouds = 0.30f; power = 1.5f; } if (type == "ocean" || type == "earth") { haze = C(0.55f, 0.66f, 0.76f); zenith = C(0.08f, 0.26f, 0.50f); dense = 0.0011f; clouds = 0.8f; power = 2.0f; } if (type == "bloom") { haze = C(0.60f, 0.62f, 0.66f); zenith = C(0.17f, 0.27f, 0.50f); dense = 0.0013f; clouds = 0.6f; power = 2.0f; } if (type == "cloud") { haze = C(0.86f, 0.72f, 0.58f); zenith = C(0.30f, 0.36f, 0.52f); dense = 0.0019f; clouds = 0.9f; power = 1.9f; } if (type == "storm") { haze = C(0.36f, 0.31f, 0.47f); zenith = C(0.10f, 0.09f, 0.18f); dense = 0.0024f; clouds = 0.75f; power = 1.5f; } if (type == "lava") { haze = C(0.25f, 0.10f, 0.055f); zenith = C(0.055f, 0.030f, 0.030f); dense = 0.0030f; clouds = 0.12f; power = 2.3f; } if (type == "hive") { haze = C(0.24f, 0.08f, 0.17f); zenith = C(0.06f, 0.02f, 0.06f); dense = 0.0030f; clouds = 0.12f; power = 1.4f; }
             Sun.intensity = power; Globals(Color.Lerp(haze, zenith, 0.4f) * 0.85f, haze * 0.62f, haze * 0.34f, haze, C(0.26f, 0.17f, 0.09f) * power * 0.5f, dense, new Vector3(0.6f, 0.4f, 0.5f), haze * 0.25f, type == "lava" || type == "hive" ? envSpace : envEarth, 0.7f); sky.SetFloat("_Mode", 0); sky.SetColor("_Zenith", zenith); sky.SetFloat("_CloudAmt", clouds); grade.postExposure.value = 0.40f; bloom.intensity.value = 0.5f;
+        }
+        /// <summary>For a view over a whole city: less haze, and dark worlds a little lighter.</summary>
+        public static void Clear_(float haze, float light) { Shader.SetGlobalFloat("_HazeDensity", Shader.GetGlobalFloat("_HazeDensity") * haze); grade.postExposure.value += light; }
+        /// <summary>Remembers the light as it is now, and gives back the way to return to it.</summary>
+        public static Action Remember()
+        {
+            var rot = Sun.transform.rotation; var sc = Sun.color; float si = Sun.intensity, ss = Sun.shadowStrength, ex = grade.postExposure.value, co = grade.contrast.value, sa = grade.saturation.value, bl = bloom.intensity.value, nc = Cam.nearClipPlane, fc = Cam.farClipPlane, fv = Cam.fieldOfView; var u = UniversalRenderPipeline.asset; float sd = u != null ? u.shadowDistance : 0; var env = Shader.GetGlobalTexture("_EnvTex");
+            string[] vn = { "_AmbSky", "_AmbSide", "_AmbGround", "_HazeColor", "_HazeSun", "_FillDir", "_FillColor" }, fn = { "_HazeDensity", "_EnvPower", "_FowOn" }, kn = { "_Mode", "_CloudAmt", "_Power", "_Turn" }; var vv = Array.ConvertAll(vn, Shader.GetGlobalVector); var ff = Array.ConvertAll(fn, Shader.GetGlobalFloat); var kk = Array.ConvertAll(kn, sky.GetFloat); Color ze = sky.GetColor("_Zenith"), ti = sky.GetColor("_Tint");
+            return () => { Sun.transform.rotation = rot; Sun.color = sc; Sun.intensity = si; Sun.shadowStrength = ss; grade.postExposure.value = ex; grade.contrast.value = co; grade.saturation.value = sa; bloom.intensity.value = bl; Cam.nearClipPlane = nc; Cam.farClipPlane = fc; Cam.fieldOfView = fv; if (u != null) u.shadowDistance = sd; Shader.SetGlobalTexture("_EnvTex", env); for (int i = 0; i < vn.Length; i++) Shader.SetGlobalVector(vn[i], vv[i]); for (int i = 0; i < fn.Length; i++) Shader.SetGlobalFloat(fn[i], ff[i]); for (int i = 0; i < kn.Length; i++) sky.SetFloat(kn[i], kk[i]); sky.SetColor("_Zenith", ze); sky.SetColor("_Tint", ti); };
         }
         public static void Studio()
         {
@@ -73,17 +82,24 @@ namespace MLS
         /// <summary>Whose shipbuilding a people follows: 0 to 6. New peoples build like one of the old ones, in their own colours.</summary>
         public static int StyleNo(int f) { if (f < 7) return Mathf.Max(0, f); var g = Main.I.G; if (g == null) return 3; switch (g.CultureOf(f).style) { case "lumen": return 4; case "drovane": return 5; case "sarrakh": return 6; default: return 3; } }
         static Color PaintOf(int f) => f < 7 ? Paint[f] : Color.Lerp(Paint[StyleNo(f)], Team(f), StyleNo(f) == 6 ? 0.30f : 0.38f);
-        public static Color GlowOf(int f) { if (f < 7) return GlowC[Mathf.Max(0, f)]; var c = Team(f); float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), q = Mathf.Min(c.r, Mathf.Min(c.g, c.b)) * 0.75f; return new Color(c.r - q, c.g - q, c.b - q) * (1.6f / Mathf.Max(0.05f, m - q)); }
+        /// <summary>Which people a side is, by its name in peoples.json. Empty for us and for our neighbours on Earth.</summary>
+        public static string RaceOf(int f) { if (f < 3) return ""; if (f < 7) return Main.I.Db.factions[f].key; var g = Main.I.G; return g == null ? "" : g.CultureOf(f).id; }
+        public static Color GlowOf(string race) { var l = Main.I.Db.Culture(race).look.glow; return new Color(l[0], l[1], l[2]); }
+        public static Color GlowOf(int f) { string race = RaceOf(f); if (race != "") return GlowOf(race); if (f < 7) return GlowC[Mathf.Max(0, f)]; var c = Team(f); float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), q = Mathf.Min(c.r, Mathf.Min(c.g, c.b)) * 0.75f; return new Color(c.r - q, c.g - q, c.b - q) * (1.6f / Mathf.Max(0.05f, m - q)); }
         static string MatKey(string n, int f) { if (f < 7) return n + f; var c = Team(f); return n + f + "." + (int)(c.r * 99) + "." + (int)(c.g * 99) + "." + (int)(c.b * 99) + StyleNo(f); }
         public static Color Team(int f) { var c = f < 7 || Main.I.G == null ? Main.I.Db.factions[Mathf.Clamp(f, 0, 6)].color : Main.I.G.FDef(f).color; return new Color(c[0], c[1], c[2]); }
 
-        public static Material Mat(string n, int f)
+        static bool Own(string n) => n == "skin" || n == "skin2" || n == "trim" || n == "glow" || n == "blossom";
+        /// <summary>f: whose colours. race: the people that made it, for the surfaces that only they have.</summary>
+        public static Material Mat(string n, int f, string race = "")
         {
-            string key = MatKey(n, f); if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
+            string key = race != "" && Own(n) ? n + "@" + race : MatKey(n, f); if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
             if (n == "pane") return mats[key] = Glow(null, 7, false, C(0.50f, 0.80f, 0.92f, 0.10f)); int skin = n[n.Length - 1] - '0'; if (skin >= 1 && skin <= 3 && (n.StartsWith("hull") || n.StartsWith("plate") || n.StartsWith("lights"))) n = n.Substring(0, n.Length - 1); else skin = 0; // a hull of exotic alloy or of starsteel
             switch (n)
             {
+                case "skin": case "skin2": case "trim": { if (race == "") break; var l = Main.I.Db.Culture(race).look; var q = n == "skin" ? l.skin : n == "skin2" ? l.skin2 : l.trim; col = C(q.c[0], q.c[1], q.c[2]); t = q.t; metal = q.m; smooth = q.s; scale = q.k; bump = q.b; fres = q.f; em = col * q.e; em.a = 1; break; }
+                case "blossom": col = C(0.80f, 0.36f, 0.48f); t = "cobble"; metal = 0; smooth = 0.5f; scale = 0.8f; bump = 1.6f; fres = 0.2f; break;
                 case "hull": col = PaintOf(f); metal = 0.45f; smooth = 0.62f; break;
                 case "dark": col = C(0.125f, 0.133f, 0.148f); metal = 0.55f; smooth = 0.55f; break;
                 case "team": { var q = Team(f); float gr = (q.r + q.g + q.b) / 3; q = Color.Lerp(q, C(gr, gr, gr), 0.30f); col = new Color(Mathf.Pow(q.r, 1.6f) * 0.50f, Mathf.Pow(q.g, 1.6f) * 0.50f, Mathf.Pow(q.b, 1.6f) * 0.50f) + C(0.015f, 0.015f, 0.015f, 0); metal = 0.25f; smooth = 0.72f; break; }
@@ -93,7 +109,7 @@ namespace MLS
                 case "windows": col = f == 1 ? C(0.40f, 0.36f, 0.35f) : f == 2 ? C(0.62f, 0.56f, 0.46f) : C(0.52f, 0.56f, 0.61f); t = "windows"; metal = 0.35f; smooth = 0.9f; scale = 0.072f; em = C(0.72f, 0.50f, 0.25f); mode = 1; break;
                 case "sheet": col = f == 1 ? C(0.30f, 0.27f, 0.26f) : C(0.46f, 0.48f, 0.49f); t = "sheet"; metal = 0.45f; smooth = 0.6f; scale = 0.14f; break;
                 case "warm": em = C(3.4f, 2.0f, 0.75f); col = C(0.3f, 0.2f, 0.1f); break; case "red": em = C(4.2f, 0.35f, 0.15f); col = C(0.3f, 0.02f, 0.02f); break;
-                case "glow": em = GlowOf(f) * 2.6f; col = GlowOf(f) * 0.1f; break;
+                case "glow": { var q = race != "" ? GlowOf(race) : GlowOf(f); em = q * (race != "" ? 1.0f : 2.6f); col = q * 0.1f; break; }
                 case "glass": col = C(0.030f, 0.055f, 0.080f); metal = 0.35f; smooth = 1.7f; bump = 0.1f; fres = 1.6f; break;
                 case "black": col = C(0.008f, 0.008f, 0.010f); metal = 0; smooth = 0.2f; break; case "coal": col = C(0.020f, 0.020f, 0.022f); t = "concrete"; metal = 0; smooth = 0.8f; scale = 0.5f; bump = 2; break;
                 case "ore": col = C(0.40f, 0.19f, 0.10f); t = "concrete"; metal = 0.6f; smooth = 0.9f; scale = 0.4f; bump = 1.8f; break; case "rust": col = C(0.30f, 0.14f, 0.075f); t = "sheet"; metal = 0.35f; smooth = 0.4f; break;

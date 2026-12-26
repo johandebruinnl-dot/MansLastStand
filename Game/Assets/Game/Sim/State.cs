@@ -6,7 +6,7 @@ namespace MLS.Sim
     public class Faction : Purse
     {
         public int id; public float science; public float attitude; public bool alive = true;
-        public bool met, pact, trade, ally, war, embassy; /// <summary>What we know about them, 0 to 1. notes: why they think what they think, "number|reason", the newest first.</summary>
+        public bool met, pact, trade, ally, war, embassy, guard, seen; /// <summary>What we know about them, 0 to 1. notes: why they think what they think, "number|reason", the newest first.</summary>
         public float insight; public List<string> notes = new List<string>(); public int taught, warLost; public float warSince, nextAsk, nextLook; public Request ask; public float peaceUntil; public int gifts; public float raceProgress; public bool launched;
         // computer players
         public float budget, buildTimer, waveTimer; public int waves; public float raidTimer; public float strength = 1;
@@ -75,7 +75,7 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 5; public Rings rings = new Rings(); /// <summary>1 until the armada is beaten, 2 behind the rings, 3 after the last door. interlude: the page between two chapters is open.</summary>
+        public int version = 6; public Rings rings = new Rings(); /// <summary>1 until the armada is beaten, 2 behind the rings, 3 after the last door. interlude: the page between two chapters is open.</summary>
         public int chapter = 1, pendingSign = -1; public bool interlude; /// <summary>The stars and peoples that only exist in this game.</summary>
         public List<SystemDef> extra = new List<SystemDef>(); public List<Civ> civs = new List<Civ>(); /// <summary>Peoples whose secret we know.</summary>
         public List<int> secrets = new List<int>(); public List<Agent> agents = new List<Agent>(); public float spyTimer = 420; public int pendingWho = -1; public string pendingAgent = ""; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>

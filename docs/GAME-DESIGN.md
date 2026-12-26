@@ -106,7 +106,7 @@ Which people looks like what is my **[choice]**, and easy to change (`Art/owner_
 | 05 Grey | Nommari | most games |
 | 06 Avian Skyborn | Tamarin Republic | most games |
 | 07 Cephalid | Ulumi Reef | most games |
-| 08 Crystalline Prism | The Sehrin | most games |
+| 08 Crystalline Prism | Sehrin | most games |
 | 09 Lithic Titan | Buried of Ghorl | most games |
 | 10 Myconid | Rootmind | every game, in the Garden |
 | 11 Arboreal Sylvan | Quiet Fields of Oolan | most games |
@@ -122,6 +122,22 @@ Which people looks like what is my **[choice]**, and easy to change (`Art/owner_
 
 Three peoples have no picture in the atlas and keep the portrait I made: Brasshaven, the Rustkin and the Pell. So do the two rivals
 on Earth, who are human.
+
+## What the peoples build (0.7.0)  [choice]
+
+The owner asked for own spaceships, own ground units and an own city for each of the twenty species, never the same twice. All 23
+peoples of other stars have them, also the three without a picture. The two rivals on Earth are human and share the machines of Earth.
+
+* **The picture decides.** Colour, skin and shape come from the owner's picture: feathered ships for the Skyborn, leaf and wood for
+  the Sylvan, stitched scrap for the Rustkin. Four surfaces per people: skin, second skin, trim and light.
+* **Five ships** each, from interceptor to battleship, with a gun and a drive nobody else has. How strong a ship is follows from the
+  same parts and rules as ours, so a fleet of theirs is worth what its number says.
+* **Three soldiers** each: one that walks, one heavy, one that flies. They come as friends (a guard of honour when an alliance is
+  signed, help when the Sarrakh land) and as raiders (when nobody stops them in orbit).
+* **One city** each: a great hall, towers, homes and what grows there, on the ground of their own world. Five ways to lay out a town.
+* Nobody can build the ships or soldiers of others. That keeps them special.
+
+Made by `Art/peoples_a.py` to `peoples_d.py` with the kit in `Art/peoples_kit.py`; names and numbers in `Art/peoples_names.py`.
 
 ## The story and how it ends  [choice]
 

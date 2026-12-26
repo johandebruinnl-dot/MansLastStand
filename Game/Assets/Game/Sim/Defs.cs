@@ -6,7 +6,7 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.6.0";
+        public const string Version = "0.7.0";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }
@@ -147,7 +147,12 @@ namespace MLS.Sim
 
     // ---------------------------------------------------------------- other peoples
     /// <summary>A kind of people. level: 1 behind us, 2 our equals, 3 ahead, 4 far ahead. temper: open, shy, proud, greedy or fierce.</summary>
-    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2, gal; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
+    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2, gal; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); public LookDef look = new LookDef(); public TownDef town = new TownDef(); }
+    /// <summary>One surface of what a people builds. c colour, t texture, m metal, s shine, k size of the texture, b relief, f light at the edge, e light of its own.</summary>
+    public class SurfDef { public float[] c = { 0.5f, 0.5f, 0.5f }; public string t = "panel"; public float m, s = 0.6f, k = 0.12f, b = 0.8f, f, e; }
+    public class LookDef { public SurfDef skin = new SurfDef(), skin2 = new SurfDef(), trim = new SurfDef(); public float[] glow = { 0.3f, 1.4f, 1.1f }; }
+    /// <summary>How a city lies there. plan: ring, grid, spiral, star or cluster.</summary>
+    public class TownDef { public string plan = "ring", hall = "The great hall", tower = "Towers", wild = "What grows here"; public int homes = 60, towers = 10; public float space = 1; }
     public class SecretDef { public string name = "", desc = "", icon = "science"; public Dictionary<string, float> mod = new Dictionary<string, float>(); }
     public class HelloDef { public float n; public string text = ""; }
     public class RequestDef { public string kind = "", text = ""; }
@@ -196,6 +201,8 @@ namespace MLS.Sim
         public TechDef Tech(string id) => t[id];
         public HullDef Hull(string id) => h[id];
         public ComponentDef Component(string id) => !string.IsNullOrEmpty(id) && c.TryGetValue(id, out var x) ? x : null;
+        /// <summary>The three kinds of soldiers that every people has.</summary>
+        public static readonly string[] Troops = { "walker", "heavy", "flyer" };
         public CultureDef Culture(string id) => peoples.cultures.Find(x => x.id == id); public MissionDef Mission(string id) => missions.Find(x => x.id == id);
         public ModuleDef Module(string id) => modules.Find(x => x.id == id);
         public EventDef Event(string id) => !string.IsNullOrEmpty(id) && e.TryGetValue(id, out var x) ? x : null;

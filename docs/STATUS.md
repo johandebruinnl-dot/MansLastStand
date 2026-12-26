@@ -1,8 +1,20 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.6.0: the door, two other galaxies, and the owner's own aliens. This is part 4 of 4 of the expansion (`docs\EXPANSION.md`).
+Date: 26 December 2026. Version 0.7.0: every people has its own ships, its own soldiers and its own city. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.7.0
+
+- **All 23 peoples of other stars build in their own way:** five ships each (interceptor to battleship), with their own gun and their own drive, three soldiers each (one that walks, one heavy, one that flies), and four kinds of building. 322 models; no two peoples share one. The two rivals on Earth, Volkar and Meridian, are human and use the machines everybody on Earth uses.
+- **Every people has a city on its own world,** laid out its own way (rings, avenues, clusters, spirals, streets), on its own ground and under its own sky, with walkers in the streets and ships above it.
+- **Where to see it:** "The peoples" in the main menu shows all of them, with pages for the city, the ships and the army. In a game: "See their city" in Diplomacy (G), in the panel of their home world and on the star map, for everybody we have met. A people that is angry with us does not let us in; an agent or a fleet of ours above their world can still look. The first visit pleases them a little.
+- **Their soldiers come to Earth.** An alliance brings a guard of honour of three that follows our orders. Allies land soldiers when the Sarrakh land. Raiders whom nobody stops in orbit come down with two to six machines near our base.
+- Peoples of our own level fly nothing larger than a frigate; the large ones are drawings until they are further. Peoples who cannot leave their world have drawings only.
+- Games of 0.2 to 0.6 go on; their fleets get the new ships.
+- For testing: the click test, the tutorial pupil, whole games and picture series run without a window (`QUIET=1`, `tools/quiet.sh`) and hardly touch the graphics card, so they can run while somebody plays.
+
+Checked on 26 December: rules 88918 checks passed, 0 failed (with 57 saved games of 0.3.0 to 0.6.0 played on, and a copy of the owner's game of that evening); virtual mouse 147 of 147; the tutorial pupil finishes all phases, 0 errors; one whole Normal game in the real build played to minute 80 with the armada beaten; difficulty with the scripted player, 16 games each, rules only: Easy 16 won, Normal 13, Hard 11, the same as 0.6.0. Every city, ship and soldier was looked at in pictures. All of this without a window, because the owner was playing. Not checked: how fast the cities run with the graphics card to themselves, how the new parts sound, and no person has played 0.7.0. Known: in some long games the scripted player stops at the Great Ring because it has no credits left and does not sell its exotics; that was so in 0.6.0 as well.
 
 ## New in 0.6.0
 
@@ -119,7 +131,8 @@ Troops on other worlds, walking on planets, more alien civilizations, a longer c
 ## How to work on it
 
 - `tools\unity.sh setup|build` prepares the project and makes the Windows build (about 20 seconds after the first time).
-- `tools\film.sh`, `tools\tut.sh`: the film and the tutorial, with pictures.
+- `tools\film.sh`, `tools\tut.sh <new name>`: the film and the tutorial, with pictures. `QUIET=1` in front of `tut.sh`, `ui.sh` or `play.sh` runs them without a window.
+- `tools\quiet.sh kin|kinearth|kinfleet <new name> [-races a,b]`: pictures of what the peoples build, without a window.
 - `tools\shots.sh <scenes> [name]`, `tools\ui.sh`, `tools\play.sh [name] [difficulty] [seed]`: pictures and logs land in `Logs\`. Test runs keep their saves in a folder of their own.
 - Rules: `Game\Assets\Game\Sim` (no Unity in it). Numbers: `Game\Assets\Game\Resources\Data`.
 - Models: `Art\*.py` with Blender. Sound: `Art\make_sfx.py`, `Art\make_music.py`.

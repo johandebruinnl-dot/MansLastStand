@@ -4,15 +4,19 @@ using UnityEngine.Rendering.Universal;
 
 namespace MLS
 {
-    /// <summary>Small pictures of every building, vehicle, component and hull, photographed from our own models.</summary>
+    /// <summary>Small pictures of every building, vehicle, component and hull, photographed from our own models. What the peoples of the sky build is photographed when somebody first looks at it.</summary>
     public static class Thumbs
     {
         static readonly Dictionary<string, RenderTexture> pics = new Dictionary<string, RenderTexture>(); static Camera cam; static Transform stage;
-        public static Texture Get(string id) => pics.TryGetValue(id, out var t) ? t : (Texture)Texture2D.blackTexture;
+        public static Texture Get(string id)
+        {
+            if (pics.TryGetValue(id, out var t)) return t; bool ship = id.StartsWith("hull:"); string model = ship ? id.Substring(5) : id; if (cam == null || !ModelLib.Has(model)) return Texture2D.blackTexture;
+            var back = Look.Remember(); Look.Studio(); Shoot(id, model, model == "strider" || model == "skimmer" ? 6 : 0, ship ? 58 : 38, ship ? 26 : 24); back(); return pics[id];
+        }
         public static void Make(Transform root, MLS.Sim.Database db)
         {
             var g = new GameObject("Photo"); g.transform.SetParent(root); cam = g.AddComponent<Camera>(); cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.fieldOfView = 24; cam.nearClipPlane = 0.1f; cam.farClipPlane = 5000; cam.allowHDR = false; cam.cullingMask = 1 << 30; var d = cam.GetUniversalAdditionalCameraData(); d.renderPostProcessing = false; stage = new GameObject("stage").transform; stage.SetParent(root); stage.position = new Vector3(0, -3000, 0); Look.Studio();
-            foreach (var b in db.buildings) Shoot(b.id, b.id, 0, 38, 26); Shoot("hq_town", "hq_town", 0, 38, 26); foreach (var m in db.modules) Shoot("m_" + m.id, "m_" + m.id, 0, 34, 28); Shoot("m_site", "m_site", 0, 34, 28); Shoot("city", "orbital_city", 0, 30, 14); foreach (var u in db.units) Shoot(u.id, u.id, u.hidden ? 6 : 0, 38, 24); foreach (var c in db.components) Shoot("c_" + c.id, "c_" + c.id, 0, 40, 24); foreach (var h in db.hulls) { Shoot("hull:" + h.id, h.id, 0, 58, 26); foreach (var s in new[] { "ommi_", "lumen_", "drovane_", "sarrakh_" }) if (ModelLib.Has(s + h.id)) Shoot("hull:" + s + h.id, s + h.id, s == "ommi_" ? 3 : s == "lumen_" ? 4 : s == "drovane_" ? 5 : 6, 58, 26); } Object.Destroy(g); Object.Destroy(stage.gameObject);
+            foreach (var b in db.buildings) Shoot(b.id, b.id, 0, 38, 26); Shoot("hq_town", "hq_town", 0, 38, 26); foreach (var m in db.modules) Shoot("m_" + m.id, "m_" + m.id, 0, 34, 28); Shoot("m_site", "m_site", 0, 34, 28); Shoot("city", "orbital_city", 0, 30, 14); foreach (var u in db.units) if (!u.hidden) Shoot(u.id, u.id, 0, 38, 24); foreach (var c in db.components) Shoot("c_" + c.id, "c_" + c.id, 0, 40, 24); foreach (var h in db.hulls) Shoot("hull:" + h.id, h.id, 0, 58, 26);
         }
         static void Shoot(string key, string model, int faction, float yaw, float pitch)
         {

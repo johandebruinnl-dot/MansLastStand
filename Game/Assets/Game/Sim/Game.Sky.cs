@@ -81,10 +81,10 @@ namespace MLS.Sim
             for (int i = S.systems.Count; i < sky.Count; i++) { var d = sky[i]; var s = new SystemState { id = i, owner = d.owner, eventDone = string.IsNullOrEmpty(d.@event) }; foreach (var b in d.bodies) s.bodies.Add(new Body { known = b.home }); S.systems.Add(s); }
             for (int i = S.factions.Count; i < FirstCiv + S.civs.Count; i++) { var c = S.civs[i - FirstCiv]; S.factions.Add(new Faction { id = i, attitude = c.attitude, raidTimer = 240, nextAsk = 60 }); if (c.level > 1) Arm(c); }
         }
-        /// <summary>Ships in the style of their kind, and a guard at home.</summary>
+        /// <summary>Ships of their own, and a guard at home.</summary>
         void Arm(Civ c)
         {
-            var style = Db.aliens[CultureOf(c.id).style == "" ? "ommi" : CultureOf(c.id).style]; foreach (var d in style.designs) if (c.level > 2 || Db.Hull(d.hull).length <= Db.Hull("frigate").length) S.designs.Add(new Design { id = S.nextId++, name = c.@short + " " + Db.Hull(d.hull).name, hull = d.hull, parts = d.parts.ToList(), faction = c.id });
+            Draft(c.id);
             var g = NewFleet(c.id, HomeOf(c.id), c.@short + " Home Guard", "garrison"); Grow(g, GuardStrength(c.id));
         }
     }

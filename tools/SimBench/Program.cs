@@ -15,6 +15,7 @@ static class Program
         var db = Database.Load(n => File.ReadAllText(Path.Combine(dir, n + ".json"))); int ai = Array.IndexOf(a, "-armada"); if (ai > 0) db.balance.difficulty[diff].armada = float.Parse(a[ai + 1], System.Globalization.CultureInfo.InvariantCulture); int no = Array.IndexOf(a, "-noise"); if (no > 0) db.balance.noise = float.Parse(a[no + 1], System.Globalization.CultureInfo.InvariantCulture); Rude = a.Contains("-rude"); Greedy = a.Contains("-greedy"); if (a.Contains("-long")) Limit = 9000; var res = new List<Game>(); var sw = System.Diagnostics.Stopwatch.StartNew();
         if (a.Contains("-test")) return Tests.Run(db);
         if (a.Contains("-ships")) { Ships(db); return 0; }
+        int sv = Array.IndexOf(a, "-saves"); if (sv > 0) { Saves(db, a[sv + 1], a[sv + 2]); return 0; }
         if (v) { Run(db, diff, 1, pace, true); return 0; }
         Parallel.For(1, games + 1, i => { var g = Run(db, diff, i, pace, false); lock (res) res.Add(g); });
         int won = res.Count(g => g.S.chapter > 1); Console.WriteLine($"{diff}: {won}/{games} beat the armada ({100 * won / games}%), {res.Count(g => g.S.chapter > 2)} opened the last door, {res.Count(g => g.S.landing)} with a landing, {sw.Elapsed.TotalSeconds:0} s");
@@ -22,7 +23,17 @@ static class Program
         Console.WriteLine($"  buildings lost (median) {Med(res, "bl")}, units lost {Med(res, "ul")}, ships lost {Med2(res, g => g.S.shipsLost)}, colonies {Med2(res, g => g.ColonyCount(0))}, battles won {Med2(res, g => g.S.battlesWon)}, waves beaten in space {Med2(res, g => g.S.wavesBeaten)}, deals {Med2(res, g => g.S.city.deals)}, techs {Med2(res, g => g.S.techs.Count)}, goods from space (median) {string.Join(", ", Enumerable.Range(4, 4).Select(k => Goods.Name[k] + " " + Med2(res, g => g.Me[k])))}, strength at Sol when the armada sails {Med(res, "solAtArmada")}");
         Console.WriteLine($"  chapter two: strikes {Med2(res, g => g.R.strikes)}, lost {Med2(res, g => g.S.marks.ContainsKey("strikelost") ? 1 : 0)}, elders friendly {Med2(res, g => g.S.chapter > 1 ? (g.ElderFriend(1) ? 1 : 0) + (g.ElderFriend(2) ? 1 : 0) : 0)}, green worlds {Med2(res, g => g.Blooms)}, glass and amber {Med2(res, g => g.Me.glass)} {Med2(res, g => g.Me.amber)}, science a second {Med2(res, g => g.ScienceRate)}\n  stars seen {Med2(res, g => g.S.systems.Count(s => s.visited))}, peoples met {Med2(res, g => g.S.factions.Count(f => f.met))}, treaties {Med2(res, g => g.S.factions.Count(f => f.trade || f.pact || f.ally))}, allies {Med2(res, g => g.S.factions.Count(f => f.ally))}, embassies {Med2(res, g => g.Embassies)}, secrets {Med2(res, g => g.S.secrets.Count)}, wars {Med2(res, g => g.S.marks.Keys.Count(k => k.StartsWith("war") && !k.StartsWith("wave")))}, peace {Med2(res, g => g.S.marks.Keys.Count(k => k.StartsWith("peace")))}, agents {Med2(res, g => g.S.agents.Count)}, armada delayed {Med2(res, g => g.S.marks.Keys.Count(k => k.StartsWith("delay")))} times");
         foreach (var g in res.Where(g => g.S.chapter < 2).OrderBy(g => g.S.seed)) Console.WriteLine($"  lost seed {g.S.seed} at {g.S.time / 60:0.0} min, waves beaten {g.S.wavesBeaten}, landed {g.S.landed}: {g.S.resultText}");
+        foreach (var g in res.Where(g => g.S.chapter == 2 && Limit > 8000).OrderBy(g => g.S.seed)) Console.WriteLine($"  not finished seed {g.S.seed} at {g.S.time / 60:0.0} min: goal {g.Objective?.id}, great ring {g.R.great:0.00}, research {g.S.research}, metal {g.Me.metal:0} ({g.MetalRate:0.0}) credits {g.Me.credits:0} ({g.CreditRate:0.0}) rock {g.Me.rock:0} exotics {g.Me.exotics:0} glass {g.Me.glass:0}, buildings {g.S.buildings.Count(b => b.faction == 0)}, soldiers {g.S.units.Count(u => u.faction == 0)}, strangers on Earth {string.Join(" ", g.S.units.Where(u => u.faction > 2).GroupBy(u => u.type).Select(q => q.Count() + " " + q.Key))}; {string.Join(" | ", g.S.messages.Skip(Math.Max(0, g.S.messages.Count - 4)).Select(m => m.text))}");
         return 0;
+    }
+    /// <summary>-saves folder prefix: writes games of this version at several moments, to test with a later version that nobody loses a world.</summary>
+    static void Saves(Database db, string to, string pre)
+    {
+        Parallel.ForEach(new[] { ("Easy", 11), ("Normal", 3), ("Hard", 5), ("Hard", 9) }, q =>
+        {
+            var g = Game.New(db, q.Item1, q.Item2); var b = new Bot(g, 5, q.Item2); var at = new List<float> { 90, 900, 1500, 2200, 2900, 3400, 4500 }; bool land = false; void Put(string n) => File.WriteAllText(Path.Combine(to, $"{pre}-{q.Item1.ToLower()}-{n}.json"), g.Save());
+            while (!g.Over && g.S.time < 4600) { g.Advance(0.5f); b.Update(); g.Events.Clear(); if (g.S.battle != null) continue; if (at.Count > 0 && g.S.time >= at[0]) { Put(q.Item2 + $"{at[0]:0000}"); at.RemoveAt(0); } if (!land && g.S.units.Any(u => u.faction == 6)) { land = true; Put(q.Item2 + "land"); } }
+        });
     }
     static double Limit = 3700; static bool Greedy, Rude; // starts a war with everybody it meets, two at a time
     static void Inc(Game g, string k) { g.S.marks.TryGetValue(k, out var o); g.S.marks[k] = o + 1; }
@@ -37,7 +48,7 @@ static class Program
             foreach (var h in g.Hulls) foreach (var role in h.id == "pathfinder" ? new[] { "colony", "explore" } : new[] { "war" }) { var p = g.AutoFit(h.id, role); var s = ShipStats.Of(db, h.id, p); Console.WriteLine($"{h.id,-12} {role,-7} strength {s.strength,5:0} dps {s.dps,4:0} hp {s.hp,5:0} sh {s.shield,5:0} spd {s.speed,3:0} pow {s.powerUsed}/{s.powerMade}  cost m{s.cost.metal} c{s.cost.credits} p{s.cost.parts} x{s.cost.exotics} t{s.time:0}  {s.problem} [{string.Join(",", p)}]"); }
             Console.WriteLine($"platform strength {g.PlatformStats().strength:0}");
         }
-        foreach (var d in g.S.designs) Console.WriteLine($"{db.factions[d.faction].key,-8} {d.name,-12} {g.Stats(d.id).strength:0}");
+        foreach (var d in g.S.designs) Console.WriteLine($"{g.FDef(d.faction).@short,-10} {d.name,-26} {g.Stats(d.id).strength:0}");
     }
     static Game Run(Database db, string diff, int seed, float pace, bool v)
     {

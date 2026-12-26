@@ -13,7 +13,7 @@ namespace MLS.Sim
         void SetupGalaxy()
         {
             MakeSky(); MakeFar(); BuildSky();
-            foreach (var a in Db.aliens) { int f = Db.factions.First(x => x.key == a.Key).id; foreach (var d in a.Value.designs) S.designs.Add(new Design { id = S.nextId++, name = d.name, hull = d.hull, parts = d.parts.ToList(), faction = f }); }
+            foreach (var f in Db.factions) if (f.kind == "alien") Draft(f.id);
             foreach (var f in Db.factions) if (f.kind == "alien") { var g = NewFleet(f.id, HomeOf(f.id), f.@short + " Home Guard", "garrison"); Grow(g, GuardStrength(f.id)); S.factions[f.id].raidTimer = 200; }
             SettleSky(); S.systems[0].explored = S.systems[0].visited = true;
         }
@@ -28,12 +28,12 @@ namespace MLS.Sim
         /// <summary>Adds ships until the fleet has the wanted strength. Bigger fleets get bigger ships.</summary>
         void Grow(Fleet g, float want, bool boss = false)
         {
-            var def = g.faction < FirstCiv ? Db.aliens[Db.factions[g.faction].key] : Db.aliens[CultureOf(g.faction).style == "" ? "ommi" : CultureOf(g.faction).style]; var ds = S.designs.Where(d => d.faction == g.faction).ToList();
+            var def = Db.aliens[CultureOf(g.faction).id]; var ds = S.designs.Where(d => d.faction == g.faction).OrderBy(d => Db.Hull(d.hull).length).ToList();
             if (ds.Count == 0) return; if (boss) { var b = ds[ds.Count - 1]; g.ships.Add(new Ship { id = S.nextId++, design = b.id }); }
             for (int guard = 0; guard < 60; guard++)
             {
                 float have = Strength(g), left = want - have; if (left < Stats(ds[0].id).strength * 0.6f) break; float sum = 0; var w = new float[ds.Count];
-                for (int i = 0; i < ds.Count; i++) { float st = Stats(ds[i].id).strength; w[i] = st > left * 1.15f ? 0 : def.weights[Math.Min(i, def.weights.Count - 1)] * (1 + st / 400f); sum += w[i]; }
+                for (int i = 0; i < ds.Count; i++) { float st = Stats(ds[i].id).strength; w[i] = st > left * 1.15f ? 0 : def.weights[Math.Max(0, def.designs.FindIndex(q => q.hull == ds[i].hull))] * (1 + st / 400f); sum += w[i]; }
                 int pick = 0; if (sum > 0) { float r = S.rng.F() * sum; while (pick < ds.Count - 1 && r > w[pick]) r -= w[pick++]; } g.ships.Add(new Ship { id = S.nextId++, design = ds[pick].id });
             }
         }
@@ -174,7 +174,7 @@ namespace MLS.Sim
 
         void Liberate(int sys, int f)
         {
-            S.systems[sys].owner = 0; S.factions[f].alive = false; Mark("beat" + f);
+            S.systems[sys].owner = 0; S.factions[f].alive = false; Mark("beat" + f); if (f != 6) Withdraw(f);
             if (f == 6 && S.chapter > 1) { Gain(Goods.Exotics, 400); Gain(Goods.Rare, 300); Me.science += 4000; foreach (var g in S.fleets.Where(x => x.faction == 6).ToList()) DropFleet(g); foreach (var d in Peoples) if (Civil(d.id) && S.factions[d.id].met) Feel(d.id, 20, "We switched on the light in the Maw"); Say("The Throne is silent. The Sarrakh will not come, not this year and not ever. (+400 exotics, +300 rare metals, +4000 science)", "goal", "galaxy", sys); Emit("goal"); return; }
             if (f == 6) { EndChapter( "The Throne is silent. The Sarrakh will not come, not this year and not ever. Humanity did not only stand. It walked up to the dark and switched on the light."); return; }
             Gain(Goods.Exotics, 80); Me.metal += 900; Me.science += 500; foreach (var g in S.fleets.Where(x => x.faction == f).ToList()) DropFleet(g); bool raiders = f == 5 || CultureOf(f).temper == "fierce"; foreach (var d in Peoples) if (Civil(d.id) && d.id != f && (S.factions[d.id].met || d.id < FirstCiv)) Feel(d.id, raiders ? 20 : -14, raiders ? "We ended the raids of the " + FDef(f).@short : "We broke the " + FDef(f).@short); if (S.secrets.All(x => x != f)) LearnSecret(f, "take");
@@ -191,7 +191,7 @@ namespace MLS.Sim
                 if (c.colony.level < 1) { if (c.colony.level < 0.2f) { c.colony = null; if (!sys.bodies.Any(b => b.colony != null) && sys.id != 0) sys.owner = -1; Say(n + " has been burned to the ground.", "alarm", "system", f.sys); } else { c.colony.level = 1; Say($"{n} was raided. ({loot:0} credits stolen)", "alarm", "system", f.sys); } }
                 else Say($"{n} was raided and lost people. ({loot:0} credits stolen)", "alarm", "system", f.sys); Emit("alarm");
             }
-            Meet(f.faction); SendHome(f);
+            Meet(f.faction); if (f.sys == 0) RaidEarth(f); SendHome(f);
         }
 
         // ---------------------------------------------------------------- colonies and treaties
@@ -227,7 +227,7 @@ namespace MLS.Sim
         void Descend(Fleet f)
         {
             float str = Strength(f); int n = Math.Max(3, (int)Math.Round(str / Db.balance.landingDivisor)); var hq = S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "hq"); var home = hq?.pos ?? WorldMap.Bases[0]; float a0 = (new V2(0, 0) - home).Heading; var c = home + V2.FromHeading(a0 + S.rng.Range(-0.8f, 0.8f)) * 130;
-            for (int i = 0; i < n; i++) { var u = AddUnit(i % 3 == 2 ? "skimmer" : "strider", 6, c + V2.FromHeading(i * 2.4f) * (5 + 3.2f * (float)Math.Sqrt(i) * 2)); Emit("landing", u.pos, default, u.id, 6); Send(u, Order.AttackMove, home, 0); }
+            var kinds = new List<string>(); for (int left = n; left > 0;) { string k = kinds.Count % 3 == 2 ? "flyer" : kinds.Count % 6 == 4 && left > 2 ? "heavy" : "walker"; kinds.Add(k); left -= k == "heavy" ? 2 : 1; } n = kinds.Count; Soldiers(6, 6, c, kinds, home); foreach (int a in Peoples.Where(d => Civil(d.id) && S.factions[d.id].ally && S.factions[d.id].alive).Select(d => d.id).ToList()) { Soldiers(a, 0, home + V2.FromHeading(a0 + S.rng.Range(-0.6f, 0.6f)) * 34, LevelOf(a) > 2 ? new[] { "walker", "walker", "heavy" } : new[] { "walker", "walker" }, default); Say($"Soldiers of the {FDef(a).@short} land beside ours. They follow our orders.", "goal", "earth", -1, home); }
             S.landing = true; S.landed += n; DropFleet(f); Say($"The orbit is lost. {n} Sarrakh war machines are landing near our base!", "alarm", "earth", -1, c); Emit("alarm", c); Mark("landing" + S.landed);
         }
         void CheckVictory()

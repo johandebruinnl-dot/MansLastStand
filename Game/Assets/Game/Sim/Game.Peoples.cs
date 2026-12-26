@@ -50,7 +50,7 @@ namespace MLS.Sim
             Say(ours ? $"We are at war with the {FDef(f).name}." : $"The {FDef(f).name} declare war on Earth!", "alarm", "diplomacy"); Emit("war", default, default, f); Mark("war" + f);
             int foe = f >= FirstCiv ? S.civs[f - FirstCiv].rival : -1; if (foe > 0 && S.factions[foe].met) Feel(foe, 10, "We fight the " + FDef(f).@short); if (ours) foreach (var d in Peoples) if (Civil(d.id) && d.id != f && d.id != foe && S.factions[d.id].met && CultureOf(d.id).temper != "fierce") Feel(d.id, -9, "We started a war");
         }
-        void MakePeace(int f, float attitude) { var x = S.factions[f]; x.war = false; x.attitude = attitude; x.peaceUntil = (float)S.time + 480; foreach (var g in S.fleets.Where(g => g.faction == f && g.role == "raid").ToList()) SendHome(g); Say($"There is peace with the {FDef(f).name}.", "goal", "diplomacy"); Emit("treaty"); Mark("peace" + f); }
+        void MakePeace(int f, float attitude) { var x = S.factions[f]; x.war = false; x.attitude = attitude; Withdraw(f); x.peaceUntil = (float)S.time + 480; foreach (var g in S.fleets.Where(g => g.faction == f && g.role == "raid").ToList()) SendHome(g); Say($"There is peace with the {FDef(f).name}.", "goal", "diplomacy"); Emit("treaty"); Mark("peace" + f); }
         public float PeaceCost(int f) => 250 * LevelOf(f) + (float)Math.Round(S.time * 0.05f / 10) * 10;
 
         // ---------------------------------------------------------------- what we can do
@@ -88,10 +88,10 @@ namespace MLS.Sim
                 case "embassy": Me.credits -= EmbassyCost(f); x.embassy = true; Feel(f, 5, "Our embassy"); Mark("embassy" + f); Say("Our flag hangs over a door in the capital of the " + n + ".", "contact", "diplomacy"); break;
                 case "trade": x.trade = true; Feel(f, 4, "Trade"); Mark("trade" + f); Say("A trade route with the " + n + " is open.", "contact", "diplomacy"); break;
                 case "pact": x.pact = true; Feel(f, 6, "Our treaty"); Jealous(f, -6); Mark("pact" + f); Say(!Alien(f) ? "Peace with the " + n + "." : "Our scholars now work with the " + n + ".", "contact", "diplomacy"); break;
-                case "ally": x.ally = true; Jealous(f, -12); Mark("ally" + f); Say("The " + n + " will stand with Earth when the armada comes.", "contact", "diplomacy"); break;
+                case "ally": x.ally = true; Jealous(f, -12); Mark("ally" + f); Say("The " + n + " will stand with Earth when the armada comes.", "contact", "diplomacy"); Guard(f); break;
                 case "bribe": Me.credits -= BribeCost; x.gifts++; x.peaceUntil = (float)S.time + 720; Say("The " + n + " count the coins twice and smile. Peace, for a while.", "contact", "diplomacy"); break;
                 case "learn": Me.credits -= LearnCost(f); LearnSecret(f, "teach us"); break;
-                case "teach": { float c = TeachCost(f); float own = Math.Min(Me.science, c); Me.science -= own; S.researchProgress = Math.Max(0, S.researchProgress - (c - own)); x.taught++; Feel(f, 16, "Our lessons"); if (x.taught < 3) Say($"The {n} learn fast. {3 - x.taught} more lesson{(x.taught == 2 ? "" : "s")} and they reach for the sky.", "contact", "diplomacy"); else { var c2 = S.civs[f - FirstCiv]; c2.level = 2; Feel(f, 25, "We gave them the stars"); x.ally = true; Arm(c2); foreach (var d in Peoples) if (Civil(d.id) && d.id != f && S.factions[d.id].met) Feel(d.id, 6, "We taught the " + FDef(f).@short); Say($"The first ship of the {n} leaves its world, with our flag painted next to theirs.", "goal", "diplomacy"); Mark("uplift"); } break; }
+                case "teach": { float c = TeachCost(f); float own = Math.Min(Me.science, c); Me.science -= own; S.researchProgress = Math.Max(0, S.researchProgress - (c - own)); x.taught++; Feel(f, 16, "Our lessons"); if (x.taught < 3) Say($"The {n} learn fast. {3 - x.taught} more lesson{(x.taught == 2 ? "" : "s")} and they reach for the sky.", "contact", "diplomacy"); else { var c2 = S.civs[f - FirstCiv]; c2.level = 2; Feel(f, 25, "We gave them the stars"); x.ally = true; Arm(c2); foreach (var d in Peoples) if (Civil(d.id) && d.id != f && S.factions[d.id].met) Feel(d.id, 6, "We taught the " + FDef(f).@short); Say($"The first ship of the {n} leaves its world, with our flag painted next to theirs.", "goal", "diplomacy"); Mark("uplift"); Guard(f); } break; }
                 case "take": { int h = HomeOf(f); S.systems[h].owner = 0; S.systems[h].explored = S.systems[h].visited = true; foreach (var b in S.systems[h].bodies) b.known = true; S.systems[h].bodies[0].colony = new Colony { faction = 0, level = 3, founded = (float)S.time }; x.alive = false; x.trade = x.pact = false; foreach (var d in Peoples) if (Civil(d.id) && d.id != f && S.factions[d.id].met && CultureOf(d.id).temper != "fierce") Feel(d.id, -22, "We took a world from the " + FDef(f).@short); Say($"Our soldiers stand in the streets of {SDef(h).bodies[0].name}. Nobody waves.", "alarm", "system", h); Emit("colony", default, default, h); break; }
                 case "war": GoToWar(f, true); break;
                 case "peace": Me.credits -= PeaceCost(f); MakePeace(f, -25); return "";
@@ -185,6 +185,7 @@ namespace MLS.Sim
         void TickAliens(float dt)
         {
             if (S.tutorial) return; float t = (float)S.time, charm = Mod("charm") - 1; TickAsk(2);
+            if (tick % 50 == 0) foreach (var u in S.units.ToList()) if (u.faction > 2 && u.order == Order.Idle && u.auto == 0) Send(u, Order.AttackMove, S.buildings.FirstOrDefault(b => b.faction == 0)?.pos ?? WorldMap.Bases[0], 0);
             foreach (var d in Peoples.ToList())
             {
                 if (d.kind != "alien") { var r = S.factions[d.id]; if (r.embassy && r.attitude < 80) r.attitude += 0.02f * dt; continue; } var x = S.factions[d.id]; if (!x.alive) continue; bool war = AtWar(d.id);

@@ -51,8 +51,8 @@ namespace MLS.Sim
         void Migrate()
         {
             for (int i = 0; i < S.systems.Count; i++) while (S.systems[i].bodies.Count < SDef(i).bodies.Count) S.systems[i].bodies.Add(new Body()); // worlds that were added since
-            if (S.version >= 5) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : S.version < 3 ? Steps2 : Steps3; if (S.version == 4) ph = null; var l = ph == null ? new[] { TutStep.id } : ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(ph == null ? 0 : S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
-            if (S.version < 2) Migrate2(); if (S.version < 3) Migrate3(); if (S.version < 4) Migrate4(); Migrate5(); S.version = 5;
+            if (S.version >= 6) return; if (S.version == 5) { Migrate6(); S.version = 6; return; } string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : S.version < 3 ? Steps2 : Steps3; if (S.version == 4) ph = null; var l = ph == null ? new[] { TutStep.id } : ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(ph == null ? 0 : S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
+            if (S.version < 2) Migrate2(); if (S.version < 3) Migrate3(); if (S.version < 4) Migrate4(); Migrate5(); Migrate6(); S.version = 6;
             if (step == null) return; step = step == "power" ? "wind" : step == "city" ? "homes" : step == "lab" ? "school" : step; for (int p = 0; p < Db.tutorial.phases.Count; p++) { int k = Db.tutorial.phases[p].steps.FindIndex(x => x.id == step); if (k >= 0) { S.tutPhase = p; S.tutStep = k; } }
         }
         /// <summary>0.5.0 brought thirty new stars, nine peoples and spies.</summary>
