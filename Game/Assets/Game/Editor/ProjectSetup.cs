@@ -21,7 +21,7 @@ namespace MLS.EditorTools
             Directory.CreateDirectory("Assets/Game/Scenes");
             if (!File.Exists(Scene)) { var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); new GameObject("Game").AddComponent<Bootstrap>(); EditorSceneManager.SaveScene(s, Scene); AssetDatabase.Refresh(); }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
-            PlayerSettings.companyName = "ManMade"; PlayerSettings.productName = MLS.Sim.GameInfo.Title.Replace("'", ""); PlayerSettings.bundleVersion = MLS.Sim.GameInfo.Version;
+            PlayerSettings.companyName = "ManMade"; PlayerSettings.productName = MLS.Sim.GameInfo.Title; PlayerSettings.bundleVersion = MLS.Sim.GameInfo.Version;
             PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true; PlayerSettings.visibleInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.gcIncremental = true;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "game.manslaststand"); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);

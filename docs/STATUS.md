@@ -34,10 +34,13 @@ Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reas
 - Only tried on this PC (RTX 5050 Laptop), in a 1600 x 900 window and full screen. Other screens and slower computers are untested.
 - The interface is in English only.
 
-## Open questions for the owner
+## The name
 
-1. The name. It was heard by voice as "humans man's last stand"; the game now says "Man's Last Stand" (one place to change: `GameInfo.Title`, plus the menu).
-2. The third game they had in mind as an example and could not remember.
+"Man's Last Stand", confirmed by the owner on 26 December 2026.
+
+## Open question for the owner
+
+The third game they had in mind as an example and could not remember.
 
 ## Ideas for later
 
