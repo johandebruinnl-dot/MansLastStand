@@ -40,6 +40,11 @@ They like it very much. They got locked in at the ship designer: no exotics, and
 * **A more varied research tree:** a diplomacy line and an espionage line, each with several levels, so there are different roads and not one straight one.
 * "Add all the other items that I asked you to do": everything in the table above goes in.
 
+## Their own aliens (26 December 2026)
+
+"I have pictures of alien images I want you to implement. These are the first 5 out of 20." Then the whole set came: `Alien_Species_Atlas_Volume_1.zip`,
+twenty species with a description. All twenty are in the game; `GAME-DESIGN.md` has the list of who became what.
+
 ## To ask after they have played
 
 1. How far back does it start: the first tribes, the first cities, or the first steam engine?

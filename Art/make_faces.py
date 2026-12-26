@@ -364,7 +364,7 @@ def shoot(name, size, samples):
         try: p.compute_device_type = t; p.get_devices(); [setattr(d, 'use', True) for d in p.devices]; sc.cycles.device = 'GPU'; break
         except Exception: pass
     sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.render.resolution_x = sc.render.resolution_y = size; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = .35; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'; sc.render.filepath = f'{OUT}/face_{name}.png'; bpy.ops.render.render(write_still=True)
-a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; small = '--small' in a; names = [x for x in a if not x.startswith('-')] or [x for x in FACES if x not in ('lumen', 'drovane', 'ishari', 'kithrik', 'nommari')]  # those five have a picture by the owner
+a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; small = '--small' in a; names = [x for x in a if not x.startswith('-')] or ['pell', 'brass', 'rustkin', 'volkar', 'meridian', 'agent', 'trader']  # the other peoples have a picture by the owner
 for n in names:
     try: shoot(n, 256 if small else 512, 40 if small else 160); print('FACE', n)
     except Exception as e: import traceback; traceback.print_exc(); print('FAILED', n, e)

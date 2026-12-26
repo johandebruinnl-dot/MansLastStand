@@ -7,7 +7,7 @@ namespace MLS.Sim
     /// <summary>The stars: fourteen that are the same in every game, and thirty that are not. Nobody sees a star before somebody has been next to it.</summary>
     public partial class Game
     {
-        public const int Maw = 13, FirstCiv = 7, NewStars = 30, NewCivs = 9;
+        public const int Maw = 13, FirstCiv = 7, NewStars = 30, NewCivs = 12;
         List<SystemDef> sky = new List<SystemDef>(); readonly Dictionary<long, List<int>> routes = new Dictionary<long, List<int>>(); int[] homes = new int[0];
         public IReadOnlyList<SystemDef> Sky => sky;
         public SystemDef SDef(int id) => sky[id];
@@ -55,10 +55,10 @@ namespace MLS.Sim
                 var near = all.Where(o => o.id != 0 && o.id != Maw).OrderBy(o => Far(o, s.x, s.y, s.z)).ToList(); s.links.Add(near[0].id); if (Far(near[1], s.x, s.y, s.z) < 46 && r.Chance(0.55f)) s.links.Add(near[1].id); all.Add(s); S.extra.Add(s);
             }
             // who lives where: somebody like us close by, the old ones far away
-            var pool = Db.peoples.cultures.Where(c => c.home != "" && c.gal == 0).ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 3, 2, 4 }; var at = new List<SystemDef>();
+            var pool = Db.peoples.cultures.Where(c => c.home != "" && c.gal == 0).ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 2, 3, 2, 3, 4, 4 }; var at = new List<SystemDef>();
             for (int i = 0; i < NewCivs; i++)
             {
-                int lv = levels[i]; var fit = pool.Where(c => c.level == lv && (i > 0 || c.temper == "open")).ToList(); if (fit.Count == 0) fit = pool; var seen = fit.Where(c => c.art && c.level == lv).ToList(); if (seen.Count > 0 && seen.Count >= levels.Skip(i).Count(l => l == lv)) fit = seen; /* whoever has a picture of their own lives in every game */ var c = fit[r.Int(fit.Count)]; pool.Remove(c); int from = i * line.Count / NewCivs; var home = line.Skip(from).FirstOrDefault(s => at.All(o => o != s && !o.links.Contains(s.id) && !s.links.Contains(o.id))) ?? line.First(s => !at.Contains(s)); at.Add(home); int id = FirstCiv + i; home.owner = id;
+                int lv = levels[i]; var fit = pool.Where(c => c.level == lv && (i > 0 || c.temper == "open")).ToList(); if (fit.Count == 0) fit = pool; var c = fit[r.Int(fit.Count)]; pool.Remove(c); int from = i * line.Count / NewCivs; var home = line.Skip(from).FirstOrDefault(s => at.All(o => o != s && !o.links.Contains(s.id) && !s.links.Contains(o.id))) ?? line.First(s => !at.Contains(s)); at.Add(home); int id = FirstCiv + i; home.owner = id;
                 S.civs.Add(new Civ { id = id, key = c.id, culture = c.id, name = c.name, @short = c.@short, kind = "alien", color = c.color.ToArray(), attitude = c.start + r.Int(11) - 5, greeting = c.greeting, level = c.level, home = home.id });
             }
             for (int i = 0; i < S.civs.Count; i++) { int o = r.Int(S.civs.Count + 2); S.civs[i].rival = o >= S.civs.Count ? 3 + o - S.civs.Count : o == i ? 5 : FirstCiv + o; }

@@ -116,7 +116,7 @@ namespace MLS.Sim
         public void CallTeam(int team) { var t = TeamById(team); if (t == null || t.leg == "") return; t.dig = false; if (t.leg == "work") { t.leg = "home"; t.progress = 0; } else if (t.leg == "out") { t.leg = ""; t.progress = 0; t.goal = -1; } }
         /// <summary>One trip only.</summary>
         public void CallAfter(int team) { var t = TeamById(team); if (t != null) t.dig = false; }
-        public float TeamTime(string leg) => leg == "work" ? 50 / Mod("walk") : 6;
+        public float TeamTime(string leg) => leg == "work" ? 50 / Mod("walk") / Pace : 6;
         void TickTeams(float dt)
         {
             foreach (var t in R.teams.ToList())
@@ -174,10 +174,10 @@ namespace MLS.Sim
         // ---------------------------------------------------------------- everything that is built
         void TickRings(float dt)
         {
-            if (S.tutorial || R.signs.Count == 0) return; TickSigns();
+            if (R.signs.Count == 0 || S.tutorial && TutPhase?.id != "door") return; TickSigns();
             if (R.stage == 2) { R.work += dt * Pace / Db.rings.door.time; if (R.work >= 1 && S.pendingEvent == "") { R.stage = 3; R.work = 1; AddTeam(); Say("The door on the Moon is awake.", "goal", "ring"); Emit("door"); Mark("door"); S.pendingEvent = "door"; S.pendingEventSys = 0; } }
             if (R.great >= 0 && R.great < 1) { R.great += dt * Pace / Db.rings.great.time * Mod("yardSpeed"); if (R.great >= 1) { R.great = 1; routes.Clear(); Say("The Great Ring is open. A fleet that flies into it comes out under another sun.", "goal", "system", 0); Emit("greatring"); Mark("great"); } }
-            TickTeams(dt); TickHeed(dt); TickBloom(dt); if (R.last < 0 || R.last >= 1 || R.strikeBy >= 0 || S.battle != null) return;
+            TickTeams(dt); if (!S.tutorial) TickHeed(dt); TickBloom(dt); if (R.last < 0 || R.last >= 1 || R.strikeBy >= 0 || S.battle != null) return;
             R.last += dt / Db.rings.last.time; if (R.calls < 2 && R.last > 0.25f + 0.4f * R.calls) { int g = ++R.calls, f = ElderOf(g); if (ElderFriend(g)) Say($"The {FDef(f).name} came to the edge of the light. They do not come closer. They watch, like people at a station.", "contact", "ring"); else Call(f, StrikeStrength * 1.3f); }
             if (R.last >= 1) { R.last = 1; S.chapter = 3; Finish("won", Db.rings.end); }
         }

@@ -112,7 +112,7 @@ namespace MLS.Sim
         public void Meet(int f)
         {
             var x = S.factions[f]; if (x.met) return; x.met = true; x.nextAsk = (float)S.time + S.rng.Range(90, 200); Say($"First contact: {FDef(f).name}. \"{FDef(f).greeting}\"", "contact", "diplomacy"); Emit("contact", default, default, f); Mark("met" + f); if (f >= 3) S.systems[HomeOf(f)].visited |= f != 6;
-            if (Civil(f) && S.pendingEvent == "" && !S.tutorial) Ask("hello", f);
+            if (Alien(f) && S.pendingEvent == "" && !S.tutorial) Ask(Civil(f) ? "hello" : "hello" + f, f);
         }
         void Ask(string talk, int f, string agent = "") { S.pendingEvent = talk; S.pendingWho = f; S.pendingAgent = agent; S.pendingEventSys = -1; Emit("find", default, default, f); }
         /// <summary>The words of an event with the names filled in.</summary>

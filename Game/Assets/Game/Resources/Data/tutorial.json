@@ -1,6 +1,6 @@
 {
 "pace": 2.5,
-"end": "You know the way now: iron and stone, knowledge, a road at the end of every age, miners among the planets, a base on another world, and a fleet to defend it. Later you can build a city in orbit where strangers come to trade, and out there live peoples who are ahead of us, or behind us. One thing you have not seen yet. Our ships were heard by the Sarrakh, and their armada will come to Earth. Everything you build is for that day.",
+"end": "You know the way now: iron and stone, knowledge, a road at the end of every age, miners among the planets, a base on another world, and a fleet to defend it. Later you can build a city in orbit where strangers come to trade, and out there live peoples who are ahead of us, or behind us. Behind the door on the Moon lie two other galaxies. One thing you have not seen yet. Our ships were heard by the Sarrakh, and their armada will come to Earth. Everything you build is for that day.",
 "phases": [
 {"id":"look","title":"First look","text":"One Town Hall, one rover and one tank. Everything else is up to you.","steps":[
  {"id": "move", "title": "Move the camera", "text": "Fly over your land. Hold W, A, S or D, or push the mouse against the edge of the screen.", "keys": "W A S D", "check": "mark:cam_move"},
@@ -60,5 +60,13 @@
  {"id": "all", "title": "Your fleet", "text": "Select all your ships at once.", "keys": "Ctrl+A", "check": "see:allships|fought"},
  {"id": "attack", "title": "Give the order", "text": "Click an enemy ship with the right mouse button. Everything you selected attacks it.", "check": "see:attack|fought", "point": "enemy", "tag": "Right click"},
  {"id": "win", "title": "Drive them off", "text": "Keep choosing targets, or let your captains fight. The buttons at the bottom right make it go faster.", "check": "fought"}
+]},
+{"id": "door", "title": "The door", "text": "Ships are not the only way to the stars. Somebody was here long before us, and left a door open.", "do": "learn:oldstone,address;signs:4;years:Our drills on the Moon hit a black stone with a sign on it. Three more lay at other stars. Together they are an address.", "steps": [
+ {"id": "stone", "title": "A stone that is not a stone", "text": "The stones with the signs stand on the Moon now, around the place that they point to. Go and look.", "keys": "R", "check": "see:ring|door:2", "point": "tab:ring"},
+ {"id": "digdoor", "title": "Under the dust", "text": "Something large lies in the ground there. Have people dig it out.", "check": "door:2", "point": "btn:Dig out the door", "stock": {"rock": 2100, "credits": 700, "ice": 330, "helium": 210, "rare": 190, "exotics": 160}},
+ {"id": "wake", "title": "Watch", "text": "It rises out of the dust, older than anything we know. Wait until it is free.", "check": "door:3"},
+ {"id": "through", "title": "Somebody has to go first", "text": "A team is ready to walk through. Behind the door lies a star in another galaxy. Press Explore.", "check": "teamout", "point": "btn:Explore"},
+ {"id": "along", "title": "Go along", "text": "When they are there, press Go along, and stand under another sky.", "check": "see:beyond|teamback", "point": "btn:Go along"},
+ {"id": "back", "title": "What they bring home", "text": "They map the place and carry home what Earth does not have. Teams can go back for more. But every trip is noticed, and somebody lives out there who is far ahead of us.", "check": "teamback"}
 ]}
 ]}

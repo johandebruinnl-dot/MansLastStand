@@ -31,13 +31,19 @@ Four parts. Each part ends with a version the owner can play, and saved games of
 * **Diplomacy** with levels, embassies, requests and treaties, and with anger that can end in war, with anybody.
 * **Espionage**: an Intelligence Agency and agents who watch, steal, sabotage or whisper. A spy who gets caught makes people angry.
 
-## Part 4, version 0.6.0: the rings
+## Part 4, version 0.6.0: the rings (done, 26 December)
 
 * **A lost civilization.** The first trace lies on the Moon; the barge finds it. More traces lie at other stars.
 * **Rings**: a way to the stars without flying. First for a team on foot, later for whole fleets.
 * **Other galaxies** behind the rings, with the same fog, other goods, and knowledge that makes life at home better.
 * **Attention**: whoever takes too much there is noticed by civilizations far ahead of us.
 * The Sarrakh armada becomes the end of the first chapter, the ring the start of the second **[choice]**.
+
+How it became **[choice]**: seven signs, one on the Moon, three at stars of our own, three behind the door. Four of them make an
+address, and people dig the door out of the Moon. Teams walk through and carry goods home; the Great Ring near Earth is for fleets.
+Two galaxies: the Lantern gives star glass, the Garden gives living amber. In each lives one people that is glad to see us and one far ahead.
+Every trip is noticed; when the old ones lose patience they come through the ring. Good relations, Quiet Steps or a shut door
+keep them calm. Seven signs open the last door, and that is the end of the second chapter. After it the game can go on.
 
 ## Rules that hold everywhere
 

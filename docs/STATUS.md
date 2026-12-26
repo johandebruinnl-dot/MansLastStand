@@ -1,8 +1,21 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.5.0: strangers. Many more stars, peoples of every kind, diplomacy and espionage. This is part 3 of 4 of the expansion (`docs\EXPANSION.md`).
+Date: 26 December 2026. Version 0.6.0: the door, two other galaxies, and the owner's own aliens. This is part 4 of 4 of the expansion (`docs\EXPANSION.md`).
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.6.0
+
+- **The owner's twenty aliens** from their Alien Species Atlas are in the game: the face as portrait, the whole picture at a first contact and with a click on the face in Diplomacy. `GAME-DESIGN.md` has the list of which species became which people. One people is new for it (the Ilyxi), and there are now twelve peoples around us in every game instead of nine.
+- **Somebody was here before us.** The barge on the Moon hits a black stone with a sign. Three more signs lie at other stars; together they are an address, and people dig a door out of the Moon. Press R to stand in front of it.
+- **Teams walk through the door,** explore, and carry goods home. You can go along and see where they are. **The Great Ring** beside Earth does the same for fleets.
+- **Two other galaxies,** nine stars each, with the same fog: the Lantern (star glass) and the Garden (living amber). They give the Glass Spire, the Prism Lance, Mirror Shields, Heartwood hulls, and **green worlds**: a dead colony can be made to bloom.
+- **They notice us.** Every trip counts. First the old ones ask, then they demand, then they come through the ring. Friendship, Quiet Steps or a shut door keep them calm.
+- **A second chapter.** Beating the armada ends the first one. Seven signs open the last door, and that is the end of the story; you can play on after it.
+- **Research has 72 technologies in seven lines,** in seven ages. The tutorial has an eighth phase about the door (51 steps).
+- Repaired: a right click on a world did nothing when a ship or the shipyard floated in front of it. The lists in Diplomacy and Intelligence stay where they were.
+- Games of 0.2 to 0.5 go on. A game begun in 0.5 keeps its own nine peoples.
+
 
 ## New in 0.5.0
 

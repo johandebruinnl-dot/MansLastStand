@@ -81,6 +81,7 @@ namespace MLS.Sim
                 case "colonyready": return ColonyCount(0) > 0 || ColonyShip() != null;
                 case "sailing": return S.fleets.Any(f => f.faction == 0 && f.path.Count > 0) || S.systems.Any(s => s.id != 0 && s.visited);
                 case "charted": return S.systems.Count(s => s.explored) >= int.Parse(v) && S.pendingEvent == "";
+                case "door": return R.stage >= int.Parse(v); case "teamout": return R.teams.Any(t => t.leg != "") || S.systems[EntryOf(1)].explored; case "teamback": return S.systems[EntryOf(1)].explored && S.pendingEvent == "";
                 case "fought": return S.marks.ContainsKey("tut:pirates") && S.battle == null;
             }
             return Check(c);
@@ -108,6 +109,7 @@ namespace MLS.Sim
                     case "explorer": { var f = NewFleet(0, 0, v, "explore"); f.ships.Add(TutShip("Pathfinder", "pathfinder", "explore")); break; }
                     case "give": foreach (var t in v.Split(',')) { var q = t.Split('='); Gain(Goods.Index(q[0]), float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)); } break;
                     case "pirates": TutPirates(); break;
+                    case "signs": for (int sg = 0; sg < int.Parse(v); sg++) R.signs[sg].found = true; if (S.pendingEvent == "sign") { S.pendingEvent = ""; S.pendingSign = -1; } break;
                 }
             }
         }
@@ -162,6 +164,7 @@ namespace MLS.Sim
                 case "explored": { var s = S.systems[SDef(0).links[0]]; s.visited = true; break; }
                 case "charted": foreach (var s in S.systems) if (s.visited) { s.explored = true; s.eventDone = true; foreach (var w in s.bodies) w.known |= s.id != 0; } S.pendingEvent = ""; S.pendingEventSys = -1; break;
                 case "fought": if (S.battle != null) AutoResolve(); break;
+                case "door": case "teamout": case "teamback": if (R.stage < 2) R.stage = 2; if (R.stage < 3 && c != "door:2") { R.stage = 3; R.work = 1; if (R.teams.Count == 0) AddTeam(); Mark("door"); } if (S.pendingEvent == "door") S.pendingEvent = ""; if (p[0] == "teamback") { var s = S.systems[EntryOf(1)]; s.visited = s.explored = true; foreach (var w in s.bodies) w.known = true; Mark("galaxy1"); } break;
             }
             TutAdvance();
         }

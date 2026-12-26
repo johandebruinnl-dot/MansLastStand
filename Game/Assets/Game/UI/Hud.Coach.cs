@@ -27,6 +27,7 @@ namespace MLS
             switch (q)
             {
                 case "scout": return M.View == "earth" && M.Earth.Sel.Any(i => G.UnitById(i)?.type == "scout"); case "tanks": return M.View == "earth" && M.Earth.Sel.Count(i => G.UnitById(i)?.type == "tank") >= Mathf.Min(3, Mathf.Max(1, G.S.units.Count(u => u.faction == 0 && u.type == "tank"))); case "fast": return M.Speed > 1 && !M.UserPause;
+                case "beyond": return M.View == "ring" && M.Gate.Sys != 0;
                 case "allships": return M.Battle != null && M.Battle.Sel.Count > 0 && M.Battle.Sel.Count >= M.Battle.sim.Alive(0).Count(s => !s.st.hull.@fixed); case "attack": return M.Battle != null && M.Battle.sim.Ships.Any(s => s.side == 0 && s.order == Order.Attack && s.orderTarget != 0); default: return M.View == q || open == q;
             }
         }
