@@ -112,7 +112,7 @@ namespace MLS.Sim
         {
             if (S.tutIds.Count > 0) return; var home = WorldMap.Bases[0]; float a = (new V2(0, 0) - home).Heading; var at = home + V2.FromHeading(a) * 95;
             for (int i = 0; i < 2; i++) { var u = AddUnit("tank", 1, at + new V2(i * 8 - 4, 4 - i * 8)); u.hp *= 0.5f; S.tutIds.Add(u.id); Send(u, Order.AttackMove, home + V2.FromHeading(a) * 58, 0); }
-            S.tutSpot = home + V2.FromHeading(a) * 62; Say("Volkar tanks are coming to our base.", "warn", "earth", -1, at); Emit("warnAttack");
+            S.tutSpot = home + V2.FromHeading(a) * 62; Say(TutRaidText, "warn", "earth", -1, at); Emit("warnAttack");
         }
         Ship TutShip(string name, string hull, string role) => new Ship { id = S.nextId++, design = SaveDesign(name, hull, AutoFit(hull, role)).id };
         void TutPirates()
@@ -144,7 +144,8 @@ namespace MLS.Sim
             }
             TutAdvance();
         }
-        public void TutSkipPhase() { SkipPhase(); Events.RemoveAll(e => e.type == "warnAttack"); }
+        public void TutSkipPhase() { SkipPhase(); Events.RemoveAll(e => e.type == "warnAttack"); S.messages.RemoveAll(m => m.text == TutRaidText); }
+        const string TutRaidText = "Volkar tanks are coming to our base.";
         void SkipPhase() { int p = S.tutPhase; for (int g = 0; g < 40 && S.tutPhase == p && !S.tutEnd; g++) TutSkip(); }
 
         /// <summary>The world stays; from now on it is a normal game in which everybody moves, and the great clock starts here.</summary>

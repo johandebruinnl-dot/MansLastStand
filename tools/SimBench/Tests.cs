@@ -26,6 +26,7 @@ static class Tests
     static void ResearchLine(Database db)
     {
         var g = Game.New(db, "Normal", 3); g.ClickResearch("metallurgy"); Is(g.S.research == "metallurgy", "first click starts the study"); g.ClickResearch("ballistics"); Is(g.S.research == "metallurgy" && g.S.researchQueue.SequenceEqual(new[] { "ballistics" }), "second technology goes in line"); g.S.researchProgress = 20; float sc = g.Me.science; g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.SequenceEqual(new[] { "metallurgy" }), "a click on one in line does it first, the other comes next"); Is(System.Math.Abs(g.Me.science - sc - 20) < 0.01f, "nothing learned is lost"); g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.Count == 1, "a click on the current study changes nothing");
+        var s = Game.NewTutorial(db, 4); for (int i = 0; i < 4; i++) s.TutSkipPhase(); Is(s.S.tutPhase == 4 && !s.S.messages.Any(m => m.text.Contains("coming to our base")) && !s.Events.Any(e => e.type == "warnAttack"), "a skipped raid gives no alarm");
         Learn(g, "metallurgy", "ballistics"); Is(g.Has("metallurgy") && g.Has("ballistics"), "both are learned");
     }
     static void Tutorial(Database db)
