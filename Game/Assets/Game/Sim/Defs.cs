@@ -147,7 +147,7 @@ namespace MLS.Sim
 
     // ---------------------------------------------------------------- other peoples
     /// <summary>A kind of people. level: 1 behind us, 2 our equals, 3 ahead, 4 far ahead. temper: open, shy, proud, greedy or fierce.</summary>
-    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2, gal; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
+    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2, gal; public bool art; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
     public class SecretDef { public string name = "", desc = "", icon = "science"; public Dictionary<string, float> mod = new Dictionary<string, float>(); }
     public class HelloDef { public float n; public string text = ""; }
     public class RequestDef { public string kind = "", text = ""; }

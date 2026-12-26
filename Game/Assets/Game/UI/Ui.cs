@@ -43,7 +43,7 @@ namespace MLS
         }
         public static string Num(float v) => v >= 100000 ? (v / 1000).ToString("0") + "k" : v >= 10000 ? (v / 1000).ToString("0.0") + "k" : Mathf.Floor(v).ToString("0"); public static string Rate(float v) => (v >= 0 ? "+" : "") + (Mathf.Abs(v) >= 10 ? v.ToString("0") : v.ToString("0.0")); public static string Ships(int n) => n == 1 ? "1 ship" : n + " ships"; public static string Clock(double s) => $"{(int)s / 60}:{(int)s % 60:00}";
         public static string Price(MLS.Sim.Purse c, MLS.Sim.Purse me = null, string between = "  ") { var l = new List<string>(); for (int g = 0; g < MLS.Sim.Goods.Count; g++) if (c[g] > 0) l.Add(me != null && me[g] < c[g] ? Col($"{c[g]:0} {MLS.Sim.Goods.Name[g]}", Bad) : $"{c[g]:0} {MLS.Sim.Goods.Name[g]}"); return l.Count == 0 ? "Free" : string.Join(between, l); }
-        public static readonly Color[] GoodC = { new Color(0.78f, 0.83f, 0.88f), new Color(0.80f, 0.70f, 0.58f), new Color(1, 0.83f, 0.4f), new Color(0.6f, 0.8f, 1), new Color(0.70f, 0.93f, 1), new Color(1, 0.75f, 0.80f), new Color(0.55f, 0.95f, 0.75f), new Color(0.85f, 0.55f, 1) };
+        public static readonly Color[] GoodC = { new Color(0.78f, 0.83f, 0.88f), new Color(0.80f, 0.70f, 0.58f), new Color(1, 0.83f, 0.4f), new Color(0.6f, 0.8f, 1), new Color(0.70f, 0.93f, 1), new Color(1, 0.75f, 0.80f), new Color(0.55f, 0.95f, 0.75f), new Color(0.85f, 0.55f, 1), new Color(1, 0.90f, 0.58f), new Color(1, 0.62f, 0.22f) };
     }
     public class Bar { public RectTransform root; public Image fill; public void Set(float v) => fill.R().anchorMax = new Vector2(Mathf.Clamp01(v), 1); public void Set(float v, Color c) { Set(v); fill.color = c; } }
 

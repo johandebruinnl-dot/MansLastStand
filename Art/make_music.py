@@ -13,7 +13,7 @@ def line(s):
         if w == '|': continue
         n, d = w.split(':'); d = float(d); o.append((t, None if n == '-' else [mid(x) for x in n.split('+')], d)); t += d
     return o, t
-CH = dict(Dm='D F A', Bb='Bb D F', F='F A C', C='C E G', Gm='G Bb D', A='A C# E', Am='A C E', D='D F# A', G='G B D', Dsus='D G A', Asus='A D E', Em7b5='E G Bb D', BbM7='Bb D F A', Eb='Eb G Bb', FM7='F A C E', Am7='A C E G', Dm9='D F A C E', Cadd='C D E G', Gm9='G Bb D F A')
+CH = {'F#m': 'F# A C#', 'Bm': 'B D F#', 'Em': 'E G B'} | dict(Dm='D F A', Bb='Bb D F', F='F A C', C='C E G', Gm='G Bb D', A='A C# E', Am='A C E', D='D F# A', G='G B D', Dsus='D G A', Asus='A D E', Em7b5='E G Bb D', BbM7='Bb D F A', Eb='Eb G Bb', FM7='F A C E', Am7='A C E G', Dm9='D F A C E', Cadd='C D E G', Gm9='G Bb D F A')
 def chord(n, lo):
     """the chord's notes packed upward from midi note lo"""
     o = []; p = lo
@@ -138,7 +138,17 @@ def intro():
     # the end: a major chord that is allowed to ring
     s.chords(strings, 'D', 140, 50, 9, .8, .4, .6); s.chords(choir, 'D', 140, 57, 9, .8, .26, .7); s.play(brass, 'D3+A3+D4+F#4:5', 140, .8, .4, .5); s.play(horn, 'D4:2 A4:7', 140, .8, .55, .6, -.15); s.roots(sub, 'D', 140, 26, 9, .9, .6, .2); s.drum(boomd, [(140, 1.0)], .7, .5); s.drum(crash, [(140, .9)], .45, .6); s.play(piano, '-:4 D5:1.5 A5:.5 A5:4', 140, .45, .6, .7)
     return s.done(.13)
-SONGS = dict(menu=menu, earth=earth, space=space, battle=battle, laststand=laststand, intro=intro)
+def beyond():
+    """Behind the rings: the same harp as at home, but the key has turned to major and the floor is gone."""
+    s = Song('beyond', 72, 192, 71, 4.6, 5600); a = 'D G D A Bm G Em A'; b = 'G A Bm F#m G D Em A'; c = 'BbM7 FM7 Gm9 Dm9 Eb Bb Gm A'
+    for t, p, v in ((0, a, .4), (32, a, .5), (64, b, .6), (96, c, .5), (128, a, .6), (160, b, .55)): s.chords(pad, p, t, 50, 4, v, .20, .6); s.roots(sub, p, t, 26, 4, .6, .42, .1)
+    for t, p in ((0, a), (32, a), (64, b), (128, a), (160, b)): s.figure(harp, p, (0, 2, 4, 5, 7, 5, 4, 2), .5, t, 57, 4, .45, .42, .5, .35, 8)
+    s.figure(bell, a, (None, None, 6, None, None, 8, None, None), .5, 32, 69, 4, .3, .18, .8, .5, 4, 2); s.figure(bell, c, (0, None, 4, None, 7, None, 5, None), .5, 96, 69, 4, .34, .20, .8, .5, 4, 2); s.figure(bell, b, (None, 8, None, None, 6, None, None, 5), .5, 160, 69, 4, .3, .17, .8, .5, 4, 2)
+    s.play(flute, 'F#5:3 E5:1 | D5:2 B4:2 | A4:3 F#4:1 | E4:4 | D5:2 F#5:2 | G5:3 F#5:1 | E5:2 B4:2 | C#5:4', 32, .5, .40, .6, -.15); s.play(choir, 'B4:4 | C#5:4 | D5:4 | A4:4 | B4:4 | A4:4 | G4:4 | A4:4', 64, .6, .34, .7, .1, 0, 1.0, .02, vowel='o'); s.play(strings, 'D5:2 G5:2 | E5:2 A5:2 | F#5:3 D5:1 | C#5:4 | D5:2 B4:2 | F#5:3 E5:1 | G5:2 E5:2 | E5:4', 64, .55, .32, .6, .2)
+    s.play(horn, 'D4:4 | C4:4 | Bb3:4 | A3:4 | G3:4 | F3:4 | Bb3:4 | C#4:4', 96, .5, .38, .6, -.25); s.play(piano, 'D5:1.5 A5:.5 A5:2 | C5:3 A4:1 | Bb4:1 D5:1 G5:2 | F5:4 | G5:1.5 Eb5:.5 Bb4:2 | F5:3 D5:1 | Bb4:2 G4:2 | E5:4', 96, .4, .62, .65)
+    s.play(strings, 'F#5:3 E5:1 | D5:2 G5:2 | A5:3 F#5:1 | E5:4 | F#5:2 B5:2 | B5:3 A5:1 | G5:2 E5:2 | E5:4', 128, .65, .40, .6, .1); s.play(horn, 'A3:4 | B3:4 | A3:4 | C#4:4 | D4:4 | B3:4 | G3:4 | A3:4', 128, .6, .42, .6, -.2); s.chords(choir, a, 128, 57, 4, .6, .20, .7); s.play(flute, 'B4:4 | C#5:4 | F#5:3 D5:1 | C#5:4 | B4:2 D5:2 | A4:4 | G4:2 B4:2 | A4:4', 160, .42, .34, .7, -.15)
+    s.drum(boomd, [(64, .4), (128, .5)], .4, .6); [s.put(swell(3.2, .5, s.rng), t, .32, .6) for t in (60.6, 124.6)]; return s.done(.11)
+SONGS = dict(beyond=beyond, menu=menu, earth=earth, space=space, battle=battle, laststand=laststand, intro=intro)
 def one(k): return SONGS[k]()
 if __name__ == '__main__':
     with ProcessPoolExecutor(5) as p:

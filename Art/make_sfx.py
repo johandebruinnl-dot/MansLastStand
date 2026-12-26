@@ -57,6 +57,14 @@ def s_ui_alarm(r):
     return tail(x * .7, .9, .25, r)
 def s_ui_signal(r): n = int(5 * SR); t = T(5); e = np.minimum(1, t / .9) * np.exp(-np.maximum(0, t - 2.4) / 1.0); f = 38 * (1 + .03 * np.sin(TAU * .7 * t)); p = TAU * np.cumsum(f) / SR; x = sum(np.sin(p * k + k * k) * k ** -.45 for k in range(1, 26)) * .16 * e; x = x * (1 + .5 * np.sin(TAU * 5.3 * t)); g = tone([51, 57, 63], 4, 1.2, .5, fm=6, v=.4); x[:len(g)] += g[:n]; b = boomd(2, r); x[:len(b)] += b; return tail(sat(x, 1.5), 3.4, .55, r, 3000)
 # ---- places
+def s_ui_sign(r): x = chordpad([50, 57, 64], 2.0, r, choir, .5, .30); y = tone([81, 78, 76, 69], 2.0, .8, .30, fm=2.6, v=.55); x[:len(y)] += y; return tail(x, 3.4, .75, r)
+def s_ui_door(r): # stones that turn, a breath, and water that stands up
+    n = int(5.2 * SR); t = T(5.2); u = np.clip(t / 2.9, 0, 1); f = 34 * 2 ** (2.6 * u ** 2); p = TAU * np.cumsum(f) / SR; e = np.where(t < 2.9, u ** 1.4, np.exp(-(t - 2.9) / .35)); x = np.sin(p + 1.4 * np.sin(p * .5)) * e * .8 + lp(noise(n, r), 170) * 2.2 * np.minimum(1, t / .4) * np.exp(-np.maximum(0, t - 2.6) / .4)
+    for k in range(7): o = int((.25 + .36 * k) * SR); q = metal(.6, r)[:int(.6 * SR)] * (.35 + .05 * k); x[o:o + len(q)] += q[:n - o]
+    w = np.where(t > 2.85, np.exp(-(t - 2.85) / .75), 0) * np.minimum(1, np.maximum(0, t - 2.85) / .02); x += (bp(noise(n, r), 300, 5200, 2) * 1.3 + lp(noise(n, r), 260) * 2.6) * w; c = chordpad([50, 57, 62, 66, 69], 2.0, r, choir, .75); o = int(2.9 * SR); x[o:o + len(c)] += c[:n - o] * 1.2; return tail(x, 3.2, .45, r)
+def s_ui_step(r): n = int(1.5 * SR); t = T(1.5); e = np.sin(np.pi * np.clip(t / .9, 0, 1)) ** 2; x = bp(noise(n, r), 350, 3200, 2) * e * .6 + lp(noise(n, r), 300) * e * 1.4 + np.sin(TAU * np.cumsum(180 + 420 * np.clip(t / .8, 0, 1)) / SR) * e * .22; return tail(x, 1.8, .5, r)
+def s_ui_strike(r): x = chordpad([38, 45, 46, 53], 3.0, r, brass, .8, .10); b = boomd(1.5, r); x[:len(b)] += b[:len(x)] * 1.5; y = chordpad([74, 75], 2.6, r, choir, .5, .2); x[:len(y)] += y[:len(x)]; return tail(sat(x, 1.3), 3.0, .5, r)
+def s_ui_bloom(r): x = tone([62, 66, 69, 73, 74, 78, 81, 85, 86], 3.0, .9, .16, fm=.9, v=.55); y = chordpad([50, 57, 62, 66], 2.4, r, strings, .4, .2); m = min(len(x), len(y)); x[:m] += y[:m]; return tail(x, 2.6, .55, r)
 def s_amb_earth(r):
     n = int(40 * SR); o = []; m = lambda per: np.fft.irfft(np.fft.rfft(noise(n, r)) * (np.fft.rfftfreq(n, 1 / SR) < 1 / per) , n)
     for c in range(2): w = np.fft.irfft(np.fft.rfft(noise(n, r)) * (lambda f: np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 330) / 1.1) ** 2))(np.fft.rfftfreq(n, 1 / SR)), n); g = m(3); g = .55 + .35 * g / np.abs(g).max(); lv = np.fft.irfft(np.fft.rfft(noise(n, r)) * (lambda f: np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 4200) / .7) ** 2))(np.fft.rfftfreq(n, 1 / SR)), n); o.append(w / w.std() * .10 * g + lv / lv.std() * .012 * g ** 2)

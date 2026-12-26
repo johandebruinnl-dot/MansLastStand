@@ -270,6 +270,85 @@ def agent():
 def trader():
     skin = mat('s', (.45, .26, .17), .5, sss=.35, noise=.15); wh = mat('wh', (.70, .72, .74), .3, .1, coat=.5); meta([(0, .16, .12, .92, .84, .98)], wh, .035); ball((0, -.24, .05), .76, mat('vi', (.95, .55, .12), .03, .85, coat=1), (1, .92, .86)); ring((0, -.62, .04), .64, .07, mat('dk', (.05, .05, .06), .5), (90, 0, 0), (1, .92, 1)); mirror(lambda s: (cyl((s * .90, .1, .05), .25, .18, mat('or', (.85, .30, .04), .4), rot=(0, 90, 0)), cyl((s * .55, -.72, -1.55), .09, .25, mat('mt', (.5, .5, .52), .3, 1), rot=(50, 0, 0)))); box((0, .0, 1.03), (.30, 1.0, .06), mat('or', (.85, .30, .04), .4), (-4, 0, 0), .02)
     shoulders(mat('su', (.62, .60, .54), .7, bump=.35, bscale=40, noise=.25), 1.8); neck(mat('nk', (.55, .53, .48), .7, bump=.4), .60, -2.3, -1.0); ring((0, .08, -1.12), .72, .12, mat('mt', (.5, .5, .52), .3, 1)); box((.62, -.92, -2.35), (.62, .10, .36), mat('or', (.85, .30, .04), .4), (18, 0, 12), .03); box((-.62, -.92, -2.3), (.5, .10, .5), mat('dk', (.05, .05, .06), .5), (18, 0, -12), .03); ball((-.62, -1.0, -2.2), .04, glow((.3, 1, .5), 8), seg=10)
+# ------------------------------------------------ behind the rings
+@face((1.0, .74, .36))
+def pell():
+    """Small, sandy, all ears, with a scarf against the dust and a broom."""
+    sk = mat('s', (.62, .40, .23), .6, sss=.45, noise=.35, nscale=5, bump=.25, bscale=30, col2=(.74, .55, .36)); h = meta([(0, .05, .0, .80, .78, .70), (0, -.42, -.24, .46, .44, .34), (0, -.78, -.26, .20, .22, .17), (-.36, -.55, .12, .32, .24, .22), (.36, -.55, .12, .32, .24, .22), (0, .1, -.75, .42, .42, .5)], sk, .035, .012, 5)
+    pk = mat('pk', (.86, .42, .30), .55, sss=.8, noise=.2)
+    def ear(s):
+        vs, fs = [], []; n, k = 14, 10
+        for i in range(n + 1):
+            t = i / n; w = .40 * math.sin(min(1, t * 1.05 + .10) * math.pi) ** .75; c = V((s * (.52 + .95 * t), .18 + .10 * t, .30 + .98 * t - .18 * t * t)); a = V((s * -.72, 0, .70)).normalized()
+            for j in range(k + 1): u = (j / k - .5) * 2; vs.append(c + a * w * u + V((0, .20 * u * u * w * 2 - .10, 0)))
+        fs = [(i * (k + 1) + j, i * (k + 1) + j + 1, (i + 1) * (k + 1) + j + 1, (i + 1) * (k + 1) + j) for i in range(n) for j in range(k)]
+        for mm, dy, sc in ((sk, .05, 1), (pk, -.01, .84)):
+            c = V((s * .98, .22, .72)); q = bpy.data.meshes.new('ear'); q.from_pydata([c + (v - c) * sc + V((0, dy, 0)) for v in vs], [], fs); q.update(); o = link(bpy.data.objects.new('ear', q), mm); b = o.modifiers.new('s', 'SOLIDIFY'); b.thickness = .035
+        tube([V((s * .60, .02, .36)), V((s * .98, .0, .78)), V((s * 1.32, .08, 1.06))], .016, sk, .004); fur(o, mat('ef', (.93, .82, .62), .6), 900, .16, .006, .2, lambda p: abs(p.x) < 1.0 and p.y < .2, seed=3)
+    keep = lambda p: not (p.y < -.2 and min((V((p.x - x, 0, p.z - .10)).length for x in (-.34, .34))) < .27) and p.y > -.93; fur(h, mat('fu', (.80, .56, .30), .55, noise=.35), 34000, lambda p: .075 + .05 * (p.y > 0), .006, .35, keep, seed=9, curl=.35); fur(h, mat('fw', (.96, .88, .72), .55), 9000, .10, .006, .5, lambda p: keep(p) and p.z < -.16 and p.y < -.1, seed=10, curl=.35)
+    mirror(ear); mirror(lambda s: (eye((s * .34, -.66, .10), .225, (.95, .55, .08), pr=.80, pup=.34, look=(s * .04, -1, .04)), lids((s * .34, -.66, .10), .225, sk, .62, .66), tube([(s * .16, -.98, -.30), (s * .55, -1.05, -.28), (s * .90, -.95, -.20)], .006, mat('wh', (.95, .9, .8), .4), .001), tube([(s * .16, -.98, -.33), (s * .52, -1.05, -.38), (s * .84, -.96, -.40)], .006, mat('wh', (.95, .9, .8), .4), .001)))
+    ball((0, -.985, -.20), .060, mat('no', (.10, .035, .03), .25, coat=1), (1.25, .8, .85)); tube([(-.17, -.92, -.40), (-.06, -.97, -.45), (.06, -.97, -.45), (.17, -.92, -.40)], .012, mat('mo', (.16, .05, .04), .6)); r = random.Random(6); [ball((s * r.uniform(.22, .52), -.86 + r.uniform(0, .10), -.16 + r.uniform(-.06, .06)), .012, mat('fr', (.40, .20, .10), .6), seg=8) for s in (-1, 1) for _ in range(6)]
+    cl = mat('cl', (.88, .70, .34), .9, bump=.6, bscale=70, noise=.35, nscale=3); c2 = mat('c2', (.30, .16, .10), .9, bump=.6, bscale=70); [ring((0, .12, -1.02 - k * .17), .54 + .09 * k, .125, cl if k != 1 else c2, (6 + 3 * (-1) ** k, 4 * (-1) ** k, 0)) for k in range(4)]; shoulders(mat('ap', (.48, .42, .34), .85, bump=.5, bscale=60, noise=.35), 1.25, d=.7); tube([(.35, -.72, -1.55), (.52, -.92, -2.1), (.42, -.95, -2.8)], .16, cl, .22)
+    wd = mat('wd', (.36, .20, .09), .6, noise=.5, nscale=8); cyl((-1.32, -.35, -.75), .055, 3.6, wd, rot=(6, 9, 0)); st = mat('st', (.78, .58, .24), .7, noise=.4); cones([(V((-1.04, -.53, 1.02)) + V((r.gauss(0, .07), r.gauss(0, .05), 0)), V((-1.04 + r.gauss(.08, .24), -.55 + r.gauss(0, .12), 1.95 + r.uniform(-.12, .10))), .016) for _ in range(420)], st, 4); [ring((-1.03, -.53, 1.08 + .11 * k), .15 + .02 * k, .025, c2, (6, 9, 0)) for k in range(2)]
+    ball((0, -.86, -1.62), .13, mat('gl', (1, .86, .55), .03, trans=.9, emit=.25), (1, .6, 1.2)); ring((0, -.84, -1.62), .14, .018, mat('br', (.85, .60, .28), .25, 1), (86, 0, 0), (1, 1.2, 1))
+@face((1.0, .88, .56), .85)
+def ishari():
+    """A face like porcelain, mended with gold, lit from the inside. Above it burn the lamps."""
+    po = mat('po', (.90, .87, .80), .18, sss=.6, coat=1, noise=.10, nscale=3, emit=.05); go = mat('go', (.95, .68, .26), .18, 1); lit = glow((1, .80, .42), 12); dk = mat('dk', (.012, .010, .014), .35)
+    h = meta([(0, .05, .38, .60, .66, .84), (0, -.26, -.18, .38, .44, .50), (0, -.64, .12, .085, .11, .36), (0, -.62, -.10, .11, .11, .10), (-.27, -.62, .36, .22, .16, .12, 1), (.27, -.62, .36, .22, .16, .12, 1), (0, -.55, -.38, .13, .10, .045), (0, -.55, -.62, .15, .14, .12), (0, .1, -1.1, .27, .28, 1.0)], po, .028)
+    mirror(lambda s: (ball((s * .245, -.50, .33), .150, po, (1.15, .75, .62)), tube([(s * .10, -.605, .315), (s * .24, -.645, .285), (s * .40, -.555, .325)], .013, lit, .008), tube([(s * .09, -.63, .56), (s * .26, -.61, .63), (s * .44, -.46, .57)], .013, go, .006), [tube([(s * (.18 + .07 * k), -.64 + .03 * k, .27), (s * (.19 + .08 * k), -.61 + .04 * k, .06 - .05 * k), (s * (.17 + .09 * k), -.56 + .05 * k, -.18 - .06 * k)], .008, go, .003) for k in range(3)]))
+    tube([(.02, -.60, 1.0), (.10, -.66, .82), (.04, -.68, .62), (.12, -.64, .48)], .012, go); tube([(.10, -.66, .82), (.26, -.56, .86), (.38, -.42, .98)], .008, go); tube([(-.30, -.52, -.10), (-.38, -.42, -.28), (-.33, -.36, -.45)], .010, go); ball((0, -.655, .80), .045, lit, (1, .6, 1.5)); tube([(-.075, -.632, -.385), (0, -.652, -.40), (.075, -.632, -.385)], .007, go)
+    r = random.Random(2) # a crown of thin stems, each with a flame
+    for k in range(13):
+        a = -78 + 13 * k; d = V((math.sin(math.radians(a)), .10, math.cos(math.radians(a)))); p = V((0, .20, .45)) + d * .72; q = V((0, .28, .45)) + d * (1.38 + .10 * math.cos(math.radians(a * 2)) + .10 * (k % 2)); tube([p, p + d * .3 + V((0, .1, 0)), q], .018, go, .010); cyl(q, .045, .05, go, .07, bev=0); ball(q + V((0, 0, .11)), .058, lit, (.8, .8, 1.7), 16)
+    ring((0, .20, .45), .80, .035, go, (86, 0, 0)); ring((0, .24, .45), .88, .014, go, (86, 0, 0)); ve = mat('ve', (.86, .80, .66), .5, sss=.3, bump=.12, bscale=50, noise=.2)
+    collar(ve, .40, 1.25, -1.35, .10, 62, .28, -.3, go); [ring((0, .10, -1.02 - .11 * k), .31 + .035 * k * k * .5, .026, go, (6, 0, 0)) for k in range(4)]; meta([(0, .15, -2.3, 1.05, .62, .5), (-.95, .15, -2.5, .62, .52, .46), (.95, .15, -2.5, .62, .52, .46)], ve, .05); [tube([(x * .55, -.30, -1.72), (x, -.62, -2.2), (x * 1.15, -.66, -3)], .022, go) for x in (-.75, -.38, .38, .75)]; ball((0, -.56, -1.95), .13, lit, (.8, .6, 1.5)); ring((0, -.55, -1.95), .20, .022, go, (86, 0, 0), (1, 1.4, 1))
+@face((.72, .50, .95), .95)
+def corvane():
+    """A raven with good manners, small glasses and a very expensive coat."""
+    fe = [mat('f%d' % k, c, .28, coat=.7, noise=.3) for k, c in enumerate(((.022, .020, .034), (.045, .030, .085), (.018, .040, .070), (.070, .035, .090)))]; bk = mat('b', (.075, .070, .078), .26, coat=.8, noise=.4, nscale=5, col2=(.16, .13, .11)); go = mat('go', (.92, .66, .24), .2, 1); h = meta([(0, .10, .22, .72, .78, .74), (0, -.42, .08, .40, .42, .36), (0, .15, -.70, .50, .50, .8)], fe[0]); r = random.Random(5)
+    tube([(0, -.52, .16), (0, -.98, .20), (0, -1.45, .06), (0, -1.78, -.26)], .235, bk, .015); tube([(0, -.52, -.06), (0, -.92, -.06), (0, -1.30, -.16), (0, -1.52, -.30)], .165, bk, .015); mirror(lambda s: (tube([(s * .10, -.82, .30), (s * .12, -.98, .30)], .022, mat('dk', (.01, .01, .012), .5)), eye((s * .40, -.44, .36), .165, (.62, .72, .95), white=(.05, .05, .07), pr=.80, pup=.36, look=(s * .30, -1, 0)), lids((s * .40, -.44, .36), .165, fe[0], .48, .60)))
+    mirror(lambda s: (ring((s * .43, -.66, .36), .225, .020, go, (82, 0, s * 22)), cyl((s * .43, -.66, .36), .215, .012, mat('gl', (.92, .95, 1), .02, trans=1), rot=(82, 0, s * 22), bev=0), tube([(s * .62, -.58, .38), (s * .80, -.2, .42), (s * .82, .2, .40)], .014, go))); tube([(-.22, -.76, .39), (0, -.86, .47), (.22, -.76, .39)], .017, go)
+    def feather(p, d, L, w, m):
+        d = V(d).normalized(); side = d.cross(V((0, 1, 0))); side = V((1, 0, 0)) if side.length < .1 else side.normalized(); n = 8; vs, fs = [], []
+        for i in range(n + 1): t = i / n; c = p + d * L * t + V((0, .20 * L * t * t, -.10 * L * t * t)); ww = w * math.sin(min(1, t * 1.10 + .10) * math.pi) ** .7 if t < 1 else 0; vs += [c - side * ww + V((0, .06 * ww, 0)), c + V((0, -.02, 0)), c + side * ww + V((0, .06 * ww, 0))]
+        for i in range(n): k = i * 3; fs += [(k, k + 1, k + 4, k + 3), (k + 1, k + 2, k + 5, k + 4)]
+        q = bpy.data.meshes.new('f'); q.from_pydata(vs, [], fs); q.update(); link(bpy.data.objects.new('f', q), m)
+    for k in range(17): a = math.radians(-64 + 8 * k); feather(V((math.sin(a) * .45, .14, .62 + math.cos(a) * .22)), (math.sin(a) * .8, .75, math.cos(a)), r.uniform(.42, .66), .085, fe[k % 4])
+    for k in range(420): a, b = r.uniform(-165, 165), r.uniform(-1.5, .25); q = .50 + max(0, -b - .3) * .32; feather(V((math.sin(math.radians(a)) * q, .13 - math.cos(math.radians(a)) * q * 1.02, b)), (math.sin(math.radians(a)) * .45, -math.cos(math.radians(a)) * .45, -1), .34, .085, fe[r.choice((0, 0, 0, 1, 2, 3))])
+    for k in range(1500): # small ones that lie flat on the head
+        d = sph(r.uniform(-180, 180), r.uniform(-50, 88)); c = V((0, .10, .22)); p = c + V((d.x * .80, d.y * .87, d.z * .83))
+        if p.y < -.30 and (abs(p.x) < .27 and p.z < .42 or min(V((p.x - x, 0, p.z - .36)).length for x in (-.42, .42)) < .22): continue
+        feather(p - d * .02, d * .16 + V((d.x * .3, .85, -.55 - .3 * d.z)), .24, .062, fe[r.choice((0, 0, 1, 2, 3))])
+    co = mat('co', (.17, .055, .24), .45, bump=.25, bscale=70, noise=.35, nscale=3); shoulders(co, 1.7); collar(co, .62, 1.18, -1.75, -.62, 44, .16, -.12, go, .30); ja = mat('ja', (.86, .82, .74), .6, bump=.3, bscale=60); [tube([(x + .10 * math.sin(k * 2.1 + x * 9), -.86 - .05 * k - .05 * math.cos(x * 40), -1.56 - .115 * k + .03 * math.sin(x * 40)) for x in [(-.30 + .60 * i / 24) for i in range(25)]], .055, ja) for k in range(9)]
+    [ball((math.sin(a) * 1.02, -.02 - math.cos(a) * 1.0, -2.02 - .42 * math.cos(a)), .075, go, (1, .6, 1), 16) for a in [(-1.25 + 2.5 * i / 12) for i in range(13)]]; ball((0, -1.10, -2.52), .17, mat('am', (1, .45, .05), .08, trans=.5, emit=.5, coat=1), (1, .6, 1.2)); ring((0, -1.08, -2.52), .19, .028, go, (86, 0, 0), (1, 1.2, 1)); mirror(lambda s: [ball((s * 1.45, -.30 + .2 * k, -1.92), .07, go, seg=14) for k in range(3)])
+@face((.50, .98, .42), .9)
+def rootmind():
+    """No head, really: roots that agreed to look like one for a moment."""
+    ba = mat('ba', (.22, .135, .075), .8, noise=.5, nscale=5, bump=.9, bscale=11, col2=(.10, .065, .038)); b2 = mat('b2', (.36, .25, .14), .75, noise=.5, nscale=6, bump=.7, bscale=14, col2=(.20, .125, .07)); lit = glow((.62, 1, .35), 9); am = mat('am', (1, .48, .06), .06, trans=.6, emit=.8, coat=1); r = random.Random(17)
+    def env(t): return .20 + .80 * math.sin(max(0, min(1, t)) * math.pi) ** .8 # how wide the knot is, bottom to top
+    for k in range(64):
+        a0 = r.uniform(0, TAU); tw = r.choice((-1, 1)) * r.uniform(.6, 2.6); R = r.uniform(.66, .98); z0, z1 = -1.55, 1.25 + r.uniform(-.2, .3); pts = []
+        for i in range(12):
+            t = i / 11; a = a0 + tw * t; rr = R * env(t * .92 + .05) * .92; p = V((math.sin(a) * rr, .10 - math.cos(a) * rr * .95, z0 + (z1 - z0) * t))
+            for ex in (-.31, .31): # they bend around the eyes and the mouth
+                q = V((p.x - ex, 0, p.z - .22)); d = q.length
+                if p.y < .1 and d < .36: p += (q.normalized() if d > .01 else V((1, 0, 0))) * (.36 - d)
+            q = V((p.x * .55, 0, p.z + .48))
+            if p.y < 0 and q.length < .20: p.z += (.20 - q.length) * (1 if p.z > -.48 else -1)
+            pts.append(p)
+        w = r.uniform(.045, .125); tube(pts, w, r.choice((ba, ba, b2)), w * r.uniform(.35, .8))
+    meta([(0, .15, -.1, .62, .58, .95)], mat('dk', (.012, .010, .006), .9), .06); mirror(lambda s: (ball((s * .31, -.74, .22), .155, lit, (1, .7, 1)), ball((s * .31, -.84, .22), .062, mat('pu', (.03, .10, .01), .3), (1, .6, 1.3)))); tube([(-.24, -.66, -.44), (-.08, -.74, -.51), (.08, -.74, -.51), (.24, -.66, -.44)], .022, lit)
+    for k in range(26): # tips that feel around
+        a = r.uniform(-1.5, 1.5); p = V((math.sin(a) * .55, .15, .95)); d = V((math.sin(a) * r.uniform(.5, 1.1), r.uniform(-.4, .3), r.uniform(.3, 1))).normalized(); L = r.uniform(.5, 1.05); q = [p, p + d * L * .4, p + d * L * .75 + V((r.uniform(-.15, .15), r.uniform(-.1, .1), .1)), p + d * L + V((r.uniform(-.25, .25), -.1, r.uniform(-.2, .15)))]; tube(q, .055, r.choice((ba, b2)), .010)
+        if k % 3 == 0: ball(q[-1], .045, lit, seg=12)
+    pe = [mat('pe%d' % k, c, .4, sss=.6) for k, c in enumerate(((.80, .66, .95), (.90, .22, .50), (.95, .55, .10)))]
+    for k in range(15):
+        a, z = r.uniform(-1.25, 1.25), r.choice((r.uniform(.62, 1.15), r.uniform(-1.45, -.75))); rr = 1.0 * env((z + 1.55) / 2.85 * .92 + .05); c = V((math.sin(a) * rr, .08 - math.cos(a) * rr, z)); n = V((math.sin(a), -math.cos(a), .25)).normalized(); u = n.orthogonal().normalized(); w = n.cross(u); m = pe[k % 3]; s = r.uniform(.07, .12)
+        [tube([c + n * .02, c + (u * math.cos(TAU * i / 5) + w * math.sin(TAU * i / 5)) * s * .9 + n * .07, c + (u * math.cos(TAU * i / 5) + w * math.sin(TAU * i / 5)) * s * 1.9 + n * .03], s * .30, m, s * .44).scale.__setitem__(slice(None), (1, 1, 1)) for i in range(5)]; ball(c + n * .06, s * .45, mat('ce', (1, .75, .1), .5, emit=.4), seg=10)
+    [ball((x, -.86 + abs(x) * .3, z), q, am, (.8, .7, 1.4), 20) for x, z, q in ((.52, -.55, .075), (-.60, -.20, .06), (.12, .78, .07), (-.30, -1.02, .085))]; s = meta([(0, .2, -2.4, 1.35, .85, .6), (-1.2, .2, -2.5, .8, .7, .55), (1.2, .2, -2.5, .8, .7, .55)], ba, .05, .16, 3); fur(s, mat('mo', (.20, .46, .07), .8, noise=.4), 26000, .11, .013, .2, seed=6)
+    for k in range(16): x = r.uniform(-1.8, 1.8); tube([(x * .35, .05, -1.35), (x * .7, -.35, -1.75 - abs(x) * .1), (x * 1.05, -.62, -2.35 - abs(x) * .12), (x * 1.15, -.60, -3)], r.uniform(.07, .15), r.choice((ba, b2)), .12)
+# ------------------------------------------------ the picture
 # ------------------------------------------------ the stage
 def shoot(name, size, samples):
     f, col, li, bgk = FACES[name]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; f(); c = V(col); grey = sum(col) / 3
@@ -285,7 +364,7 @@ def shoot(name, size, samples):
         try: p.compute_device_type = t; p.get_devices(); [setattr(d, 'use', True) for d in p.devices]; sc.cycles.device = 'GPU'; break
         except Exception: pass
     sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.render.resolution_x = sc.render.resolution_y = size; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = .35; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'; sc.render.filepath = f'{OUT}/face_{name}.png'; bpy.ops.render.render(write_still=True)
-a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; small = '--small' in a; names = [x for x in a if not x.startswith('-')] or list(FACES)
+a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; small = '--small' in a; names = [x for x in a if not x.startswith('-')] or [x for x in FACES if x not in ('lumen', 'drovane', 'ishari', 'kithrik', 'nommari')]  # those five have a picture by the owner
 for n in names:
     try: shoot(n, 256 if small else 512, 40 if small else 160); print('FACE', n)
     except Exception as e: import traceback; traceback.print_exc(); print('FAILED', n, e)
