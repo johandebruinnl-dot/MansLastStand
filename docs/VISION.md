@@ -37,6 +37,7 @@ They like it very much. They got locked in at the ship designer: no exotics, and
 * **An orbital city** next to the shipyard, where you trade with friendly species from elsewhere.
 * **A Moon base and a Mars base.** Colonies on both existed already, but they had not got that far and did not know; make them feel like real bases.
 * **Espionage,** and it is one way to make people angry: a spy who gets caught costs you their friendship, up to war.
+* **A more varied research tree:** a diplomacy line and an espionage line, each with several levels, so there are different roads and not one straight one.
 * "Add all the other items that I asked you to do": everything in the table above goes in.
 
 ## To ask after they have played
