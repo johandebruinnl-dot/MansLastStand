@@ -1,0 +1,1 @@
+{"name":"MLS.Editor","rootNamespace":"MLS.EditorTools","references":["MLS.Game","MLS.Sim","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Universal.Editor"],"includePlatforms":["Editor"],"autoReferenced":true}

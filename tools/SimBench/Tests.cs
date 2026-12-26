@@ -16,6 +16,7 @@ static class Tests
     public static int Run(Database db)
     {
         var g = Game.New(db, "Normal", 3);
+        g.S.factions[1].waveTimer = g.S.factions[2].waveTimer = 1e6f; // no visitors during the test
         // data
         foreach (var t in db.techs) Is(t.req.All(r => db.Tech(r).era <= t.era), "tech " + t.id + " needs something from a later era");
         foreach (var b in db.buildings) Is(b.tech == "" || db.techs.Any(t => t.id == b.tech), "building " + b.id);
@@ -36,7 +37,7 @@ static class Tests
         var war = g.SaveDesign("Guard", "corvette", g.AutoFit("corvette", "war")); for (int i = 0; i < 6; i++) { Rich(g); g.OrderShip(war.id); } Run(g, 220); var home = g.S.fleets.First(f => f.role == "home"); Is(home.ships.Count >= 6, "home fleet"); var part = g.Split(home.id, home.ships.Take(2).Select(s => s.id).ToList()); Is(part != null && part.ships.Count == 2, "split"); g.Merge(home.id, part.id); Is(home.ships.Count >= 6 && g.FleetById(part.id) == null, "merge");
         var again = g.SaveDesign("Guard", "corvette", new List<string> { "autocannon", "autocannon", "autocannon", "chemical", "chemical", "fuelcell", "plate", "" }); Is(again.id != war.id && g.S.designs.Any(d => d.id == war.id && d.retired), "a new version keeps the old one for ships in service");
         // travel, contact, save
-        foreach (var s in db.galaxy) if (s.id != 0) Is(g.Route(0, s.id).Count > 0, "no route to " + s.name); Is(g.MoveFleet(home.id, 1) == "", "send fleet"); Run(g, g.RouteTime(0, 1) + 2); Is(home.sys == 1 && g.S.systems[1].visited, "arrived at Alpha Centauri");
+        foreach (var s in db.galaxy) if (s.id != 0) Is(g.Route(0, s.id).Count > 0, "no route to " + s.name); Is(g.MoveFleet(home.id, 1) == "", "send fleet"); Run(g, g.RouteTime(0, 1) + 2); if (home.sys != 1) Console.WriteLine($"   home at {home.sys} progress {home.progress} path {home.path.Count} ships {home.ships.Count} time {g.S.time} over {g.S.result} last: {g.S.messages.Last().text}"); Is(home.sys == 1 && g.S.systems[1].visited, "arrived at Alpha Centauri");
         string json = g.Save(); var h2 = Game.Load(db, json); Is(h2.Save() == json, "save and load give the same state"); g.Advance(20); h2.Advance(20); Is(Math.Abs(g.Me.metal - h2.Me.metal) < 1 && g.S.units.Count == h2.S.units.Count, "a loaded game goes on the same way");
         // battles
         var sim = new BattleSim(db, new Rng(5)); var big = ShipStats.Of(db, "cruiser", g.S.designs.First(d => d.name == "Tyrant").parts, true); var small = ShipStats.Of(db, "corvette", war.parts, true); sim.Add(0, 0, 1, 1, big, "Big", 1); sim.Add(1, 5, 2, 2, small, "Small", 1); sim.Begin(); while (!sim.Finished) sim.Step(0.1f); Is(sim.Winner == 0, "a cruiser loses to a corvette"); Is(sim.Time < 200, "that battle took " + sim.Time);
