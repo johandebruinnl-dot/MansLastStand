@@ -14,7 +14,7 @@ namespace MLS
         {
             spaceP = Ui.Rt("space", play).Stretch(); sideP = Ui.Panel(spaceP, "side"); sideP.Pin(1, 1, -12, -64, 400, 700); sideC = Ui.Rt("c", sideP).Stretch(); listP = Ui.Panel(spaceP, "fleets", 0.85f); listP.Pin(0, 0, 76, 12, 340, 280); Ui.Ico(listP, "fleet", Ui.Acc, 12, 10, 22); Ui.Txt(listP, "Fleets", 18, Ui.Text, 42, 9, 200, 26, TextAnchor.UpperLeft, true); Ui.Scroll(listP, out listC).Stretch(8, 40, 8, 8); spaceT = Ui.Txt(spaceP, "", 15, Ui.Dim, TextAnchor.LowerCenter); spaceT.R().Pin(0.5f, 0, 0, 14, 900, 24);
         }
-        public void ShowYard() { yardOpen = true; sig = ""; }
+        public void ShowYard() { yardOpen = true; sig = ""; } public void HideYard() { yardOpen = false; sig = ""; }
         int SelFleet { get => M.View == "galaxy" ? M.Galaxy.SelFleet : M.System_.SelFleet; set { M.Galaxy.SelFleet = value; M.System_.SelFleet = value; } }
         float cy; Text Line(string s, int size = 15, Color? c = null, float w = 372) { var t = Ui.Txt(sideC, s, size, c ?? Ui.Text, 14, cy, w, 20); float h = t.preferredHeight; t.R().sizeDelta = new Vector2(w, h); cy += h + 6; return t; }
         void Head(string s, string sub = null) { cy = 12; Ui.Txt(sideC, s, 22, Ui.Text, 14, cy, 330, 30, TextAnchor.UpperLeft, true); cy += 30; if (sub != null) Line(sub, 14, Ui.Dim); cy += 4; }
