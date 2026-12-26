@@ -1,8 +1,16 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.1.0, first playable version.
+Date: 26 December 2026. Version 0.2.0: the opening film and the tutorial.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.2.0
+
+- **Opening film**, 113 seconds, played by the game itself with its own piece of music. It tells what the game is about and ends with the four things to do. It starts before the tutorial and before the first new game; "Watch the intro" in the menu shows it again. Space skips it. There is no voice, the words are on the screen.
+- **Tutorial in six phases, 31 steps:** First look, Industry, Knowledge, Neighbours, Leaving Earth, To the stars. The guide points at the button or the place, a step is done when the player did it. Skip step, Skip phase and Leave are always there. It saves like a normal game, and at the end you can go on in the same world.
+- **Research works better:** a click puts a technology in line behind the one being studied, a click on one in the line does it first.
+- Easy to change: the film is in `Resources/Data/intro.json`, the tutorial in `Resources/Data/tutorial.json`.
+- The owner's plans for the expansion are written down in `docs/VISION.md`. Nothing of that is built yet; the ring in the film is only a picture of the idea.
 
 ## What works
 
@@ -12,25 +20,26 @@ Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reas
 - **Space:** the solar system and 13 other stars, colonies, surveys and discoveries, trade and pacts, friendly and hostile civilizations.
 - **Ship designer:** six hulls, every slot is chosen by the player, the ship on the screen changes with it.
 - **Space battles** the player commands or leaves to the officers. If orbit is lost, the armada lands and the fight goes on on the ground.
-- **Everything is our own work:** models, textures, icons, sound effects and five pieces of music are made by the scripts in `Art\`. Nothing was downloaded or bought. The one exception is the lettering: that is Bahnschrift, a font that is part of Windows.
+- **Everything is our own work:** models, textures, icons, sound effects and six pieces of music are made by the scripts in `Art\`. Nothing was downloaded or bought. The one exception is the lettering: that is Bahnschrift, a font that is part of Windows.
 - Save, load, autosave, settings, three levels of difficulty, a page with the keys.
 
 ## What was checked, and how
 
-| Check | Result on 26 December |
+| Check | Result on 26 December, version 0.2.0 |
 |---|---|
-| Tests of the rules (`tools\bench.sh 0 x -test`) | 129 passed, 0 failed |
-| Virtual mouse and keyboard through the real screen (`tools\ui.sh`) | 51 passed, 0 failed |
-| Whole games played by the scripted player in the real build (`tools\play.sh`) | 4 games, 0 errors: Normal won three times, Hard lost once. The last one ran on the final build, the others on builds from the same day |
-| Difficulty, scripted player, rules only (`tools\bench.sh`) | Easy 12 of 12 won, Normal 16 of 16, Hard 8 of 16 |
-| Fixed pictures of 40 scenes (`tools\round.sh`) | 0 errors, looked at. The last two small fixes came after the full round; the space scenes were taken again |
-| Plain start, no test options | Opens full screen (2560 x 1600), no errors |
-| Speed at 2560 x 1600, best pictures | 75 to 206 frames per second in the scenes tried |
+| Tests of the rules (`tools\bench.sh 0 x -test`) | 252 passed, 0 failed |
+| A pupil with a virtual mouse who does only what the guide points at (`tools\tut.sh`) | Finishes all six phases, 0 errors |
+| Stop in the middle of the tutorial, main menu, Continue | Comes back at the same step |
+| Virtual mouse and keyboard through a normal game (`tools\ui.sh`) | 51 passed, 0 failed |
+| Opening film at its real speed (`tools\film.sh`) | @FILM@ |
+| Normal game against 0.1.0, 8 games on Normal, rules only | The same result, so the tutorial changed nothing there |
+| Whole game by the scripted player in the real build (`tools\play.sh`) | @PLAY@ |
+| Difficulty, scripted player, rules only (measured on 0.1.0) | Easy 12 of 12 won, Normal 16 of 16, Hard 8 of 16 |
 
 ## What was not checked
 
-- **Nobody has listened to the sound.** Loudness, loops and frequencies were measured. Whether it sounds good is for a person to say.
-- **No person has played it yet.** The scripted player knows the rules, so a new player will find it harder than the numbers say.
+- **Nobody has listened to the sound,** also not to the music of the film. Loudness, loops and frequencies were measured. Whether it sounds good is for a person to say.
+- **We do not know of a person who has played it.** The pupil is a program: it finishes the tutorial in about three and a half minutes, a person will need ten to fifteen.
 - Only tried on this PC (RTX 5050 Laptop), in a 1600 x 900 window and full screen. Other screens and slower computers are untested.
 - The interface is in English only.
 
@@ -49,6 +58,7 @@ Troops on other worlds, walking on planets, more alien civilizations, a longer c
 ## How to work on it
 
 - `tools\unity.sh setup|build` prepares the project and makes the Windows build (about 20 seconds after the first time).
+- `tools\film.sh`, `tools\tut.sh`: the film and the tutorial, with pictures.
 - `tools\shots.sh <scenes> [name]`, `tools\ui.sh`, `tools\play.sh [name] [difficulty] [seed]`: pictures and logs land in `Logs\`. Test runs keep their saves in a folder of their own.
 - Rules: `Game\Assets\Game\Sim` (no Unity in it). Numbers: `Game\Assets\Game\Resources\Data`.
 - Models: `Art\*.py` with Blender. Sound: `Art\make_sfx.py`, `Art\make_music.py`.

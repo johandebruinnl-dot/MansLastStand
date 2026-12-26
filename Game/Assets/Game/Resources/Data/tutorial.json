@@ -22,7 +22,7 @@
 ]},
 {"id":"defence","title":"Neighbours","text":"We are not the only power on this planet. The Volkar want your iron.","steps":[
  {"id":"works","title":"A place for tanks","text":"Build a Vehicle Works. You find it under Military.","check":"building:works:1","point":"build:works","tag":"Build here","stock":{"metal":450,"credits":250}},
- {"id":"tanks","title":"Three Bulldogs","text":"Click your Vehicle Works and order Bulldog Tanks until you have three.","check":"unit:tank:3","point":"train:tank","tag":"Click","stock":{"metal":400,"credits":200}},
+ {"id":"tanks","title":"Three Bulldogs","text":"Click your Vehicle Works and order Bulldog Tanks until you have three.","check":"unit:tank:3","point":"train:tank","tag":"Click","do":"rally","stock":{"metal":400,"credits":200}},
  {"id":"box","title":"Take them all","text":"Hold the left mouse button and draw a box around your three tanks.","check":"see:tanks|raidover","point":"unit:tank","tag":"Draw a box"},
  {"id":"raid","title":"Meet them at the gate","text":"Two damaged Volkar tanks are coming. Press F and click near them: your tanks drive there and shoot at everything on the way.","keys":"F","check":"raidover","point":"raid","tag":"F, then click","do":"raid","stock":{"metal":300,"credits":150}}
 ]},

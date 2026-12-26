@@ -94,6 +94,7 @@ namespace MLS.Sim
                     case "say": Say(v, "info"); break;
                     case "spot": S.tutSpot = TutSpot(); break;
                     case "raid": TutRaid(); break;
+                    case "rally": { var w = S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "works"); if (w == null) break; for (int nr = 0; nr < 60; nr++) { var q = w.pos + new V2(0, -1) * (18 + nr % 6 * 3) + new V2(1, 0) * ((nr / 6 % 2 == 0 ? 1 : -1) * (nr / 6 * 6)); if (PlacementProblem("turret", q) != "" || S.buildings.Any(b => V2.Dist(b.pos, q) < Db.Building(b.type).size * 2 + 9)) continue; w.rally = q; foreach (var u in S.units) if (u.faction == 0 && u.type == "tank") Send(u, Order.Move, q + new V2(5, -5), 0); break; } break; }
                     case "explorer": { var f = NewFleet(0, 0, v, "explore"); f.ships.Add(TutShip("Pathfinder", "pathfinder", "explore")); break; }
                     case "pirates": TutPirates(); break;
                 }
@@ -143,7 +144,8 @@ namespace MLS.Sim
             }
             TutAdvance();
         }
-        public void TutSkipPhase() { int p = S.tutPhase; for (int g = 0; g < 40 && S.tutPhase == p && !S.tutEnd; g++) TutSkip(); }
+        public void TutSkipPhase() { SkipPhase(); Events.RemoveAll(e => e.type == "warnAttack"); }
+        void SkipPhase() { int p = S.tutPhase; for (int g = 0; g < 40 && S.tutPhase == p && !S.tutEnd; g++) TutSkip(); }
 
         /// <summary>The world stays; from now on it is a normal game in which everybody moves, and the great clock starts here.</summary>
         public void EndTutorial()
