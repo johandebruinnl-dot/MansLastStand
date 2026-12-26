@@ -1,0 +1,9 @@
+[
+{"id":"scout","name":"Pathfinder Rover","desc":"Fast, sees far, hardly fights.","hp":130,"armour":"light","speed":17,"metal":50,"credits":20,"time":6,"sight":85,"radius":1.8,"weapon":{"kind":"kinetic","dmg":5,"range":34,"cooldown":0.45,"speed":220}},
+{"id":"tank","name":"Bulldog Tank","desc":"The backbone of your army.","hp":420,"armour":"heavy","speed":10,"metal":120,"credits":45,"time":10,"sight":60,"radius":2.6,"weapon":{"kind":"kinetic","dmg":34,"range":44,"cooldown":1.7,"speed":170}},
+{"id":"launcher","name":"Hailstorm Launcher","desc":"Rocket artillery. Outranges turrets, fragile up close.","hp":190,"armour":"light","speed":9,"metal":170,"credits":90,"time":13,"sight":60,"radius":2.6,"tech":"rocketry","weapon":{"kind":"explosive","dmg":80,"range":82,"cooldown":4.2,"speed":70,"splash":9,"antiAir":0.7}},
+{"id":"gunship","name":"Kestrel Gunship","desc":"Flies over mountains and water.","hp":260,"armour":"air","speed":24,"metal":190,"credits":130,"time":14,"sight":80,"radius":2.8,"air":true,"tech":"aviation","weapon":{"kind":"explosive","dmg":36,"range":42,"cooldown":1.6,"speed":110,"splash":3}},
+{"id":"heavy","name":"Colossus Heavy Tank","desc":"Railgun and thick composite armour.","hp":1050,"armour":"heavy","speed":7.5,"metal":330,"credits":180,"parts":10,"time":20,"sight":65,"radius":3.6,"tech":"composites","weapon":{"kind":"kinetic","dmg":105,"range":56,"cooldown":2.4,"speed":320}},
+{"id":"strider","name":"Sarrakh Strider","desc":"Three legs and a cutting beam.","hp":780,"armour":"heavy","speed":9,"metal":0,"credits":0,"time":0,"sight":80,"radius":3.4,"hidden":true,"weapon":{"kind":"energy","dmg":58,"range":55,"cooldown":1.5,"speed":0}},
+{"id":"skimmer","name":"Sarrakh Skimmer","desc":"A fast hunter that hovers.","hp":240,"armour":"air","speed":22,"metal":0,"credits":0,"time":0,"sight":80,"radius":2.4,"air":true,"hidden":true,"weapon":{"kind":"energy","dmg":20,"range":40,"cooldown":0.9,"speed":0}}
+]

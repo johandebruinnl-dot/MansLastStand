@@ -1,0 +1,18 @@
+{
+"ommi":{"designs":[
+  {"name":"Pouch","hull":"corvette","parts":["autocannon","pointdef","autocannon","iondrive","iondrive","pile","deflector","warpdrive"]},
+  {"name":"Caravan","hull":"frigate","parts":["pointdef","railgun","railgun","pointdef","iondrive","iondrive","pile","pile","deflector","deflector","warpdrive","repair"]}],"weights":[2,1]},
+"lumen":{"designs":[
+  {"name":"Verse","hull":"corvette","parts":["beam","beam","pointdef","iondrive","iondrive","pile","deflector","warpdrive"]},
+  {"name":"Chorus","hull":"cruiser","parts":["beam","beam","beam","beam","plasma","pointdef","torch","torch","torch","fusioncore","fusioncore","phase","deflector","deflector","warpdrive","targeting"]}],"weights":[3,1]},
+"drovane":{"designs":[
+  {"name":"Knife","hull":"interceptor","parts":["autocannon","autocannon","iondrive","fuelcell","warpdrive"]},
+  {"name":"Hook","hull":"corvette","parts":["autocannon","missile","autocannon","iondrive","iondrive","pile","plate","warpdrive"]},
+  {"name":"Butcher","hull":"frigate","parts":["autocannon","missile","missile","railgun","iondrive","iondrive","pile","pile","plate","plate","warpdrive","repair"]}],"weights":[4,3,1]},
+"sarrakh":{"designs":[
+  {"name":"Barb","hull":"interceptor","parts":["beam","autocannon","iondrive","pile","warpdrive"]},
+  {"name":"Flayer","hull":"corvette","parts":["beam","beam","missile","iondrive","iondrive","pile","deflector","warpdrive"]},
+  {"name":"Reaver","hull":"frigate","parts":["beam","beam","railgun","missile","iondrive","iondrive","fusioncore","pile","deflector","plate","warpdrive","repair"]},
+  {"name":"Tyrant","hull":"cruiser","parts":["plasma","beam","beam","railgun","railgun","pointdef","torch","torch","torch","fusioncore","fusioncore","phase","reactive","deflector","warpdrive","targeting"]},
+  {"name":"World Ender","hull":"battleship","parts":["plasma","plasma","beam","beam","beam","railgun","railgun","torpedo","pointdef","torch","torch","torch","torch","fusioncore","fusioncore","antimattercore","phase","phase","reactive","reactive","warpdrive","targeting"]}],"weights":[5,4,3,1,0]}
+}

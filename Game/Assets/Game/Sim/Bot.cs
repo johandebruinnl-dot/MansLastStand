@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MLS.Sim
+{
+    /// <summary>
+    /// A scripted player of average skill: one or two decisions every few seconds, a sensible but not clever order.
+    /// Used to measure the difficulty, to test the game from start to end, and to play the demo in the menu.
+    /// </summary>
+    public class Bot
+    {
+        readonly Game g; float next; readonly float pace; readonly Rng rng; public bool resolveBattles = true; public int skill;
+        static readonly string[] Learn = { "metallurgy", "ballistics", "assembly", "urban", "computing", "rocketry", "economics", "orbital", "fission", "spacecraft", "ecology", "composites", "ion", "spacepower", "missiles", "deflector", "warp", "asteroid", "xeno", "lasers", "fusion", "frigates", "railguns", "torch", "cruisers", "alloys", "shield2", "plasma", "aviation", "planetshield", "warp2", "antimatter", "battleships", "lance" };
+        public Bot(Game game, float pace = 5, int seed = 1) { g = game; this.pace = pace; rng = new Rng((uint)(seed * 991 + 5)); }
+
+        public void Update()
+        {
+            if (g.Over) return; if (g.S.pendingEvent != "") g.ChooseEvent(rng.Int(3)); if (g.S.battle != null) { if (resolveBattles) g.AutoResolve(); return; }
+            if (g.S.time < next) return; next = (float)g.S.time + pace * rng.Range(0.7f, 1.4f); Research(); Economy(); Army(); Space(); Talk();
+        }
+
+        void Research()
+        {
+            if (g.S.research != "") return; foreach (var t in Learn) if (g.CanResearch(t)) { g.SetResearch(t); return; } foreach (var t in g.Db.techs) if (g.CanResearch(t.id)) { g.SetResearch(t.id); return; }
+        }
+        int Count(string type) => g.S.buildings.Count(b => b.faction == 0 && b.type == type);
+
+        void Economy()
+        {
+            var s = g.S; float t = (float)s.time; float made = g.PowerMade(), used = g.PowerUsed(); foreach (var b in s.buildings) if (b.faction == 0 && !b.done) { float p = g.Db.Building(b.type).power; if (p > 0) made += p; else used -= p; }
+            var want = new List<string>(); if (made < used + 16) want.Add(g.Has("fusion") && g.Me.exotics > 25 ? "power_fusion" : g.Has("fission") && g.Me.metal > 300 ? "power_fission" : "power_coal");
+            void Want(string b, int n) { if (Count(b) < n && g.Has(g.Db.Building(b).tech)) want.Add(b); }
+            Want("mine", 2); Want("lab", 1); Want("works", 1); Want("habitat", 2); Want("mine", 3); Want("lab", 2); Want("turret", 2); Want("factory", 1); Want("habitat", 4); Want("mine", 4); Want("lab", 3); Want("exchange", 1); Want("turret", 4); Want("spaceport", 1);
+            if (t > 900) { Want("mine", 6); Want("lab", 5); Want("habitat", 6); Want("sam", 2); Want("factory", 2); } if (t > 1700) { Want("lab", 7); Want("habitat", 9); Want("mine", 8); Want("factory", 4); Want("laser", 3); Want("shield", 1); }
+            if (t > 1500 && g.Me.parts < 500 && g.MetalRate > 4) Want("factory", 6); if (g.CreditRate < 4 && t > 900) Want("habitat", 14); if (t > 1500 && g.Me.metal > 1200) { Want("mine", 12); Want("lab", 10); }
+            foreach (var w in want) { var d = g.Db.Building(w); if (g.BuildProblem(w) != "") { if (w == want[0] && !g.CanPay(d.Price)) return; continue; } if (Place(w)) return; }
+        }
+
+        bool Place(string type)
+        {
+            var d = g.Db.Building(type); var hq = g.S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "hq"); if (hq == null) return false;
+            if (d.deposit) { foreach (var q in g.Map.deposits.OrderBy(q => V2.Dist(q, hq.pos))) if (V2.Dist(q, hq.pos) < 240 && g.PlacementProblem(type, q) == "") return g.Build(type, q) == ""; return false; }
+            float toC = (new V2(0, 0) - hq.pos).Heading; bool guard = d.weapon != null;
+            for (int k = 0; k < 120; k++)
+            {
+                float a = guard ? toC + rng.Range(-1.2f, 1.2f) : rng.Range(0, 6.28f), r = guard ? rng.Range(38, 72) : rng.Range(20, 30 + k * 0.5f); var p = Game.Snap(hq.pos + V2.FromHeading(a) * r, d.size);
+                if (g.PlacementProblem(type, p) != "") continue; bool room = true; foreach (var b in g.S.buildings) if (V2.Dist(b.pos, p) < (g.Db.Building(b.type).size + d.size) * 2 + 4) { room = false; break; } if (room) return g.Build(type, p) == "";
+            }
+            return false;
+        }
+
+        void Army()
+        {
+            var works = g.S.buildings.FirstOrDefault(b => b.faction == 0 && b.done && b.type == "works"); if (works == null) return; var army = g.S.units.Where(u => u.faction == 0 && u.type != "scout").ToList(); float t = (float)g.S.time; int cap = (int)Math.Min(16, 3 + t / 150);
+            if (army.Count + works.queue.Count < cap && works.queue.Count < 2) { string type = g.Has("composites") && rng.Chance(0.4f) ? "heavy" : g.Has("rocketry") && rng.Chance(0.3f) ? "launcher" : "tank"; if (g.Me.metal > g.Db.Unit(type).metal + 60) g.Train(works.id, type); }
+            var scout = g.S.units.FirstOrDefault(u => u.faction == 0 && u.type == "scout"); if (scout != null && scout.order == Order.Idle && t < 1500) g.Command(new[] { scout.id }, Order.Move, new V2(rng.Range(-300, 300), rng.Range(-300, 300)));
+            var foe = g.S.units.Where(u => u.faction != 0 && g.Hostile(u.faction, 0) && g.Visible(u.pos)).OrderBy(u => V2.Dist(u.pos, WorldMap.Bases[0])).FirstOrDefault();
+            if (foe != null && V2.Dist(foe.pos, WorldMap.Bases[0]) < 170) { var idle = army.Where(u => u.order != Order.AttackMove).Select(u => u.id).ToList(); if (idle.Count > 0) g.Command(idle, Order.AttackMove, foe.pos); }
+            else { var away = army.Where(u => u.order == Order.Idle && V2.Dist(u.pos, WorldMap.Bases[0]) > 95).Select(u => u.id).ToList(); if (away.Count > 0) g.Command(away, Order.Move, WorldMap.Bases[0] + (new V2(0, 0) - WorldMap.Bases[0]).Norm * 55); }
+        }
+
+        void Space()
+        {
+            if (!g.S.yard.ordered) { if (g.YardProblem() == "") g.OrderYard(); return; } if (!g.S.yard.done) return; if (g.ArmadaIn < 1400 && g.S.yard.platforms < 4 && g.PlatformProblem() == "") g.OrderPlatform(); if (g.S.yard.level < 3 && g.Me.metal > 1500 && g.Me.parts > 400) g.UpgradeYard();
+            if (g.S.yard.queue.Count < 2 && !Saving())
+            {
+                bool Civil(string role) => g.S.fleets.Any(f => f.faction == 0 && f.role == role) || g.S.yard.queue.Any(q => g.DesignById(q.design).name.StartsWith(role == "colony" ? "Settler" : "Explorer")); int free = FreeWorlds().Count(); string role2 = g.Has("ecology") && !Civil("colony") && free > 0 && g.ColonyCount(0) < 7 ? "colony" : g.Has("warp") && !Civil("explore") && g.S.systems.Count(x => x.explored) < 9 ? "explore" : "war";
+                string hull = role2 != "war" ? "pathfinder" : g.Hulls.Where(h => h.id != "pathfinder").Last().id;
+                if (role2 == "war" && hull == "battleship" && g.ArmadaIn < 300) hull = "cruiser"; var parts = g.AutoFit(hull, role2); var d = g.SaveDesign((role2 == "colony" ? "Settler " : role2 == "explore" ? "Explorer " : g.Db.Hull(hull).name + " ") + g.S.techs.Count, hull, parts); g.OrderShip(d.id);
+            }
+            foreach (var f in g.S.fleets.Where(x => x.faction == 0 && x.path.Count == 0).ToList())
+            {
+                if (f.role == "colony" && f.colonize < 0) { var w = FreeWorlds().OrderBy(x => x.sys == f.sys ? 0 : g.RouteTime(f.sys, x.sys)).FirstOrDefault(x => x.sys == f.sys || g.FleetHasWarp(f)); if (w.name == null) continue; if (w.sys == f.sys) g.Settle(f.id, w.body); else g.MoveFleet(f.id, w.sys); }
+                if (f.role == "explore" && g.S.systems[f.sys].explored) { var n = g.S.systems.Where(x => !x.explored && x.id != 13 && x.id != 6).OrderBy(x => g.RouteTime(f.sys, x.id)).FirstOrDefault(); if (n != null) g.MoveFleet(f.id, n.id); }
+            }
+        }
+        bool Saving() { bool civil = (g.Has("ecology") && !g.S.fleets.Any(f => f.faction == 0 && f.role == "colony") && g.ColonyCount(0) < 7 && FreeWorlds().Any()) || (g.Has("warp") && !g.S.fleets.Any(f => f.faction == 0 && f.role == "explore")); return !civil && g.ArmadaIn > 1800 && g.S.fleets.Where(f => f.faction == 0).Sum(g.Strength) > 500; }
+        IEnumerable<(int sys, int body, string name)> FreeWorlds()
+        {
+            foreach (var s in g.S.systems) { if (!s.explored || s.owner > 0) continue; var d = g.SDef(s.id); for (int i = 0; i < d.bodies.Count; i++) if (!d.bodies[i].uninhabitable && !d.bodies[i].home && s.bodies[i].colony == null) yield return (s.id, i, d.bodies[i].name); }
+        }
+
+        void Talk()
+        {
+            if (g.HasExchange && g.Me.credits < 700 && g.S.time > 1200) { if (g.Me.metal > 1800) g.Trade("metal", -600); if (g.Me.parts > 1500) g.Trade("parts", -300); }
+            foreach (int f in new[] { 3, 4 }) { foreach (var a in new[] { "ally", "pact", "trade" }) if (g.DiplomacyProblem(f, a) == "") g.Diplomacy(f, a); if (g.Me.credits > 900 && g.DiplomacyProblem(f, "gift") == "" && g.S.factions[f].attitude < 66) g.Diplomacy(f, "gift"); }
+            if (g.Has("xeno") && g.Me.credits > 1200 && g.DiplomacyProblem(5, "bribe") == "") g.Diplomacy(5, "bribe"); if (g.S.time > 600 && g.Me.credits > 700 && g.S.factions[2].attitude < 26 && g.DiplomacyProblem(2, "gift") == "") g.Diplomacy(2, "gift"); foreach (var a in new[] { "pact", "trade" }) if (g.DiplomacyProblem(2, a) == "") g.Diplomacy(2, a);
+        }
+    }
+}

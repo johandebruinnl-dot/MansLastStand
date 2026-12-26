@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using MLS.Sim;
+
+// Plays many whole games with the scripted average player and reports how they went.
+// usage: SimBench <data folder> [games] [difficulty] [-v] [-pace n]
+static class Program
+{
+    static int Main(string[] a)
+    {
+        string dir = a[0]; int games = a.Length > 1 ? int.Parse(a[1]) : 10; string diff = a.Length > 2 ? a[2] : "Normal"; bool v = a.Contains("-v"); int pi = Array.IndexOf(a, "-pace"); float pace = pi > 0 ? float.Parse(a[pi + 1], System.Globalization.CultureInfo.InvariantCulture) : 5;
+        var db = Database.Load(n => File.ReadAllText(Path.Combine(dir, n + ".json"))); int ai = Array.IndexOf(a, "-armada"); if (ai > 0) db.balance.difficulty[diff].armada = float.Parse(a[ai + 1], System.Globalization.CultureInfo.InvariantCulture); var res = new List<Game>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+        if (a.Contains("-test")) return Tests.Run(db);
+        if (a.Contains("-ships")) { Ships(db); return 0; }
+        if (v) { Run(db, diff, 1, pace, true); return 0; }
+        Parallel.For(1, games + 1, i => { var g = Run(db, diff, i, pace, false); lock (res) res.Add(g); });
+        int won = res.Count(g => g.S.result == "won"); Console.WriteLine($"{diff}: {won}/{games} won ({100 * won / games}%), {res.Count(g => g.S.landing)} with a landing, {sw.Elapsed.TotalSeconds:0} s");
+        foreach (var k in new[] { "built:lab", "wave1_1", "built:factory", "era2", "era3", "built:spaceport", "yard", "ship1", "colony1", "era4", "tech:warp", "charted2", "trade3", "era5", "tech:cruisers", "armada1", "end" }) { var t = res.Where(g => g.S.marks.ContainsKey(k)).Select(g => g.S.marks[k]).OrderBy(x => x).ToList(); if (t.Count > 0) Console.WriteLine($"  {k,-16} {t.Count,3}x  median {t[t.Count / 2] / 60:0.0} min   ({t[0] / 60:0.0} - {t[^1] / 60:0.0})"); }
+        Console.WriteLine($"  buildings lost (median) {Med(res, "bl")}, units lost {Med(res, "ul")}, ships lost {Med2(res, g => g.S.shipsLost)}, colonies {Med2(res, g => g.ColonyCount(0))}, battles won {Med2(res, g => g.S.battlesWon)}, waves beaten in space {Med2(res, g => g.S.wavesBeaten)}, strength at Sol when the armada sails {Med(res, "solAtArmada")}");
+        foreach (var g in res.Where(g => g.S.result != "won").OrderBy(g => g.S.seed)) Console.WriteLine($"  lost seed {g.S.seed} at {g.S.time / 60:0.0} min, waves beaten {g.S.wavesBeaten}, landed {g.S.landed}: {g.S.resultText}");
+        return 0;
+    }
+    static void Inc(Game g, string k) { g.S.marks.TryGetValue(k, out var o); g.S.marks[k] = o + 1; }
+    static string Med(List<Game> r, string k) => Med2(r, g => g.S.marks.TryGetValue(k, out var v) ? v : 0);
+    static string Med2(List<Game> r, Func<Game, float> f) { var l = r.Select(f).OrderBy(x => x).ToList(); return $"{l[l.Count / 2]:0} ({l[0]:0}-{l[^1]:0})"; }
+    static void Ships(Database db)
+    {
+        var g = Game.New(db, "Normal", 1);
+        foreach (int era in new[] { 3, 4, 5 })
+        {
+            foreach (var t in db.techs) if (t.era <= era && !g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g = Game.Load(db, g.Save()); Console.WriteLine("--- everything up to era " + era);
+            foreach (var h in g.Hulls) foreach (var role in h.id == "pathfinder" ? new[] { "colony", "explore" } : new[] { "war" }) { var p = g.AutoFit(h.id, role); var s = ShipStats.Of(db, h.id, p); Console.WriteLine($"{h.id,-12} {role,-7} strength {s.strength,5:0} dps {s.dps,4:0} hp {s.hp,5:0} sh {s.shield,5:0} spd {s.speed,3:0} pow {s.powerUsed}/{s.powerMade}  cost m{s.cost.metal} c{s.cost.credits} p{s.cost.parts} x{s.cost.exotics} t{s.time:0}  {s.problem} [{string.Join(",", p)}]"); }
+            Console.WriteLine($"platform strength {g.PlatformStats().strength:0}");
+        }
+        foreach (var d in g.S.designs) Console.WriteLine($"{db.factions[d.faction].key,-8} {d.name,-12} {g.Stats(d.id).strength:0}");
+    }
+    static Game Run(Database db, string diff, int seed, float pace, bool v)
+    {
+        var g = Game.New(db, diff, seed); var bot = new Bot(g, pace, seed); double next = 0;
+        while (!g.Over && g.S.time < 7200)
+        {
+            g.Advance(0.5f); bot.Update(); foreach (var e in g.Events) { if (e.type == "buildingDead" && e.faction == 0) Inc(g, "bl"); if (e.type == "unitDead" && e.faction == 0) Inc(g, "ul"); if (e.type == "armada" && !g.S.marks.ContainsKey("solAtArmada")) g.S.marks["solAtArmada"] = g.PlayerStrengthAt(0); } g.Events.Clear(); if (!v || g.S.time < next) continue; next += 180; if (Environment.GetEnvironmentVariable("MLSDBG") != null) Console.WriteLine("   fleets: " + string.Join(" | ", g.S.fleets.Where(f => f.faction == 0).Select(f => $"{f.name} role {f.role} sys {f.sys} n{f.ships.Count} col {f.colonize}")) + "  queue: " + string.Join(",", g.S.yard.queue.Select(q => g.DesignById(q.design).name + $" {q.progress:0.00}")) + "  techs: " + string.Join(",", g.S.techs.Skip(8)));
+            Console.WriteLine($"{g.S.time / 60,5:0.0} m  metal {g.Me.metal,6:0} ({g.MetalRate:+0.0;-0.0})  cr {g.Me.credits,6:0} ({g.CreditRate:0.0})  parts {g.Me.parts,5:0} ({g.PartsRate:0.0})  ex {g.Me.exotics,4:0} ({g.ExoticRate:0.00})  sci {g.ScienceRate:0.0}  power {g.PowerMade():0}/{g.PowerUsed():0}  techs {g.S.techs.Count}  army {g.S.units.Count(u => u.faction == 0)}  V {g.S.units.Count(u => u.faction == 1)} M {g.S.units.Count(u => u.faction == 2)}  col {g.ColonyCount(0)}  fleet {g.S.fleets.Where(f => f.faction == 0).Sum(g.Strength):0}  sol {g.PlayerStrengthAt(0):0}  att {g.S.factions[2].attitude:0}/{g.S.factions[3].attitude:0}/{g.S.factions[4].attitude:0}");
+            foreach (var m in g.S.messages.Where(m => m.time > next - 360 && m.time <= next - 180 && (m.kind == "alarm" || m.kind == "goal" || m.kind == "era" || m.kind == "warn"))) Console.WriteLine($"          {m.time / 60:0.0} [{m.kind}] {m.text}");
+        }
+        if (v) foreach (var m in g.S.messages.Skip(Math.Max(0, g.S.messages.Count - 14))) Console.WriteLine($"  {m.time / 60:0.0} [{m.kind}] {m.text}");
+        if (v) Console.WriteLine($"RESULT {g.S.result} {g.S.resultText}  save size {g.Save().Length / 1024} KB"); return g;
+    }
+}

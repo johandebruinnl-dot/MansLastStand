@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MLS.Sim;
+
+/// <summary>Tests of the rules. Run with: bench.sh 0 x -test</summary>
+static class Tests
+{
+    static int ok, bad;
+    static void Is(bool c, string what) { if (c) ok++; else { bad++; Console.WriteLine("  FAILED: " + what); } }
+    static void Learn(Game g, params string[] t) { foreach (var x in t) { g.QueueResearch(x); } for (int i = 0; i < 4000 && t.Any(x => !g.Has(x)); i++) { g.Me.science += 500; g.Advance(0.5f); if (g.S.pendingEvent != "") g.ChooseEvent(0); if (g.S.battle != null) g.AutoResolve(); if (g.S.research == "") foreach (var q in g.Db.techs) if (g.CanResearch(q.id)) { g.SetResearch(q.id); break; } } }
+    static void Rich(Game g) { g.Me.metal = g.Me.credits = g.Me.parts = 1e6f; g.Me.exotics = 1e5f; }
+    static V2 Spot(Game g, string b) { for (int r = 16; r < 70; r += 2) for (int k = 0; k < 40; k++) { var p = WorldMap.Bases[0] + V2.FromHeading(k * 0.157f) * r; if (g.PlacementProblem(b, p) == "") return p; } return default; }
+    static void Run(Game g, float s) { for (float t = 0; t < s; t += 0.5f) { g.Advance(0.5f); if (g.S.battle != null) g.AutoResolve(); if (g.S.pendingEvent != "") g.ChooseEvent(0); } }
+
+    public static int Run(Database db)
+    {
+        var g = Game.New(db, "Normal", 3);
+        // data
+        foreach (var t in db.techs) Is(t.req.All(r => db.Tech(r).era <= t.era), "tech " + t.id + " needs something from a later era");
+        foreach (var b in db.buildings) Is(b.tech == "" || db.techs.Any(t => t.id == b.tech), "building " + b.id);
+        foreach (var o in db.objectives) { bool fine = true; try { g.Check(o.check); } catch { fine = false; } Is(fine, "objective " + o.id); }
+        // map
+        for (int a = 0; a < 3; a++) for (int b = a + 1; b < 3; b++) { var p = g.Paths.Find(WorldMap.Bases[a] + new V2(16, 16), WorldMap.Bases[b] + new V2(16, 16)); Is(V2.Dist(p[p.Count - 1], WorldMap.Bases[b] + new V2(16, 16)) < 12, $"no road from base {a} to base {b}"); }
+        foreach (int f in new[] { 0, 1, 2 }) Is(g.Map.deposits.Count(d => V2.Dist(d, WorldMap.Bases[f]) < 112) >= 4, "base " + f + " has too few deposits"); Is(g.Map.deposits.Count >= 20, "deposits " + g.Map.deposits.Count);
+        // building rules
+        Is(g.Build("factory", Spot(g, "habitat")) != "", "a plant without research"); Is(g.Build("mine", Spot(g, "habitat")) != "", "a mine without a deposit"); float m0 = g.Me.metal; var at = Spot(g, "power_coal"); Is(g.Build("power_coal", at) == "", "coal power"); Is(Math.Abs(m0 - g.Me.metal - 120) < 0.1f, "price paid"); Is(g.PlacementProblem("lab", at) != "", "two buildings on one spot");
+        Run(g, 14); Is(g.Check("building:power_coal:1"), "coal power finished"); Is(g.S.objective == 1, "first objective"); var pb = g.S.buildings.Last(b => b.faction == 0); float before = g.Me.metal; g.Sell(pb.id); Is(g.Me.metal > before && g.BuildingById(pb.id) == null, "sell");
+        // research, eras
+        Is(!g.EraOpen(3) && !g.CanResearch("orbital"), "space age closed at the start"); Learn(g, "orbital"); Is(g.Has("rocketry") && g.Has("computing"), "queue learns what is needed first");
+        // ships
+        Rich(g); Learn(g, "spacecraft", "ecology", "ion", "missiles", "warp", "xeno"); Is(g.OrderYard() != "", "a yard without a launch complex"); Rich(g); Is(g.Build("spaceport", Spot(g, "spaceport")) == "", "launch complex"); for (int i = 0; i < 3; i++) { Rich(g); g.Build("power_coal", Spot(g, "power_coal")); Run(g, 30); } Run(g, 60); Is(g.Me.launched, "launched"); Rich(g); Is(g.OrderYard() == "", "order the yard"); Run(g, 60); Is(g.S.yard.done, "yard done");
+        foreach (var h in g.Hulls.ToList()) foreach (var role in new[] { "war", "colony", "explore" }) Is(ShipStats.Of(db, h.id, g.AutoFit(h.id, role)).problem == "", $"auto design {h.id} {role}: {ShipStats.Of(db, h.id, g.AutoFit(h.id, role)).problem}");
+        var bare = ShipStats.Of(db, "corvette", new List<string> { "railgun", "railgun", "railgun", "", "", "fuelcell" }); Is(bare.problem != "", "a ship without engine"); var weak = ShipStats.Of(db, "corvette", new List<string> { "railgun", "railgun", "railgun", "chemical", "chemical", "fuelcell" }); Is(weak.problem.StartsWith("Short"), "too little power");
+        Rich(g); var col = g.SaveDesign("Ark", "pathfinder", g.AutoFit("pathfinder", "colony")); Is(g.OrderShip(col.id) == "", "order ark"); Run(g, 60); var ark = g.S.fleets.FirstOrDefault(f => f.faction == 0 && f.role == "colony"); Is(ark != null, "ark built"); Is(g.Settle(ark.id, 1) != "", "settling Venus"); Is(g.Settle(ark.id, 4) == "", "settling Mars"); Run(g, 16); Is(g.ColonyCount(0) == 1 && g.S.systems[0].bodies[4].colony != null, "Mars colony");
+        var war = g.SaveDesign("Guard", "corvette", g.AutoFit("corvette", "war")); for (int i = 0; i < 6; i++) { Rich(g); g.OrderShip(war.id); } Run(g, 220); var home = g.S.fleets.First(f => f.role == "home"); Is(home.ships.Count >= 6, "home fleet"); var part = g.Split(home.id, home.ships.Take(2).Select(s => s.id).ToList()); Is(part != null && part.ships.Count == 2, "split"); g.Merge(home.id, part.id); Is(home.ships.Count >= 6 && g.FleetById(part.id) == null, "merge");
+        var again = g.SaveDesign("Guard", "corvette", new List<string> { "autocannon", "autocannon", "autocannon", "chemical", "chemical", "fuelcell", "plate", "" }); Is(again.id != war.id && g.S.designs.Any(d => d.id == war.id && d.retired), "a new version keeps the old one for ships in service");
+        // travel, contact, save
+        foreach (var s in db.galaxy) if (s.id != 0) Is(g.Route(0, s.id).Count > 0, "no route to " + s.name); Is(g.MoveFleet(home.id, 1) == "", "send fleet"); Run(g, g.RouteTime(0, 1) + 2); Is(home.sys == 1 && g.S.systems[1].visited, "arrived at Alpha Centauri");
+        string json = g.Save(); var h2 = Game.Load(db, json); Is(h2.Save() == json, "save and load give the same state"); g.Advance(20); h2.Advance(20); Is(Math.Abs(g.Me.metal - h2.Me.metal) < 1 && g.S.units.Count == h2.S.units.Count, "a loaded game goes on the same way");
+        // battles
+        var sim = new BattleSim(db, new Rng(5)); var big = ShipStats.Of(db, "cruiser", g.S.designs.First(d => d.name == "Tyrant").parts, true); var small = ShipStats.Of(db, "corvette", war.parts, true); sim.Add(0, 0, 1, 1, big, "Big", 1); sim.Add(1, 5, 2, 2, small, "Small", 1); sim.Begin(); while (!sim.Finished) sim.Step(0.1f); Is(sim.Winner == 0, "a cruiser loses to a corvette"); Is(sim.Time < 200, "that battle took " + sim.Time);
+        int first = 0; for (int i = 0; i < 40; i++) { var even = new BattleSim(db, new Rng((uint)(i + 1) * 97)); for (int k = 0; k < 4; k++) { even.Add(0, 0, k, 1, small, "A", 1); even.Add(1, 5, k, 2, small, "B", 1); } even.Begin(); while (!even.Finished) even.Step(0.1f); if (even.Winner == 0) first++; } Is(first > 8 && first < 32, "equal fleets, side one won " + first + " of 40");
+        // peace
+        g.S.factions[2].attitude = 40; Is(g.Diplomacy(2, "pact") == "" && !g.Hostile(0, 2), "peace with Meridian"); Is(g.Diplomacy(1, "pact") != "", "Volkar signs too easily");
+        Console.WriteLine($"{ok} checks passed, {bad} failed"); return bad == 0 ? 0 : 1;
+    }
+}

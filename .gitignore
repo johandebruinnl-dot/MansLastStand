@@ -1,0 +1,14 @@
+Game/Library/
+Game/Temp/
+Game/Obj/
+Game/Logs/
+Game/UserSettings/
+Game/Builds/
+Game/*.csproj
+Game/*.sln
+Game/*.slnx
+Logs/
+tools/**/bin/
+tools/**/obj/
+__pycache__/
+*.blend1

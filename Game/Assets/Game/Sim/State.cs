@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+
+namespace MLS.Sim
+{
+    public class Faction
+    {
+        public int id; public float metal, credits, parts, exotics, science; public float attitude; public bool alive = true;
+        public bool met, pact, trade, ally; public float peaceUntil; public int gifts; public float raceProgress; public bool launched;
+        // computer players
+        public float budget, buildTimer, waveTimer; public int waves; public float raidTimer; public float strength = 1;
+    }
+
+    public class Building
+    {
+        public int id; public string type; public int faction; public V2 pos; public float hp; public float progress; public bool done;
+        public List<string> queue = new List<string>(); public float work; public V2 rally; public float cooldown, lastHit = -99; public int target;
+        public float pop; public float heading;
+    }
+
+    public enum Order { Idle, Move, AttackMove, Attack, Hold }
+
+    public class Unit
+    {
+        public int id; public string type; public int faction; public V2 pos; public float heading, aim; public float hp;
+        public Order order; public V2 goal; public int target; public float cooldown, lastHit = -99; public float speed; public V2 post;
+        [NonSerialized] public List<V2> path; [NonSerialized] public int step; [NonSerialized] public float repath, stuck; [NonSerialized] public int auto;
+    }
+
+    public class Shot { public int target; public V2 from, to; public float eta, dmg, splash; public string kind; public int faction; public float antiAir = 1; public bool atBuilding; }
+
+    public class Design { public int id; public string name, hull; public List<string> parts = new List<string>(); public int faction; public bool retired; }
+    public class Ship { public int id, design; public float hp = 1; }
+
+    public class Fleet
+    {
+        public int id, faction; public string name; public List<Ship> ships = new List<Ship>();
+        public int sys; public List<int> path = new List<int>(); public float progress; // 0..1 along the lane to path[0]
+        public int colonize = -1; public float work; public string role = ""; public int from = -1; public bool retreating;
+    }
+
+    public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded; }
+    public class Body { public Colony colony; }
+    public class SystemState
+    {
+        public int id; public int owner = -1; public bool explored, visited, eventDone; public float survey; public List<Body> bodies = new List<Body>();
+    }
+
+    public class YardJob { public int design; public float progress; }
+    public class Yard { public bool ordered, done; public float progress; public List<YardJob> queue = new List<YardJob>(); public int platforms; public float platformWork = -1; public int level = 1; }
+
+    public class PendingBattle { public int sys; public List<int> attackers = new List<int>(), defenders = new List<int>(); public bool playerAttacks; public bool armada; public int enemy; public bool colonyRaid; public int wave; }
+    public class Message { public double time; public string text, kind; public float x, z; public string view = ""; public int sys = -1; }
+
+    public class GameState
+    {
+        public int version = 1; public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
+        public List<Faction> factions = new List<Faction>();
+        public List<Building> buildings = new List<Building>(); public List<Unit> units = new List<Unit>(); public List<Shot> shots = new List<Shot>();
+        public List<string> techs = new List<string>(); public string research = ""; public float researchProgress; public List<string> researchQueue = new List<string>();
+        public List<Design> designs = new List<Design>(); public List<Fleet> fleets = new List<Fleet>(); public List<SystemState> systems = new List<SystemState>(); public Yard yard = new Yard();
+        public byte[] explored = new byte[100 * 100];
+        public int objective; public List<Message> messages = new List<Message>();
+        public PendingBattle battle; public string pendingEvent = ""; public int pendingEventSys = -1;
+        public float threatShift; public bool signal, armadaLaunched, landing; public int armadaWave; public float armadaTimer; public int landed; public int wavesBeaten;
+        public string result = ""; public string resultText = ""; public bool firstLaunch; public int shipsBuilt, shipsLost, kills, battlesWon;
+        public Dictionary<string, float> marks = new Dictionary<string, float>();
+    }
+
+    /// <summary>Things that just happened, for sound and pictures. Never saved.</summary>
+    public struct SimEvent { public string type; public V2 a, b; public int id, faction; public string text; public float f; }
+}

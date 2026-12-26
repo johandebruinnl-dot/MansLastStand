@@ -1,0 +1,9 @@
+[
+{"id":0,"key":"human","name":"Earth Alliance","short":"You","kind":"player","color":[0.16,0.48,0.95],"attitude":100},
+{"id":1,"key":"volkar","name":"Volkar Combine","short":"Volkar","kind":"rival","color":[0.86,0.16,0.10],"attitude":-45,"greeting":"Your land has iron. We have tanks. Do the arithmetic."},
+{"id":2,"key":"meridian","name":"Meridian League","short":"Meridian","kind":"rival","color":[0.95,0.72,0.12],"attitude":-5,"greeting":"We measure strength in ledgers. Show us a healthy one and we may talk."},
+{"id":3,"key":"ommi","name":"Ommi Concord","short":"Ommi","kind":"alien","color":[0.20,0.80,0.62],"attitude":25,"greeting":"Small new lights! Do you have things? We have other things. This is how friendship starts."},
+{"id":4,"key":"lumen","name":"Lumen Choir","short":"Lumen","kind":"alien","color":[0.72,0.60,1.0],"attitude":5,"greeting":"We listened to your radio for a hundred of your years. We have questions about the music."},
+{"id":5,"key":"drovane","name":"Drovane Clans","short":"Drovane","kind":"alien","color":[0.95,0.45,0.10],"attitude":-55,"greeting":"Your freighters are slow and full. We approve of both."},
+{"id":6,"key":"sarrakh","name":"Sarrakh Dominion","short":"Sarrakh","kind":"alien","color":[0.75,0.05,0.35],"attitude":-100,"greeting":"You are loud. We are coming to make it quiet."}
+]

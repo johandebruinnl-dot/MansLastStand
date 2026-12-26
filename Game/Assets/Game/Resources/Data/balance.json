@@ -1,0 +1,99 @@
+{
+ "start": {
+  "metal": 650,
+  "credits": 350,
+  "parts": 0,
+  "exotics": 0
+ },
+ "creditsPerPop": 0.008,
+ "sciencePerPop": 0.0016,
+ "popGrowth": 0.9,
+ "buildSlots": 2,
+ "buildRadius": 70,
+ "vs": {
+  "kinetic": {
+   "light": 1.0,
+   "heavy": 0.85,
+   "air": 0.6,
+   "building": 0.7
+  },
+  "explosive": {
+   "light": 1.1,
+   "heavy": 1.0,
+   "air": 0.7,
+   "building": 1.4
+  },
+  "energy": {
+   "light": 1.0,
+   "heavy": 1.0,
+   "air": 1.0,
+   "building": 0.8
+  }
+ },
+ "space": {
+  "kinetic": {
+   "shield": 0.7,
+   "hull": 1.2
+  },
+  "explosive": {
+   "shield": 0.6,
+   "hull": 1.5
+  },
+  "energy": {
+   "shield": 1.35,
+   "hull": 0.85
+  }
+ },
+ "yard": {
+  "metal": 900,
+  "credits": 600,
+  "parts": 100,
+  "time": 45
+ },
+ "platform": {
+  "metal": 450,
+  "credits": 350,
+  "parts": 110,
+  "exotics": 0,
+  "time": 25,
+  "max": 6
+ },
+ "laneSpeed": 0.85,
+ "difficulty": {
+  "Easy": {
+   "rivalIncome": 0.6,
+   "rivalFirstWave": 420,
+   "rivalWaveGap": 260,
+   "armadaTime": 3600,
+   "armada": 0.6,
+   "raid": 0.6,
+   "playerIncome": 1.2
+  },
+  "Normal": {
+   "rivalIncome": 1.0,
+   "rivalFirstWave": 330,
+   "rivalWaveGap": 210,
+   "armadaTime": 3060,
+   "armada": 1.0,
+   "raid": 1.0,
+   "playerIncome": 1.0
+  },
+  "Hard": {
+   "rivalIncome": 1.3,
+   "rivalFirstWave": 260,
+   "rivalWaveGap": 165,
+   "armadaTime": 2760,
+   "armada": 1.08,
+   "raid": 1.4,
+   "playerIncome": 1.0
+  }
+ },
+ "fleetUpkeep": 0.008,
+ "unitUpkeep": 0.12,
+ "armadaWaves": [
+  3100,
+  5100,
+  7800
+ ],
+ "landingDivisor": 120
+}

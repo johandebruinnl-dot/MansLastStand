@@ -1,0 +1,33 @@
+[
+{"id":"derelict","title":"The Silent Ark","text":"A ship longer than any we could build drifts around Alpha Centauri. No lights, no crew, and every door is open.","choices":[
+ {"text":"Study it slowly and carefully","result":"Eleven months of logs, none of them warnings. We learn a great deal about hulls.","science":500},
+ {"text":"Cut it up for materials","result":"The metal is strange, light and very useful.","metal":700,"exotics":30},
+ {"text":"Restart its reactor","result":"It wakes, hums one note and shares its last charts before going dark again.","science":250,"exotics":15,"reveal":2}]},
+{"id":"signal","title":"A Voice at Barnard's Star","text":"Someone repeats our own first radio broadcast back to us, one second faster every time.","choices":[
+ {"text":"Answer it","result":"It thanks us. Somewhere, something now knows our address.","science":600,"threat":60},
+ {"text":"Listen without answering","result":"The pattern hides a lesson in compression.","science":350},
+ {"text":"Jam it","result":"Silence. The crew sleeps better.","credits":300,"threat":-60}]},
+{"id":"spores","title":"Green Snow","text":"The clouds of Fenris carry living spores. They eat rust and leave clean metal behind.","choices":[
+ {"text":"Bring a sample home","result":"Our refineries have never been so clean.","metal":900},
+ {"text":"Study them here","result":"Biology and metallurgy turn out to be neighbours.","science":450}]},
+{"id":"monolith","title":"The Weight of Sirius","text":"A black block floats at the exact balance point between the two stars. It has the mass of a mountain and the size of a door.","choices":[
+ {"text":"Knock","result":"It opens for a moment. Our instruments record more physics than we can read.","science":900},
+ {"text":"Tow it home","result":"Impossible. But the attempt loosens a shell of exotic matter.","exotics":60},
+ {"text":"Leave a gift and go","result":"The gift is gone in the morning. Others hear that we are polite.","attitudeAll":10}]},
+{"id":"garden","title":"Verdance","text":"Forests, rivers, birds with four wings. A second Earth, and nobody home.","choices":[
+ {"text":"Protect it","result":"The Lumen Choir notices, and approves.","attitudeAll":8,"science":300},
+ {"text":"Open it for settlers","result":"Ten thousand families sign up on the first day.","credits":1100}]},
+{"id":"battlefield","title":"Old Wreckage","text":"Hundreds of broken ships orbit Procyon. All of them were shot from behind, while fleeing. The weapons were Sarrakh.","choices":[
+ {"text":"Recover their weapons","result":"What killed them can now serve us.","exotics":50,"science":400},
+ {"text":"Recover their names","result":"Every ship carried a list of its crew. We broadcast them all. Old enemies of the Sarrakh write back.","attitudeAll":12}]},
+{"id":"gate","title":"The Ring","text":"A ring of polished stone turns around 61 Cygni. Dust that falls through it does not come out the other side.","choices":[
+ {"text":"Send a probe through","result":"It arrives four seconds later, forty years older, with full memory banks.","science":1100},
+ {"text":"Take its measurements","result":"The geometry alone improves our warp maps.","science":600,"reveal":2},
+ {"text":"Mine the stone","result":"The ring stops turning. We feel a little ashamed and a lot richer.","exotics":90,"attitudeAll":-8}]},
+{"id":"library","title":"The Library of Kapteyn","text":"Beneath the ice stands a hall with nine million thin glass plates. One of them has a picture of our Moon.","choices":[
+ {"text":"Copy everything","result":"The work of a dead civilization becomes the start of ours.","science":1600},
+ {"text":"Look only for the Sarrakh","result":"Their history, their habits and their hesitations. Their armada will be late.","threat":-150}]},
+{"id":"sevenworlds","title":"Seven Suns' Morning","text":"From the plain of Trappist e six other worlds hang in the sky, large as coins. The crew asks for a day of rest.","choices":[
+ {"text":"Give them the day","result":"They write songs. One becomes very popular on Earth.","credits":900,"attitudeAll":5},
+ {"text":"Survey all seven","result":"Tired, and proud, and full of data.","science":1000}]}
+]
