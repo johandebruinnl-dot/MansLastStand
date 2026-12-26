@@ -127,7 +127,7 @@ namespace MLS.Sim
         public const float TownPower = 14;
         public float PowerUsed(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p < 0) s -= p * LevelPower(b); } return s; }
         public float PowerFactor { get { float u = PowerUsed(); return u <= 0 ? 1 : M.Clamp(PowerMade() / u, 0.2f, 1); } }
-        public float Population { get { float s = 0; foreach (var b in S.buildings) if (b.faction == 0) s += b.pop; foreach (var y in S.systems) foreach (var o in y.bodies) if (o.colony != null && o.colony.faction == 0) s += o.colony.level * 40 + ModuleSum(o.colony, d => d.pop); if (S.city.done) s += S.city.pop; return s; } }
+        public float Population { get { float s = 0; foreach (var b in S.buildings) if (b.faction == 0) s += b.pop; foreach (var y in S.systems) foreach (var o in y.bodies) if (o.colony != null && o.colony.faction == 0) s += o.colony.level * (o.colony.bloom >= 1 ? 70 : 40) + ModuleSum(o.colony, d => d.pop); if (S.city.done) s += S.city.pop; return s; } }
         public float Upkeep;
         float UpkeepNow() { float s = 0; foreach (var f in S.fleets) if (f.faction == 0) s += Strength(f) * Db.balance.fleetUpkeep; s += S.yard.platforms * 1.5f; foreach (var u in S.units) if (u.faction == 0) s += Db.balance.unitUpkeep; return s; }
         public float ScienceRate; /// <summary>What comes in each second, without the loads of the barges.</summary>

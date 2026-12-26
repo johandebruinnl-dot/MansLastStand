@@ -14,9 +14,9 @@ namespace MLS.Sim
     /// <summary>Everything that can be stored and paid with. The first four come from Earth, the others from space.</summary>
     public static class Goods
     {
-        public const int Metal = 0, Rock = 1, Credits = 2, Parts = 3, Ice = 4, Helium = 5, Rare = 6, Exotics = 7, Count = 8;
-        public static readonly string[] Id = { "metal", "rock", "credits", "parts", "ice", "helium", "rare", "exotics" };
-        public static readonly string[] Name = { "metal", "rock", "credits", "parts", "ice", "helium-3", "rare metals", "exotics" };
+        public const int Metal = 0, Rock = 1, Credits = 2, Parts = 3, Ice = 4, Helium = 5, Rare = 6, Exotics = 7, Glass = 8, Amber = 9, Count = 10;
+        public static readonly string[] Id = { "metal", "rock", "credits", "parts", "ice", "helium", "rare", "exotics", "glass", "amber" };
+        public static readonly string[] Name = { "metal", "rock", "credits", "parts", "ice", "helium-3", "rare metals", "exotics", "star glass", "living amber" };
         public static bool FromSpace(int g) => g >= Ice;
         public static int Index(string id) => System.Array.IndexOf(Id, id);
         public static string Title(int g) => char.ToUpper(Name[g][0]) + Name[g].Substring(1);
@@ -24,11 +24,11 @@ namespace MLS.Sim
     /// <summary>An amount of every good: a store, a price, a load or an income.</summary>
     public class Purse
     {
-        public float metal, rock, credits, parts, ice, helium, rare, exotics;
+        public float metal, rock, credits, parts, ice, helium, rare, exotics, glass, amber;
         public float this[int g]
         {
-            get { switch (g) { case 0: return metal; case 1: return rock; case 2: return credits; case 3: return parts; case 4: return ice; case 5: return helium; case 6: return rare; case 7: return exotics; } return 0; }
-            set { switch (g) { case 0: metal = value; break; case 1: rock = value; break; case 2: credits = value; break; case 3: parts = value; break; case 4: ice = value; break; case 5: helium = value; break; case 6: rare = value; break; case 7: exotics = value; break; } }
+            get { switch (g) { case 0: return metal; case 1: return rock; case 2: return credits; case 3: return parts; case 4: return ice; case 5: return helium; case 6: return rare; case 7: return exotics; case 8: return glass; case 9: return amber; } return 0; }
+            set { switch (g) { case 0: metal = value; break; case 1: rock = value; break; case 2: credits = value; break; case 3: parts = value; break; case 4: ice = value; break; case 5: helium = value; break; case 6: rare = value; break; case 7: exotics = value; break; case 8: glass = value; break; case 9: amber = value; break; } }
         }
         public void Add(Purse p, float k = 1) { for (int g = 0; g < Goods.Count; g++) this[g] += p[g] * k; }
     }
@@ -42,7 +42,7 @@ namespace MLS.Sim
     /// <summary>What a mine or a plant becomes when it is brought to the next level.</summary>
     public class LevelDef : Purse { public string name = "", desc = "", tech = ""; public float time = 20, mult = 1, power = 1; public Cost Price => new Cost(this); }
     /// <summary>What a hull is made of. The hull sets the price: rare and exotics are per 100 metal of the hull.</summary>
-    public class HullMetal { public string id = "", name = "", desc = "", tech = ""; public float hp = 1, armour, mass = 1, rare, exotics; }
+    public class HullMetal { public string id = "", name = "", desc = "", tech = ""; public float hp = 1, armour, mass = 1, rare, exotics, amber; }
 
     public class BuildingDef : Purse
     {
@@ -105,13 +105,13 @@ namespace MLS.Sim
 
     public class SystemDef
     {
-        public int id; public string name, star; public float x, y, z; public int owner = -1; public string @event;
+        public int id; public string name, star; public float x, y, z; public int owner = -1, gal; public string @event;
         public List<int> links = new List<int>(); public List<BodyDef> bodies = new List<BodyDef>();
     }
 
     public class EventChoice : Purse
     {
-        public string text, result, act = ""; public float science, threat, attitudeAll; public int reveal;
+        public string text, result, act = ""; public float science, threat, attitudeAll, attitude, notice; public int reveal;
     }
     public class EventDef { public string id, title, text, kind = ""; public List<EventChoice> choices = new List<EventChoice>(); }
 
@@ -147,7 +147,7 @@ namespace MLS.Sim
 
     // ---------------------------------------------------------------- other peoples
     /// <summary>A kind of people. level: 1 behind us, 2 our equals, 3 ahead, 4 far ahead. temper: open, shy, proud, greedy or fierce.</summary>
-    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
+    public class CultureDef { public string id = "", name = "", @short = "", home = "", world = "", temper = "open", style = "", face = "", greeting = "", about = ""; public int level = 2, gal; public float[] color; public float start, wary; public List<string> needs = new List<string>(), gives = new List<string>(), ships = new List<string>(); public SecretDef secret = new SecretDef(); }
     public class SecretDef { public string name = "", desc = "", icon = "science"; public Dictionary<string, float> mod = new Dictionary<string, float>(); }
     public class HelloDef { public float n; public string text = ""; }
     public class RequestDef { public string kind = "", text = ""; }
@@ -164,7 +164,7 @@ namespace MLS.Sim
     {
         public List<BuildingDef> buildings; public List<UnitDef> units; public List<TechDef> techs; public List<HullDef> hulls;
         public List<ComponentDef> components; public List<FactionDef> factions; public List<SystemDef> galaxy; public List<EventDef> events;
-        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules; public PeoplesDef peoples; public List<MissionDef> missions;
+        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals; public List<AgeDef> ages; public List<ModuleDef> modules; public PeoplesDef peoples; public List<MissionDef> missions; public RingsDef rings;
         readonly Dictionary<string, BuildingDef> b = new Dictionary<string, BuildingDef>();
         readonly Dictionary<string, UnitDef> u = new Dictionary<string, UnitDef>();
         readonly Dictionary<string, TechDef> t = new Dictionary<string, TechDef>();
@@ -181,7 +181,7 @@ namespace MLS.Sim
                 components = Json.Read<List<ComponentDef>>(text("components")), factions = Json.Read<List<FactionDef>>(text("factions")),
                 galaxy = Json.Read<List<SystemDef>>(text("galaxy")), events = Json.Read<List<EventDef>>(text("events")),
                 objectives = Json.Read<List<ObjectiveDef>>(text("objectives")), aliens = Json.Read<Dictionary<string, AlienDef>>(text("aliens")),
-                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules")), peoples = Json.Read<PeoplesDef>(text("peoples")), missions = Json.Read<List<MissionDef>>(text("missions"))
+                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals")), ages = Json.Read<List<AgeDef>>(text("ages")), modules = Json.Read<List<ModuleDef>>(text("modules")), peoples = Json.Read<PeoplesDef>(text("peoples")), missions = Json.Read<List<MissionDef>>(text("missions")), rings = Json.Read<RingsDef>(text("rings"))
             };
             foreach (var x in d.buildings) d.b[x.id] = x;
             foreach (var x in d.units) d.u[x.id] = x;

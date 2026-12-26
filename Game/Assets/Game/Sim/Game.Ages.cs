@@ -39,6 +39,6 @@ namespace MLS.Sim
         public void JumpToAge(int age) { while (S.age < Math.Min(age, Db.ages.Count)) { while (S.roads.Count < S.age) S.roads.Add(""); S.age++; Mark("era" + S.age); } RefreshTech(); }
 
         /// <summary>The Great Ear hears the nearest friendly people we have not met.</summary>
-        void Hear() { int f = Peoples.Where(d => Civil(d.id) && CultureOf(d.id).temper != "fierce").Select(d => d.id).Where(x => !S.factions[x].met && S.factions[x].alive).OrderBy(x => RouteTime(0, HomeOf(x))).FirstOrDefault(); if (f == 0) return; S.systems[HomeOf(f)].visited = true; Meet(f); }
+        void Hear() { int f = Peoples.Where(d => Civil(d.id) && CultureOf(d.id).temper != "fierce").Select(d => d.id).Where(x => !S.factions[x].met && S.factions[x].alive && GalOf(x) == 0).OrderBy(x => RouteTime(0, HomeOf(x))).FirstOrDefault(); if (f == 0) return; S.systems[HomeOf(f)].visited = true; Meet(f); }
     }
 }

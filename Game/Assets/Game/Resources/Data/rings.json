@@ -1,0 +1,159 @@
+{
+ "door": {
+  "name": "The door",
+  "rock": 2000,
+  "ice": 300,
+  "helium": 200,
+  "rare": 180,
+  "exotics": 150,
+  "credits": 400,
+  "time": 90
+ },
+ "great": {
+  "name": "The Great Ring",
+  "metal": 3000,
+  "rock": 3000,
+  "parts": 800,
+  "rare": 400,
+  "exotics": 500,
+  "glass": 60,
+  "time": 120
+ },
+ "last": {
+  "name": "The last door",
+  "glass": 120,
+  "amber": 120,
+  "helium": 600,
+  "exotics": 800,
+  "time": 180
+ },
+ "bloom": {
+  "name": "Worldshaping",
+  "rock": 1200,
+  "ice": 500,
+  "amber": 30,
+  "time": 100
+ },
+ "team": {
+  "name": "A team",
+  "credits": 300,
+  "parts": 80,
+  "ice": 20,
+  "time": 20
+ },
+ "signs": [
+  {
+   "name": "A stone that is not a stone",
+   "text": "The drill on the Moon stopped at something smooth. A black slab, cut by no tool we know, with one sign on it that gives off a little light. It lay under four billion years of dust.\n\nSomebody was here before us."
+  },
+  {
+   "name": "The second sign",
+   "text": "It was in our pictures all the time, on a cliff that nobody had looked at twice. Next to the sign are small hollows in the rock, worn smooth. Our people put their hands in them. They almost fit."
+  },
+  {
+   "name": "The third sign",
+   "text": "A whole wall this time, and on it a map. Little lights, joined by lines, and people walking from one to the next. No ships. They never draw a ship."
+  },
+  {
+   "name": "The ring at 61 Cygni",
+   "text": "The sign stands on the inside of the ring, where only somebody who goes through can read it. So that is what the rings are. They are not monuments. They are doors."
+  },
+  {
+   "name": "The sign in the lamplight",
+   "text": "Here the wall tells a story. A small people on a small world look up, and something dark comes out of the sky. They do not fight. They build a door, and they hold it open."
+  },
+  {
+   "name": "The sign under the roots",
+   "text": "The roots grew around it and left the sign itself free. The story goes on. World after world comes through the door, whole peoples with children on their shoulders. Somebody always stays behind to hold it."
+  },
+  {
+   "name": "The seventh sign",
+   "text": "The last picture. Nobody is left but the ones who held the door. They write seven signs on seven stones, and hide the first where only somebody who has just learned to leave home would find it.\n\nUnder it stands one line. It took us a week to read. It says: come after us, there is room."
+  }
+ ],
+ "galaxies": [
+  {
+   "name": "The Lantern",
+   "about": "A small, bright galaxy full of old suns. Everything there seems to be lit from inside. Star glass lies in the sand.",
+   "good": "glass",
+   "elder": "ishari",
+   "people": "pell",
+   "stars": [
+    "First Lamp",
+    "Vesper",
+    "Osmere",
+    "Tallow",
+    "Wick",
+    "Halcyon",
+    "Glim",
+    "Nacre",
+    "Prisma",
+    "Soth",
+    "Candlemere",
+    "Ashlight"
+   ],
+   "worlds": [
+    "desert",
+    "barren",
+    "ice",
+    "moon"
+   ],
+   "events": [
+    "l_library",
+    "l_lamps",
+    "l_mirror",
+    "l_choir",
+    "l_wreck",
+    "l_market"
+   ]
+  },
+  {
+   "name": "The Garden",
+   "about": "A galaxy that somebody planted. From star to star the same roots, the same flowers, and no gardener in sight. Living amber drips from the trees.",
+   "good": "amber",
+   "elder": "rootmind",
+   "people": "corvane",
+   "stars": [
+    "Gate Tree",
+    "Vellam",
+    "Moss",
+    "Rhizome",
+    "Olm",
+    "Fernway",
+    "Sorrow's Rest",
+    "Verdigris",
+    "Loam",
+    "Tansy",
+    "Wen",
+    "Hollowell"
+   ],
+   "worlds": [
+    "ocean",
+    "toxic",
+    "bloom",
+    "desert"
+   ],
+   "events": [
+    "r_orchard",
+    "r_sleep",
+    "r_seed",
+    "r_storm",
+    "r_child",
+    "r_graves"
+   ]
+  }
+ ],
+ "leaders": [
+  "Amara Osei",
+  "Jonas Lind",
+  "Mei Tanaka",
+  "Rafael Souza",
+  "Ingrid Vos",
+  "Samir Haddad",
+  "Lena Kowalski",
+  "Tomas Reyes",
+  "Priya Nair",
+  "Eli Marsh"
+ ],
+ "end": "Behind the last door it is evening. There is a shore, and a long row of lights along it, and people who look a little like us stand up from their tables. The oldest of them comes down to the water. \"You took your time,\" she says. \"We kept some food warm.\""
+}

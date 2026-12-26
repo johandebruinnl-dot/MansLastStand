@@ -17,7 +17,7 @@ namespace MLS.Sim
         public HullMetal metal; public static ShipStats Of(Database db, string hullId, IList<string> parts, bool alwaysPowered = false, int skin = 0)
         {
             var h = db.Hull(hullId); var hm = db.metals[Math.Min(Math.Max(0, skin), db.metals.Count - 1)]; var s = new ShipStats { hull = h, metal = hm, hp = h.hp * hm.hp, armour = hm.armour * (float)Math.Sqrt(h.length / 72f), mass = h.mass * hm.mass, evasion = h.evasion, time = h.time, cargo = h.cargo };
-            s.cost = new Cost(h); s.cost.rare += (float)Math.Ceiling(h.metal * hm.rare * 0.01f); s.cost.exotics += (float)Math.Ceiling(h.metal * hm.exotics * 0.01f); float rangeSum = 0;
+            s.cost = new Cost(h); s.cost.rare += (float)Math.Ceiling(h.metal * hm.rare * 0.01f); s.cost.exotics += (float)Math.Ceiling(h.metal * hm.exotics * 0.01f); s.cost.amber += (float)Math.Ceiling(h.metal * hm.amber * 0.01f); float rangeSum = 0;
             for (int i = 0; i < h.slots.Count; i++)
             {
                 var c = i < parts.Count ? db.Component(parts[i]) : null; s.parts.Add(c); if (c == null) continue;
@@ -60,7 +60,7 @@ namespace MLS.Sim
         {
             if (role == "mine") return ("barge", AutoFit("barge", role, new Cost()), 0); var h = Db.Hull(hullId); if (role == "war" ? !War(h) || !Afford(h) : !Afford(h) || h.id == "barge" || h.id == "interceptor") h = role != "war" ? Db.Hull("pathfinder") : Hulls.LastOrDefault(x => War(x) && Afford(x)) ?? Db.Hull("pathfinder");
             var left = new Cost(Me); left.Add(h, -1); if (role != "war") for (int g = Goods.Ice; g < Goods.Count; g++) if (left[g] < 60) left[g] = 0; // the first settlers do not eat the stores empty
-            int skin = 0; if (role == "war") for (int i = Db.metals.Count - 1; i > 0; i--) { var m = Db.metals[i]; if (!Has(m.tech) || h.metal * m.rare * 0.01f > left.rare * 0.5f || h.metal * m.exotics * 0.01f > left.exotics * 0.5f) continue; skin = i; left.rare -= (float)Math.Ceiling(h.metal * m.rare * 0.01f); left.exotics -= (float)Math.Ceiling(h.metal * m.exotics * 0.01f); break; }
+            int skin = 0; if (role == "war") for (int i = Db.metals.Count - 1; i > 0; i--) { var m = Db.metals[i]; if (!Has(m.tech) || h.metal * m.rare * 0.01f > left.rare * 0.5f || h.metal * m.exotics * 0.01f > left.exotics * 0.5f || h.metal * m.amber * 0.01f > left.amber * 0.4f) continue; skin = i; left.rare -= (float)Math.Ceiling(h.metal * m.rare * 0.01f); left.exotics -= (float)Math.Ceiling(h.metal * m.exotics * 0.01f); left.amber -= (float)Math.Ceiling(h.metal * m.amber * 0.01f); break; }
             return (h.id, AutoFit(h.id, role, left), skin);
         }
 

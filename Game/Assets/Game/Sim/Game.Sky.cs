@@ -22,7 +22,7 @@ namespace MLS.Sim
         }
 
         /// <summary>Is this star on our map? Every star next to one where we have been is.</summary>
-        public bool Known(int s) => S.systems[s].visited || s == Maw && S.signal || sky[s].links.Any(l => S.systems[l].visited);
+        public bool Known(int s) => sky[s].gal > 0 ? KnownFar(s) : S.systems[s].visited || s == Maw && S.signal || sky[s].links.Any(l => S.systems[l].visited);
 
         public List<int> Route(int a, int b) => FindRoute(a, b, false);
         /// <summary>The way our own ships would take: only past stars we know of.</summary>
@@ -30,11 +30,12 @@ namespace MLS.Sim
         List<int> FindRoute(int a, int b, bool known)
         {
             if (a == b) return new List<int>(); long key = a * 1000L + b; if (!known && routes.TryGetValue(key, out var had)) return new List<int>(had);
-            var dist = new Dictionary<int, float> { [a] = 0 }; var prev = new Dictionary<int, int>(); var open = new List<int> { a };
+            if (!known && Gal(a) != Gal(b)) return new List<int>(); var dist = new Dictionary<int, float> { [a] = 0 }; var prev = new Dictionary<int, int>(); var open = new List<int> { a };
             while (open.Count > 0)
             {
                 int n = open[0]; foreach (int x in open) if (dist[x] < dist[n]) n = x; open.Remove(n); if (n == b) break;
                 foreach (int m in sky[n].links) { if (known && !Known(m)) continue; float c = dist[n] + LaneLength(n, m); if (dist.TryGetValue(m, out var o) && o <= c) continue; dist[m] = c; prev[m] = n; if (!open.Contains(m)) open.Add(m); }
+                if (known && GreatRing && !R.shut && RingAt(n)) for (int m = 0; m < sky.Count; m++) if (Hop(n, m)) { float c = dist[n] + 9; if (dist.TryGetValue(m, out var o) && o <= c) continue; dist[m] = c; prev[m] = n; if (!open.Contains(m)) open.Add(m); }
             }
             var path = new List<int>(); if (prev.ContainsKey(b)) for (int n = b; n != a; n = prev[n]) path.Insert(0, n); if (!known) routes[key] = new List<int>(path); return path;
         }
@@ -54,7 +55,7 @@ namespace MLS.Sim
                 var near = all.Where(o => o.id != 0 && o.id != Maw).OrderBy(o => Far(o, s.x, s.y, s.z)).ToList(); s.links.Add(near[0].id); if (Far(near[1], s.x, s.y, s.z) < 46 && r.Chance(0.55f)) s.links.Add(near[1].id); all.Add(s); S.extra.Add(s);
             }
             // who lives where: somebody like us close by, the old ones far away
-            var pool = Db.peoples.cultures.Where(c => c.home != "").ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 3, 2, 4 }; var at = new List<SystemDef>();
+            var pool = Db.peoples.cultures.Where(c => c.home != "" && c.gal == 0).ToList(); var line = S.extra.OrderBy(e => e.x * e.x + e.z * e.z).ToList(); int[] levels = { 2, 1, 2, 3, 2, 1, 3, 2, 4 }; var at = new List<SystemDef>();
             for (int i = 0; i < NewCivs; i++)
             {
                 int lv = levels[i]; var fit = pool.Where(c => c.level == lv && (i > 0 || c.temper == "open")).ToList(); if (fit.Count == 0) fit = pool; var c = fit[r.Int(fit.Count)]; pool.Remove(c); int from = i * line.Count / NewCivs; var home = line.Skip(from).FirstOrDefault(s => at.All(o => o != s && !o.links.Contains(s.id) && !s.links.Contains(o.id))) ?? line.First(s => !at.Contains(s)); at.Add(home); int id = FirstCiv + i; home.owner = id;

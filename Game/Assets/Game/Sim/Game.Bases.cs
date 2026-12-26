@@ -27,7 +27,7 @@ namespace MLS.Sim
 
         void TickBase(int sys, int body, Colony c, float dt)
         {
-            c.level = Math.Min(5, c.level + dt / (150 + 60 * c.level) * (c.faction == 0 ? 1 + ModuleSum(c, d => d.growth) : 1));
+            c.level = Math.Min(5, c.level + dt / (150 + 60 * c.level) * (c.faction == 0 ? 1 + ModuleSum(c, d => d.growth) + (c.bloom >= 1 ? 0.5f : 0) : 1));
             foreach (var m in c.modules) if (!m.done) { var d = Db.Module(m.type); m.progress += dt * Pace / d.time * Mod("buildSpeed"); if (m.progress < 1) continue; m.progress = 1; m.done = true; Say($"{SDef(sys).bodies[body].name}: the {d.name} {(d.name.EndsWith("s") ? "are" : "is")} ready.", "build", "system", sys); Emit("module", default, default, body, 0, m.type); Mark("module" + S.systems.Sum(s => s.bodies.Sum(b => b.colony?.modules.Count(x => x.done) ?? 0))); }
         }
         /// <summary>What the buildings of a base bring in each second.</summary>

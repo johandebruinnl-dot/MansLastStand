@@ -12,7 +12,7 @@ namespace MLS.Sim
         public CultureDef CultureOf(int f) => Db.Culture(f < FirstCiv ? Db.factions[f].key : S.civs[f - FirstCiv].culture);
         /// <summary>1 behind us, 2 like us, 3 ahead of us, 4 far ahead.</summary>
         public int LevelOf(int f) => f >= FirstCiv ? S.civs[f - FirstCiv].level : f == 0 ? 2 : CultureOf(f).level;
-        public static readonly string[] Ahead = { "", "Behind us", "Our equals", "Ahead of us", "Far ahead of us" };
+        public static readonly string[] Ahead = { "", "Behind us", "Our equals", "Ahead of us", "Far ahead of us", "Beyond us" };
         public bool Alien(int f) => FDef(f).kind == "alien";
         /// <summary>Somebody one can be friends with: not the raiders and not the Sarrakh.</summary>
         public bool Civil(int f) => Alien(f) && f != 5 && f != 6;
@@ -21,7 +21,7 @@ namespace MLS.Sim
         public int Embassies => S.factions.Count(x => x.embassy); public int MaxEmbassies => DiplomacyLevel; public int Allies => S.factions.Count(x => x.ally && x.alive); public int MaxAllies => 1 + DiplomacyLevel / 3;
 
         /// <summary>Every treaty and every secret is a voice in the dark, and the Sarrakh listen. 0.4 means that their armada is 40% larger.</summary>
-        public float Noise => Math.Min(1.2f, Db.balance.noise * (S.factions.Count(x => x.alive && x.id > 2 && (x.trade || x.pact || x.ally)) + S.factions.Count(x => x.ally) + 1.5f * S.secrets.Count));
+        public float Noise => Math.Min(1.2f, Db.balance.noise * (S.factions.Count(x => x.alive && x.id > 2 && GalOf(x.id) == 0 && (x.trade || x.pact || x.ally)) + S.factions.Count(x => x.ally) + 1.5f * S.secrets.Count));
 
         /// <summary>Somebody thinks better, or worse, of us, and says why.</summary>
         public void Feel(int f, float d, string why = "")
@@ -54,7 +54,7 @@ namespace MLS.Sim
         public float PeaceCost(int f) => 250 * LevelOf(f) + (float)Math.Round(S.time * 0.05f / 10) * 10;
 
         // ---------------------------------------------------------------- what we can do
-        int Below(int f, int want) => want - (S.factions[f].embassy ? 10 : 0);
+        int Below(int f, int want) => want + (LevelOf(f) > 4 ? 15 : 0) - (S.factions[f].embassy ? 10 : 0);
         string Liked(int f, int want) => S.factions[f].attitude < Below(f, want) ? $"They need to like us more ({Below(f, want)})" : "";
         public float GiftCost(int f) => 150 + 50 * S.factions[f].gifts; public float BribeCost => 400 + 150 * S.factions[5].gifts; public float EmbassyCost(int f) => Alien(f) ? 300 : 180; public float TeachCost(int f) => 250 * (S.factions[f].taught + 1); public float LearnCost(int f) => (float)Math.Round(250 * LevelOf(f) * (1 + 0.3f * S.secrets.Count) / 10) * 10;
         public string DiplomacyProblem(int f, string act)
@@ -118,16 +118,16 @@ namespace MLS.Sim
         /// <summary>The words of an event with the names filled in.</summary>
         public string Words(string t)
         {
-            t = t.Replace("{agent}", S.pendingAgent); if (S.pendingWho <= 0) return t; string who = FDef(S.pendingWho).@short; int i; while ((i = t.IndexOf("{who}", StringComparison.Ordinal)) >= 0) { string q = t.Substring(0, i).TrimEnd(); t = t.Substring(0, i) + (q == "" || q.EndsWith(".") || q.EndsWith("!") || q.EndsWith("?") ? "The " : "the ") + who + t.Substring(i + 5); }
+            t = t.Replace("{agent}", S.pendingAgent); if (S.pendingSign >= 0 && S.pendingSign < Db.rings.signs.Count) t = t.Replace("{sign}", Db.rings.signs[S.pendingSign].text).Replace("{signname}", Db.rings.signs[S.pendingSign].name).Replace("{count}", Signs.ToString()); if (S.pendingWho <= 0) return t; string who = FDef(S.pendingWho).@short; int i; while ((i = t.IndexOf("{who}", StringComparison.Ordinal)) >= 0) { string q = t.Substring(0, i).TrimEnd(); t = t.Substring(0, i) + (q == "" || q.EndsWith(".") || q.EndsWith("!") || q.EndsWith("?") ? "The " : "the ") + who + t.Substring(i + 5); }
             return t.Replace("{greeting}", FDef(S.pendingWho).greeting);
         }
         public string ChoiceProblem(EventChoice c) { float need = c.act == "gift" ? 120 : c.act == "pay" ? 300 : 0; for (int g = 0; g < Goods.Count; g++) if (c[g] < 0 && Me[g] < -c[g]) return $"Need {-c[g]:0} {Goods.Name[g]}"; return Me.credits < need ? $"Need {need:0} credits" : ""; }
         public void ChooseEvent(int index)
         {
-            var e = Db.Event(S.pendingEvent); if (e == null) return; var c = e.choices[Math.Max(0, Math.Min(index, e.choices.Count - 1))]; if (ChoiceProblem(c) != "") c = e.choices.Last(q => ChoiceProblem(q) == ""); int who = S.pendingWho; string result = Words(c.result), agent = S.pendingAgent; Me.science += c.science; for (int g = 0; g < Goods.Count; g++) if (c[g] != 0) { if (c[g] > 0) Gain(g, c[g]); else Me[g] += c[g]; } S.threatShift -= c.threat;
+            var e = Db.Event(S.pendingEvent); if (e == null) return; var c = e.choices[Math.Max(0, Math.Min(index, e.choices.Count - 1))]; if (ChoiceProblem(c) != "") c = e.choices.Last(q => ChoiceProblem(q) == ""); int who = S.pendingWho; string result = Words(c.result), agent = S.pendingAgent; Me.science += c.science; for (int g = 0; g < Goods.Count; g++) if (c[g] != 0) { if (c[g] > 0) Gain(g, c[g]); else Me[g] += c[g]; } S.threatShift -= c.threat; int gal = who > 0 ? GalOf(who) : S.pendingEventSys >= 0 ? Gal(S.pendingEventSys) : 0; if (c.notice != 0 && gal > 0) R.notice[gal] = M.Clamp(R.notice[gal] + c.notice, 0, 100); if (c.attitude != 0 && who > 0) Feel(who, c.attitude, "What we said at the door"); if (c.act == "break") R.broken = true; if (c.act == "rest") { R.shut = true; R.jammed = (float)S.time + 120; }
             if (c.attitudeAll != 0) foreach (var d in Peoples) if (Civil(d.id) && (S.factions[d.id].met || d.id < FirstCiv)) Feel(d.id, c.attitudeAll, c.attitudeAll > 0 ? "What they heard about us" : "What we did out there");
-            for (int i = 0; i < c.reveal; i++) { var s = S.systems.Where(x => !x.visited && x.id != Maw).OrderBy(x => RouteTime(0, x.id)).FirstOrDefault(); if (s != null) s.visited = true; }
-            S.pendingEvent = ""; S.pendingEventSys = -1; S.pendingWho = -1; S.pendingAgent = ""; if (c.act != "" && who > 0) result = Act(c.act, who, agent, result); if (result != "") Say(result, "discovery", who > 0 ? "diplomacy" : "galaxy"); Emit("chosen");
+            for (int i = 0; i < c.reveal; i++) { var s = S.systems.Where(x => !x.visited && x.id != Maw && Gal(x.id) == 0).OrderBy(x => RouteTime(0, x.id)).FirstOrDefault(); if (s != null) s.visited = true; }
+            S.pendingEvent = ""; S.pendingEventSys = -1; S.pendingWho = -1; S.pendingAgent = ""; S.pendingSign = -1; if (c.act != "" && who > 0) result = Act(c.act, who, agent, result); if (result != "") Say(result, "discovery", who > 0 ? "diplomacy" : "galaxy"); Emit("chosen");
         }
         string Act(string act, int f, string agent, string text)
         {
@@ -161,7 +161,7 @@ namespace MLS.Sim
                 if (x.ask.kind == "fleet" && PlayerStrengthAt(HomeOf(f)) >= x.ask.n) { Answer(f); return; } if (t < x.ask.until) return; string w = CultureOf(f).temper; x.ask = null; x.nextAsk = t + S.rng.Range(260, 420); Feel(f, w == "proud" || w == "fierce" ? -9 : -4, "We did not help"); Say($"The {FDef(f).@short} waited for our help. It did not come.", "warn", "diplomacy"); return;
             }
             if (x.nextAsk > t || x.attitude < -30 || x.war || t < 500 || Alien(f) && !Has("xeno") || S.factions.Count(q => q.ask != null) >= 2) return; if (!x.embassy && S.rng.Chance(0.4f)) { x.nextAsk = t + 90; return; }
-            var c = CultureOf(f); string kind = f >= FirstCiv && LevelOf(f) == 2 && HasWarFleet() && S.rng.Chance(0.25f) ? "fleet" : "goods"; var a = new Request { kind = kind, since = t, until = t + 240 }; float worth = (120 + t * 0.11f) * S.rng.Range(0.8f, 1.3f);
+            var c = CultureOf(f); string kind = f >= FirstCiv && LevelOf(f) == 2 && GalOf(f) == 0 && HasWarFleet() && S.rng.Chance(0.25f) ? "fleet" : "goods"; var a = new Request { kind = kind, since = t, until = t + 240 }; float worth = (120 + t * 0.11f) * S.rng.Range(0.8f, 1.3f);
             if (kind == "goods") { var need = c.needs.Where(g => g == "science" || Found(Goods.Index(g)) || Goods.Index(g) < Goods.Ice).ToList(); if (need.Count == 0) { x.nextAsk = t + 200; return; } string g1 = need[S.rng.Int(need.Count)]; if (g1 == "science") { a.kind = "science"; a.n = Tens(60 + ScienceRate * 25); } else { a.good = Goods.Index(g1); a.n = Tens(worth / Value(a.good)); } }
             else { a.n = Tens(200 + t * 0.12f); a.until = t + 420; }
             var words = Db.peoples.requests.Where(r => r.kind == a.kind).ToList(); a.text = words[S.rng.Int(words.Count)].text.Replace("{n}", a.n.ToString("0")).Replace("{good}", a.good >= 0 ? Goods.Name[a.good] : "").Replace("{place}", Alien(f) ? SDef(HomeOf(f)).name : ""); x.ask = a; Say($"The {FDef(f).@short}: {a.text}", "contact", "diplomacy"); Emit("ask", default, default, f);
@@ -179,7 +179,7 @@ namespace MLS.Sim
         float RaidStrength(int f, int waves) => (f == 6 ? 220 + 110 * waves : LevelOf(f) <= 2 ? 110 + 55 * waves : LevelOf(f) == 3 ? 200 + 90 * waves : 340 + 150 * waves) * Diff.raid;
         void Raid(int f)
         {
-            var d = FDef(f); var x = S.factions[f]; var targets = S.systems.Where(s => s.bodies.Any(b => b.colony != null && b.colony.faction == 0)).OrderBy(s => RouteTime(HomeOf(f), s.id, f) + S.rng.Range(0, 50)).ToList(); if (targets.Count == 0) return; x.waves++;
+            if (GalOf(f) > 0) { if (!DoorAwake) return; S.factions[f].waves++; Call(f, RaidStrength(f, S.factions[f].waves) * 2); return; } var d = FDef(f); var x = S.factions[f]; var targets = S.systems.Where(s => s.bodies.Any(b => b.colony != null && b.colony.faction == 0)).OrderBy(s => RouteTime(HomeOf(f), s.id, f) + S.rng.Range(0, 50)).ToList(); if (targets.Count == 0) return; x.waves++;
             var raid = NewFleet(f, HomeOf(f), d.@short + " Raiders", "raid"); Grow(raid, RaidStrength(f, x.waves)); raid.path = Route(raid.sys, targets[0].id); if (raid.path.Count == 0) { DropFleet(raid); return; } Say($"{d.name} raiders are on their way to {SDef(targets[0].id).name}.", "warn", "galaxy", targets[0].id); Emit("warnAttack");
         }
         void TickAliens(float dt)

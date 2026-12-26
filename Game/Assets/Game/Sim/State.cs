@@ -44,7 +44,7 @@ namespace MLS.Sim
         public int dock = -1;
     }
 
-    public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded; public List<Module> modules = new List<Module>(); }
+    public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded, bloom = -1; public List<Module> modules = new List<Module>(); }
     /// <summary>A building in a base on another world. slot: its place on the ground there.</summary>
     public class Module { public string type = ""; public int slot; public float progress; public bool done; }
 
@@ -75,7 +75,8 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 4; /// <summary>The stars and peoples that only exist in this game.</summary>
+        public int version = 5; public Rings rings = new Rings(); /// <summary>1 until the armada is beaten, 2 behind the rings, 3 after the last door. interlude: the page between two chapters is open.</summary>
+        public int chapter = 1, pendingSign = -1; public bool interlude; /// <summary>The stars and peoples that only exist in this game.</summary>
         public List<SystemDef> extra = new List<SystemDef>(); public List<Civ> civs = new List<Civ>(); /// <summary>Peoples whose secret we know.</summary>
         public List<int> secrets = new List<int>(); public List<Agent> agents = new List<Agent>(); public float spyTimer = 420; public int pendingWho = -1; public string pendingAgent = ""; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>
         public int age = 1; public List<string> roads = new List<string>(); public City city = new City(); public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);

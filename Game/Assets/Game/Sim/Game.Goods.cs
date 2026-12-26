@@ -23,20 +23,20 @@ namespace MLS.Sim
             if (v == 0) return; Me[good] = Math.Max(0, Me[good] + v); if (v <= 0 || !Goods.FromSpace(good) || S.found.Contains(Goods.Id[good])) return;
             S.found.Add(Goods.Id[good]); Say($"The first {Goods.Name[good]} {(good == Goods.Rare || good == Goods.Exotics ? "are" : "is")} in our hands. {FirstText[good]}", "discovery", "research"); Emit("found", default, default, good, 0, Goods.Id[good]); Mark("found:" + Goods.Id[good]);
         }
-        static readonly string[] FirstText = { "", "", "", "", "Water, air and fuel. Now people can live out there.", "It drives warp engines and fusion.", "For lasers, shields and large hulls.", "Matter that should not exist. Our labs want to know what else it can do: Exotic Metals." };
+        static readonly string[] FirstText = { "", "", "", "", "Water, air and fuel. Now people can live out there.", "It drives warp engines and fusion.", "For lasers, shields and large hulls.", "Matter that should not exist. Our labs want to know what else it can do: Exotic Metals.", "It keeps the light that falls into it, and gives it back when somebody asks. Our labs can not stop looking.", "It is warm, and it grows towards whoever is sad. Our biologists asked for a bigger room." };
         /// <summary>Where a good comes from, in the worlds around our own sun.</summary>
         public string Where(int good)
         {
             if (good == Goods.Metal) return "Metal Mines dig it up, and colonies send it home."; if (good == Goods.Rock) return "Quarries break it out of the ground, on a rock deposit."; if (good == Goods.Credits) return "People pay taxes, and trade brings more."; if (good == Goods.Parts) return "Industrial Plants make them out of metal.";
-            var l = new List<(string n, float v)>(); var sol = SDef(0); for (int i = 0; i < sol.bodies.Count; i++) if (S.systems[0].bodies[i].known && sol.bodies[i].dig.TryGetValue(Goods.Id[good], out var v) && v >= 0.05f) l.Add((sol.bodies[i].name, v));
+            if (good >= Goods.Glass) { int g = good - Goods.Glass + 1; return !DoorAwake ? "Nobody has ever seen it." : S.systems.Any(x => x.explored && Gal(x.id) == g) ? $"Teams carry it home from {Far(g).name}. Colonies there send it too." : "Not from this galaxy. Somebody has to walk through the door."; } var l = new List<(string n, float v)>(); var sol = SDef(0); for (int i = 0; i < sol.bodies.Count; i++) if (S.systems[0].bodies[i].known && sol.bodies[i].dig.TryGetValue(Goods.Id[good], out var v) && v >= 0.05f) l.Add((sol.bodies[i].name, v));
             string known = l.Count == 0 ? "" : string.Join(", ", l.OrderByDescending(x => x.v).Take(3).Select(x => x.n)); return known != "" ? $"Mining Barges bring it from {known}." : "Out there somewhere. Send a Mining Barge to a world where nobody has been.";
         }
 
         // ---------------------------------------------------------------- market
         public bool HasExchange => S.buildings.Any(b => b.faction == 0 && b.done && b.type == "exchange");
         /// <summary>Credits for one piece, before the merchant takes his share.</summary>
-        public static readonly float[] Worth = { 0.55f, 0.45f, 0, 1.9f, 3.0f, 4.5f, 5.5f, 14f };
-        public string TradeProblem(int good) => !HasExchange ? "Build a Trade Exchange first" : Worth[good] <= 0 ? "Not for sale" : good == Goods.Exotics && !S.factions[3].trade ? "Only with an open trade route to the Ommi" : Goods.FromSpace(good) && !S.factions.Any(f => f.trade) ? "Only with an open trade route" : "";
+        public static readonly float[] Worth = { 0.55f, 0.45f, 0, 1.9f, 3.0f, 4.5f, 5.5f, 14f, 24f, 26f };
+        public string TradeProblem(int good) => !HasExchange ? "Build a Trade Exchange first" : Worth[good] <= 0 || good >= Goods.Glass ? "Not for sale" : good == Goods.Exotics && !S.factions[3].trade ? "Only with an open trade route to the Ommi" : Goods.FromSpace(good) && !S.factions.Any(f => f.trade) ? "Only with an open trade route" : "";
         /// <summary>Buys (amount above 0) or sells goods. Returns the credits paid or received, 0 when refused.</summary>
         public float Trade(string good, float amount) => Trade(Goods.Index(good), amount);
         public float Trade(int g, float amount)
@@ -51,8 +51,8 @@ namespace MLS.Sim
         void Migrate()
         {
             for (int i = 0; i < S.systems.Count; i++) while (S.systems[i].bodies.Count < SDef(i).bodies.Count) S.systems[i].bodies.Add(new Body()); // worlds that were added since
-            if (S.version >= 4) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : S.version < 3 ? Steps2 : Steps3; var l = ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
-            if (S.version < 2) Migrate2(); if (S.version < 3) Migrate3(); Migrate4(); S.version = 4;
+            if (S.version >= 5) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : S.version < 3 ? Steps2 : Steps3; if (S.version == 4) ph = null; var l = ph == null ? new[] { TutStep.id } : ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(ph == null ? 0 : S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
+            if (S.version < 2) Migrate2(); if (S.version < 3) Migrate3(); if (S.version < 4) Migrate4(); Migrate5(); S.version = 5;
             if (step == null) return; step = step == "power" ? "wind" : step == "city" ? "homes" : step == "lab" ? "school" : step; for (int p = 0; p < Db.tutorial.phases.Count; p++) { int k = Db.tutorial.phases[p].steps.FindIndex(x => x.id == step); if (k >= 0) { S.tutPhase = p; S.tutStep = k; } }
         }
         /// <summary>0.5.0 brought thirty new stars, nine peoples and spies.</summary>

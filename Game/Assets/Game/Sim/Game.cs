@@ -17,7 +17,7 @@ namespace MLS.Sim
         public Faction Me => S.factions[0];
         public bool Over => S.result != "";
         /// <summary>The strategic clock stands still during a battle or while a find waits for an answer.</summary>
-        public bool Halted => S.battle != null || S.pendingEvent != "" || Over;
+        public bool Halted => S.battle != null || S.pendingEvent != "" || S.interlude || Over;
         float acc; int tick;
 
         public Game(Database db) { Db = db; }
@@ -59,7 +59,7 @@ namespace MLS.Sim
             TickEarth();
             if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f * Pace); UpdateFog(); }
             TickSpace(Dt);
-            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickSpies(1f); TickObjectives(); TickAge(); }
+            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickSpies(1f); TickRings(1f); TickObjectives(); TickAge(); }
         }
 
         // ---------------------------------------------------------------- messages
@@ -88,7 +88,7 @@ namespace MLS.Sim
         public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has) && NeedsMet(t); }
         /// <summary>Some knowledge starts with something you hold in your hand.</summary>
         public bool NeedsMet(TechDef t) => t.needs == "" || Check(t.needs);
-        public string NeedText(TechDef t) => t.needs.StartsWith("found:") ? "Find " + Goods.Name[Goods.Index(t.needs.Substring(6))] + " first" : "";
+        public string NeedText(TechDef t) => t.needs.StartsWith("found:") ? "Find " + Goods.Name[Goods.Index(t.needs.Substring(6))] + " first" : t.needs.StartsWith("signs:") ? t.needs == "signs:1" ? "Needs a stone nobody has found yet" : $"Needs {t.needs.Substring(6)} signs, we have {Signs}" : "";
         public bool SetResearch(string id)
         {
             if (Has(id)) return false;
@@ -159,7 +159,7 @@ namespace MLS.Sim
                 case "secrets": return S.secrets.Count >= n; case "allies": return S.factions.Count(f => f.ally) >= n;
                 case "treaty": return S.factions.Count(f => (f.trade || f.pact) && Alien(f.id)) >= n;
                 case "strength": return PlayerStrengthAt(0) >= n;
-                case "won": return S.result == "won";
+                case "won": return S.chapter > 1; case "chapter": return S.chapter >= n; case "signs": return Signs >= n; case "door": return DoorAwake; case "walk": return S.marks.ContainsKey("walk"); case "galaxy": return S.systems.Any(x => x.visited && Gal(x.id) == n); case "great": return GreatRing; case "bloom": return S.marks.ContainsKey("bloom" + n); case "tech": return Has(p[1]); case "last": return S.chapter >= 3;
                 case "found": return S.found.Contains(p[1]);
                 case "known": return KnownWorlds(0) >= n;
                 case "barges": return S.fleets.Count(f => f.faction == 0 && IsBarge(f)) >= n;

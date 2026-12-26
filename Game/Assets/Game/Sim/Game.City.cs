@@ -49,7 +49,7 @@ namespace MLS.Sim
             int Pays() { var l = Enumerable.Range(0, Goods.Count).Where(g => g != Goods.Exotics && Found(g) && Me[g] * Value(g) > worth * 0.6f).ToList(); return l.Count == 0 ? Goods.Credits : l[r.Int(l.Count)]; }
             float Round(float v) => v >= 100 ? (float)Math.Round(v / 10) * 10 : (float)Math.Max(1, Math.Round(v)); int give = Pays(); float n = Round(worth / Value(give));
             if (nr == 0 && (f == 4 || f >= FirstCiv && CultureOf(f).gives.Contains("science"))) return new Offer { kind = "science", give = give, giveN = n, getN = Round(worth * fair * 1.1f), text = "They want to explain something they think we are ready for." };
-            if (nr == 1 && f != 2 && r.Chance(0.35f) && S.systems.Any(x => !x.visited && x.id != Maw)) return new Offer { kind = "map", give = give, giveN = Round(n * 0.6f), getN = 1, text = "A chart of a sun where we have never been." };
+            if (nr == 1 && f != 2 && r.Chance(0.35f) && S.systems.Any(x => !x.visited && x.id != Maw && Gal(x.id) == 0)) return new Offer { kind = "map", give = give, giveN = Round(n * 0.6f), getN = 1, text = "A chart of a sun where we have never been." };
             if (nr == 1 && f >= 2 && r.Chance(0.5f)) { int a = r.Chance(0.5f) ? Goods.Ice : Goods.Parts; return new Offer { kind = "favour", give = a, giveN = Round(worth * 0.45f / Value(a)), getN = 12, text = f == 3 ? "A cousin's ship is in trouble. They will not forget it." : f == 4 ? "A choir ship lost its water. They ask, and ask nothing twice." : f == 2 ? "A flood in the south. They ask for help." : "Something went wrong on the way here. They ask for help." }; }
             var can = (f >= FirstCiv ? CultureOf(f).gives.Where(x => x != "science").Select(Goods.Index).ToArray() : Brings[f < 0 ? 0 : f - 1]).Where(g => g != give && (Found(g) || f > 2 || Goods.FromSpace(g))).ToArray(); if (can.Length == 0) return null; int get = can[r.Int(can.Length)]; return new Offer { give = give, giveN = n, get = get, getN = Round(worth * fair / Value(get)) };
         }
@@ -61,7 +61,7 @@ namespace MLS.Sim
             switch (o.kind)
             {
                 case "goods": Gain(o.get, o.getN); got = $"+{o.getN:0} {Goods.Name[o.get]}"; break; case "science": Me.science += o.getN; got = $"+{o.getN:0} science"; break;
-                case "map": { var s = S.systems.Where(x => !x.visited && x.id != 13).OrderBy(x => RouteTime(0, x.id)).FirstOrDefault(); if (s == null) { Me.science += 150; got = "+150 science"; } else { s.visited = true; got = SDef(s.id).name + " is on our map"; } break; }
+                case "map": { var s = S.systems.Where(x => !x.visited && x.id != 13 && Gal(x.id) == 0).OrderBy(x => RouteTime(0, x.id)).FirstOrDefault(); if (s == null) { Me.science += 150; got = "+150 science"; } else { s.visited = true; got = SDef(s.id).name + " is on our map"; } break; }
                 case "favour": got = $"The {FDef(v.faction).@short} will remember this"; break;
             }
             if (v.faction >= 2) Like(v.faction, o.kind == "favour" ? o.getN * Mod("gift") : 2.5f); Say($"A deal with {(v.faction < 0 ? v.name : "the " + FDef(v.faction).@short)}: {got}.", "contact", "city", 0); Emit("trade"); return "";
