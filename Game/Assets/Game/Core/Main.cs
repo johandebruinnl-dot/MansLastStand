@@ -1,2 +1,76 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MLS.Sim;
 using UnityEngine;
-namespace MLS { public partial class Main : MonoBehaviour { } }
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+
+namespace MLS
+{
+    /// <summary>Ties the rules, the views, the interface and the sound together.</summary>
+    public partial class Main : MonoBehaviour
+    {
+        public static Main I; public Database Db; public Game G; public Fx Fx; public Sfx Sfx; public Hud Hud; public EarthView Earth; public SystemView System_; public GalaxyView Galaxy; public DesignView Design; public BattleView Battle; MenuView menu;
+        public string View = "menu"; public bool UserPause, NoFog, CamLock, EdgeScroll = true, AutoPlay; public float CamPitch = 45; public int Speed = 1; public Bot Bot; float autosave; bool busy; public Transform World;
+        public bool Paused => UserPause || G == null || G.Halted || Hud.Blocking || Hud.Open == "research" || View == "design" || busy;
+        static readonly float[] Speeds = { 0, 1, 2, 4 };
+
+        IEnumerator Start()
+        {
+            I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; Db = Database.Load(n => Resources.Load<TextAsset>("Data/" + n).text); World = new GameObject("World").transform; World.SetParent(transform); Look.Init(transform); ModelLib.Primitives(); Fx = new Fx(transform); Sfx = new Sfx(transform); Hud = new Hud(this); Hud.Loading("Loading"); Hud.Scale(Mathf.Lerp(0.8f, 1.2f, PlayerPrefs.GetFloat("ui", 0.5f))); EdgeScroll = PlayerPrefs.GetInt("edge", 1) == 1; Quality(PlayerPrefs.GetInt("quality", 2)); yield return null; yield return null; Thumbs.Make(transform, Db); menu = new MenuView(Fx, World); menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Hud.Loading(""); AutoTest.Begin(this);
+        }
+        public void Quality(int q) { var a = UniversalRenderPipeline.asset; if (a == null) return; a.renderScale = q == 0 ? 0.72f : 1; a.msaaSampleCount = q == 0 ? 1 : q == 1 ? 2 : 4; a.shadowCascadeCount = q == 0 ? 2 : 4; } public void Full(bool on) { if (on) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow); else Screen.SetResolution(1600, 900, FullScreenMode.Windowed); }
+
+        // ---------------------------------------------------------------- games
+        public void NewGame(string difficulty) => StartCoroutine(Open(() => Game.New(Db, difficulty, UnityEngine.Random.Range(1, 99999)), "Building the world"));
+        public void LoadGame(string save) => StartCoroutine(Open(() => Game.Load(Db, File.ReadAllText(PathOf(save))), "Loading " + save));
+        public IEnumerator Open(Func<Game> make, string text)
+        {
+            busy = true; Hud.Loading(text); yield return null; yield return null; Drop(); Game g = null; try { g = make(); } catch (Exception e) { Debug.LogException(e); } if (g == null) { Hud.Loading(""); busy = false; ToMenu(); Hud.Toast("This save can not be read"); yield break; }
+            G = g; if (menu != null) menu.Leave(); Earth = new EarthView(G, Fx, World); System_ = new SystemView(G, Fx, World); Galaxy = new GalaxyView(G, Fx, World); Design = new DesignView(G, Fx, World); Hud.ResetPanels(); View = ""; Speed = 1; UserPause = false; autosave = 0; Go("earth"); yield return null; G.Events.Clear(); Hud.Loading(""); busy = false;
+        }
+        void Drop() { Battle?.Destroy(); Battle = null; Earth?.Destroy(); System_?.Destroy(); Galaxy?.Destroy(); Design?.Destroy(); Earth = null; System_ = null; Galaxy = null; Design = null; G = null; Fx.Clear(); }
+        public void ToMenu() { Drop(); Hud.ResetPanels(); View = "menu"; menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Sfx.Ambient(""); }
+        static string Dir { get { string d = Path.Combine(Application.persistentDataPath, "saves"); Directory.CreateDirectory(d); return d; } } static string PathOf(string n) => Path.Combine(Dir, n + ".json");
+        public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{G.S.difficulty}, {Ui.Clock(G.S.time)}, {Game.EraNames[G.Era]} Age"); }
+        public List<string> Saves() => new DirectoryInfo(Dir).GetFiles("*.json").OrderByDescending(f => f.LastWriteTime).Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList(); public string SaveInfo(string n) { string p = Path.Combine(Dir, n + ".txt"); return File.Exists(p) ? File.ReadAllText(p) : ""; } public void DeleteSave(string n) { File.Delete(PathOf(n)); File.Delete(Path.Combine(Dir, n + ".txt")); }
+
+        // ---------------------------------------------------------------- places
+        public void Go(string v)
+        {
+            if (G == null || Battle != null && v != "battle") return; if (v == "research" || v == "diplomacy" || v == "market") { if (v == "market" && !G.HasExchange) { Hud.Say("Build a Trade Exchange first"); return; } Hud.OpenPanel(v); return; } if (v == View) { Hud.ClosePanel(); return; } switch (View) { case "earth": Earth.Leave(); break; case "system": System_.Leave(); break; case "galaxy": Galaxy.Leave(); break; case "design": Design.Leave(); break; } Fx.Clear();
+            if (v == "system" && System_.Sys < 0) System_.Enter(0); View = v; switch (v) { case "earth": Earth.Enter(); break; case "system": System_.Enter(System_.Sys); break; case "galaxy": Galaxy.Enter(); break; case "design": Design.Enter(); break; case "battle": Battle.Enter(); break; } Hud.Show(v); Sfx.Ambient(v == "earth" ? "earth" : "space"); Music();
+        }
+        public void GoSystem(int s) { if (Battle != null) return; System_.Enter(s); if (View == "system") { Fx.Clear(); Hud.Show("system"); } else Go("system"); }
+        void Music() { if (G == null) return; bool war = G.S.armadaLaunched && G.S.factions[6].alive && !G.Over; Sfx.Music(View == "battle" ? "battle" : war ? "laststand" : View == "earth" ? "earth" : "space"); }
+        public void SetSpeed(int s) { if (s == 0) UserPause = !UserPause; else { UserPause = false; Speed = s; } }
+        public void StartBattle() { if (G.S.battle == null || Battle != null) return; Hud.ClosePanel(); Battle = new BattleView(G, Fx, World); Go("battle"); }
+        /// <summary>finish: resolve what is left at once.</summary>
+        public void EndBattle(bool finish) { if (Battle == null) return; int sys = Battle.sys; if (finish) { int guard = 0; while (!Battle.sim.Finished && guard++ < 9000) Battle.sim.Step(0.1f); } var sim = Battle.sim; G.CloseBattle(sim); Battle.Destroy(); Battle = null; Fx.Clear(); View = ""; if (sys == 0 && !G.S.landing) { Go("system"); GoSystem(0); } else Go(sys == 0 ? "earth" : "galaxy"); if (!AutoPlay) Hud.Result(sim); }
+
+        void Update()
+        {
+            if (Hud == null || menu == null) return; float dt = Mathf.Min(Time.deltaTime, 0.1f); Sfx.Tick(); if (View == "menu") { menu.Tick(dt); Fx.Draw(dt); Hud.Tick(dt); return; } if (G == null || busy) { Hud.Tick(dt); return; }
+            Keys(); if (G == null) return; bool run = !Paused; float gdt = run ? dt * Speeds[Speed] * TestRate : 0; if (run) { if (Bot != null) for (float left = gdt; left > 0; left -= 0.5f) { Bot.Update(); G.Advance(Mathf.Min(0.5f, left)); if (G.Halted) break; } else G.Advance(gdt); } foreach (var e in G.Events) Happen(e); G.Events.Clear(); if (G.S.battle != null && AutoPlay && Battle == null) { if (WatchBattles) StartBattle(); else G.AutoResolve(); } if (G.S.pendingEvent != "" && AutoPlay) G.ChooseEvent(0);
+            float vdt = run || View == "design" ? dt * Mathf.Min(Speeds[Speed], 2) : 0; if (Earth != null) Earth.Tick(View == "earth" ? vdt : 0, View == "earth"); switch (View) { case "system": System_.Tick(vdt); break; case "galaxy": Galaxy.Tick(vdt); break; case "design": Design.Tick(dt); break; case "battle": Battle.Tick(Hud.Blocking ? 0 : dt); vdt = Battle.Paused || Hud.Blocking ? 0 : dt * Mathf.Min(2, Battle.Speed); if (Battle.after > 3.2f) { EndBattle(false); return; } break; }
+            Fx.Draw(vdt); Hud.Tick(dt); if (run && !AutoPlay) { autosave += dt; if (autosave > 240) { autosave = 0; Save("Autosave"); } }
+        }
+        public float TestRate = 1; public bool WatchBattles;
+
+        void Keys()
+        {
+            if (In.Key(Key.Escape)) { if (Hud.Paused_) Hud.PauseMenu(false); else if (Hud.ClosePanel()) { } else if (Earth != null && Earth.Placing != "") { } else if (!Hud.Blocking) Hud.PauseMenu(true); return; } if (Hud.Blocking) return; if (In.Key(Key.F1)) Go("earth"); if (In.Key(Key.F2)) Go("system"); if (In.Key(Key.F3)) Go("galaxy"); if (In.Key(Key.F4)) Go("design"); if (In.Key(Key.T)) Go("research"); if (In.Key(Key.G)) Go("diplomacy"); if (In.Key(Key.M)) Go("market"); if (In.Key(Key.P) || In.Shift && In.Key(Key.Space)) { if (Battle != null) Battle.Paused = !Battle.Paused; else SetSpeed(0); } if (In.Key(Key.NumpadPlus) || In.Key(Key.Equals)) SetSpeed(Mathf.Min(3, Speed + 1)); if (In.Key(Key.NumpadMinus) || In.Key(Key.Minus)) SetSpeed(Mathf.Max(1, Speed - 1));
+        }
+        void Happen(SimEvent e)
+        {
+            Earth?.On(e, View == "earth"); switch (e.type)
+            {
+                case "built": Sfx.Ui("built"); break; case "unitReady": Sfx.Ui("ready"); break; case "tech": Sfx.Ui("tech"); break; case "era": Sfx.Ui("era"); Hud.Flash(new Color(0.5f, 0.8f, 1, 0.35f)); break; case "goal": Sfx.Ui("goal"); break; case "yard": Sfx.Ui("era"); break; case "shipReady": Sfx.Ui("ready"); break; case "charted": case "find": Sfx.Ui("discovery"); break; case "colony": Sfx.Ui("goal"); break; case "contact": Sfx.Ui("contact"); break; case "alarm": case "warnAttack": Sfx.Ui("alarm"); break; case "battle": Sfx.Ui("alarm"); break; case "signal": Sfx.Ui("signal"); Hud.Flash(new Color(0.8f, 0.05f, 0.3f, 0.5f)); break; case "armada": Sfx.Ui("signal"); Hud.Flash(new Color(0.9f, 0.1f, 0.1f, 0.5f)); Music(); break; case "won": Sfx.Ui("victory"); Music(); break; case "lost": Sfx.Ui("defeat"); break;
+            }
+        }
+        void OnApplicationQuit() { if (G != null && !AutoPlay && !G.Over && G.S.battle == null) Save("Autosave"); }
+    }
+}

@@ -27,6 +27,7 @@ namespace MLS.EditorTools
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "game.manslaststand"); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             // The post-processing volume is made in code, so URP must not strip bloom and colour grading from the build.
             if (GraphicsSettings.TryGetRenderPipelineSettings<URPShaderStrippingSetting>(out var strip) && strip.stripUnusedPostProcessingVariants) { strip.stripUnusedPostProcessingVariants = false; EditorUtility.SetDirty(GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>()); }
+            var gs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]); var ins = gs.FindProperty("m_InstancingStripping"); if (ins != null && ins.intValue != 2) { ins.intValue = 2; gs.ApplyModifiedProperties(); } // trees and rocks are drawn instanced with materials made in code
             var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
             if (rp != null)
             {

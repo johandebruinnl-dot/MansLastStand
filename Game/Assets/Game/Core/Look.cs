@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace MLS
+{
+    /// <summary>Light, sky, materials and colour grading for every place in the game.</summary>
+    public static class Look
+    {
+        public static Camera Cam; public static Light Sun; static Material sky; static Bloom bloom; static ColorAdjustments grade; static Vignette vignette;
+        static Texture2D envEarth, envSpace, envStudio; static readonly Dictionary<string, Texture2D> tex = new Dictionary<string, Texture2D>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+        public static Texture2D White; static Texture2D soft; static Texture2D Soft { get { if (soft != null) return soft; soft = new Texture2D(32, 1, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp }; for (int i = 0; i < 32; i++) { float d = (i + 0.5f) / 16f - 1; float a = Mathf.Exp(-d * d * 5) * (1 - Mathf.Pow(Mathf.Abs(d), 6)); soft.SetPixel(i, 0, new Color(a, a, a, a)); } soft.Apply(); return soft; } }
+
+        public static Texture2D Tex(string n) { if (tex.TryGetValue(n, out var t) && t != null) return t; t = Resources.Load<Texture2D>("Textures/" + n); if (t == null) { Debug.LogWarning("No texture " + n); t = Texture2D.whiteTexture; } return tex[n] = t; }
+        public static Shader Sh(string n) { var s = Resources.Load<Shader>("Shaders/" + n); if (s == null) Debug.LogError("No shader " + n); return s; }
+        public static Color C(float r, float g, float b, float a = 1) => new Color(r, g, b, a);
+
+        public static void Init(Transform root)
+        {
+            White = Texture2D.whiteTexture; var c = new GameObject("Camera"); c.transform.SetParent(root); c.tag = "MainCamera"; Cam = c.AddComponent<Camera>(); c.AddComponent<AudioListener>(); Cam.allowHDR = true; Cam.allowMSAA = true; var d = Cam.GetUniversalAdditionalCameraData(); d.renderPostProcessing = true; d.requiresColorOption = CameraOverrideOption.On; d.requiresDepthOption = CameraOverrideOption.On; d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            var l = new GameObject("Sun"); l.transform.SetParent(root); Sun = l.AddComponent<Light>(); Sun.type = LightType.Directional; Sun.shadows = LightShadows.Soft; Sun.shadowBias = 0.6f; Sun.shadowNormalBias = 0.6f; RenderSettings.sun = Sun;
+            sky = new Material(Sh("Sky")); sky.SetTexture("_Neb", Tex("nebula")); RenderSettings.skybox = sky; RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black;
+            Shader.SetGlobalTexture("_NoiseTex", Tex("noise")); Shader.SetGlobalTexture("_FowTex", Texture2D.whiteTexture);
+            var v = new GameObject("Grading").AddComponent<Volume>(); v.transform.SetParent(root); v.isGlobal = true; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p;
+            bloom = p.Add<Bloom>(true); bloom.threshold.value = 1.05f; bloom.intensity.value = 0.55f; bloom.scatter.value = 0.62f; bloom.highQualityFiltering.value = true; p.Add<Tonemapping>(true).mode.value = TonemappingMode.ACES; grade = p.Add<ColorAdjustments>(true); vignette = p.Add<Vignette>(true); vignette.intensity.value = 0.24f; vignette.smoothness.value = 0.5f;
+            var sun = new Vector3(-0.42f, 0.62f, -0.40f).normalized; envEarth = Env(q => { float y = Mathf.Clamp01(q.y); var s = Color.Lerp(C(0.72f, 0.74f, 0.76f), C(0.12f, 0.26f, 0.55f), Mathf.Pow(y, 0.45f)); if (q.y < 0) s = Color.Lerp(C(0.62f, 0.62f, 0.60f), C(0.12f, 0.13f, 0.09f), Mathf.Clamp01(-q.y * 5)); float g = Mathf.Max(0, Vector3.Dot(q, sun)); return s + C(1, 0.82f, 0.6f) * (Mathf.Pow(g, 60) * 5 + Mathf.Pow(g, 6) * 0.35f); });
+            envSpace = Env(q => { float n = Mathf.PerlinNoise(q.x * 2.2f + 9, q.y * 2.2f + q.z * 1.7f + 4); var s = Color.Lerp(C(0.012f, 0.016f, 0.03f), C(0.09f, 0.10f, 0.17f), Mathf.SmoothStep(0, 1, n * 1.5f - 0.4f)); float g = Mathf.Max(0, Vector3.Dot(q, new Vector3(-0.5f, 0.5f, -0.6f).normalized)); s += C(0.5f, 0.55f, 0.7f) * Mathf.Pow(g, 5) * 0.7f; return s + C(0.3f, 0.35f, 0.5f) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(q, new Vector3(0.8f, -0.1f, 0.5f).normalized)), 8) * 0.6f; });
+            envStudio = Env(q => { float bar = Mathf.SmoothStep(0.72f, 0.80f, q.y) * 2.2f + Mathf.SmoothStep(0.86f, 0.92f, Vector3.Dot(q, new Vector3(-0.8f, 0.25f, -0.4f).normalized)) * 2.6f + Mathf.SmoothStep(0.90f, 0.96f, Vector3.Dot(q, new Vector3(0.9f, 0.1f, 0.3f).normalized)) * 1.6f; return C(0.10f, 0.12f, 0.15f) * (1 + q.y * 0.6f) + C(0.85f, 0.92f, 1) * bar; });
+        }
+        static Texture2D Env(Func<Vector3, Color> f)
+        {
+            const int w = 256, h = 128; var t = new Texture2D(w, h, TextureFormat.RGBAHalf, true, true) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; var px = new Color[w * h];
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { float a = ((i + 0.5f) / w - 0.5f) * Mathf.PI * 2, b = ((j + 0.5f) / h - 0.5f) * Mathf.PI; px[j * w + i] = f(new Vector3(Mathf.Cos(a) * Mathf.Cos(b), Mathf.Sin(b), Mathf.Sin(a) * Mathf.Cos(b))); }
+            t.SetPixels(px); t.Apply(true, true); return t;
+        }
+        static void Globals(Color sk, Color side, Color ground, Color haze, Color hazeSun, float density, Vector3 fill, Color fillC, Texture env, float envPower)
+        {
+            Shader.SetGlobalColor("_AmbSky", sk); Shader.SetGlobalColor("_AmbSide", side); Shader.SetGlobalColor("_AmbGround", ground); Shader.SetGlobalColor("_HazeColor", haze); Shader.SetGlobalColor("_HazeSun", hazeSun); Shader.SetGlobalFloat("_HazeDensity", density); Shader.SetGlobalVector("_FillDir", fill.normalized); Shader.SetGlobalColor("_FillColor", fillC); Shader.SetGlobalTexture("_EnvTex", env); Shader.SetGlobalFloat("_EnvPower", envPower);
+        }
+        static void Light(Vector3 from, Color c, float power, float shadow, float dist) { Sun.transform.rotation = Quaternion.LookRotation(-from.normalized); Sun.color = c; Sun.intensity = power; Sun.shadowStrength = shadow; var a = UniversalRenderPipeline.asset; if (a != null) a.shadowDistance = dist; }
+
+        public static void Earth()
+        {
+            Light(new Vector3(-0.52f, 0.66f, -0.36f), C(1.0f, 0.90f, 0.76f), 1.55f, 0.92f, 420); Globals(C(0.30f, 0.40f, 0.58f) * 0.85f, C(0.27f, 0.30f, 0.33f) * 0.8f, C(0.13f, 0.12f, 0.09f), C(0.56f, 0.64f, 0.74f), C(0.32f, 0.22f, 0.10f), 0.00115f, new Vector3(0.6f, 0.4f, 0.5f), C(0.10f, 0.13f, 0.18f), envEarth, 0.8f);
+            sky.SetFloat("_Mode", 0); grade.postExposure.value = 0.18f; grade.contrast.value = 12; grade.saturation.value = 6; bloom.intensity.value = 0.45f; Cam.nearClipPlane = 1.5f; Cam.farClipPlane = 4000; Cam.fieldOfView = 42; Shader.SetGlobalFloat("_FowOn", 1);
+        }
+        public static void Space(Vector3 sunFrom, Color sun, Color nebula, float power = 1.4f, float turn = 0, float shadow = 900, float near = 0.5f, float far = 9000)
+        {
+            Light(sunFrom, sun, 1.9f, 0.96f, shadow); Globals(C(0.055f, 0.068f, 0.10f), C(0.040f, 0.046f, 0.066f), C(0.034f, 0.030f, 0.044f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.10f, 0.15f, 0.26f) * 0.9f, envSpace, 1.25f);
+            sky.SetFloat("_Mode", 1); sky.SetColor("_Tint", nebula); sky.SetFloat("_Power", power); sky.SetFloat("_Turn", turn); grade.postExposure.value = 0.25f; grade.contrast.value = 10; grade.saturation.value = 8; bloom.intensity.value = 0.75f; Cam.nearClipPlane = near; Cam.farClipPlane = far; Cam.fieldOfView = 45; Shader.SetGlobalFloat("_FowOn", 0);
+        }
+        public static void Studio()
+        {
+            Light(new Vector3(-0.5f, 0.75f, -0.55f), C(1, 0.96f, 0.9f), 1.5f, 0.85f, 900); Globals(C(0.20f, 0.23f, 0.28f), C(0.14f, 0.16f, 0.19f), C(0.07f, 0.07f, 0.08f), Color.black, Color.black, 0, new Vector3(0.8f, 0.2f, -0.2f), C(0.18f, 0.28f, 0.42f), envStudio, 0.9f);
+            sky.SetFloat("_Mode", 1); sky.SetColor("_Tint", C(0.5f, 0.6f, 0.9f)); sky.SetFloat("_Power", 0.35f); grade.postExposure.value = 0.1f; grade.contrast.value = 8; grade.saturation.value = 4; bloom.intensity.value = 0.5f; Shader.SetGlobalFloat("_FowOn", 0);
+        }
+
+        // ---------------------------------------------------------------- materials
+        static readonly Color[] Paint = { C(0.52f, 0.55f, 0.59f), C(0.27f, 0.26f, 0.27f), C(0.60f, 0.55f, 0.45f), C(0.72f, 0.78f, 0.78f), C(0.74f, 0.72f, 0.82f), C(0.38f, 0.33f, 0.28f), C(0.22f, 0.15f, 0.20f) };
+        public static readonly Color[] GlowC = { C(0.18f, 0.72f, 1.5f), C(1.6f, 0.28f, 0.08f), C(1.5f, 0.92f, 0.20f), C(0.22f, 1.4f, 0.95f), C(0.95f, 0.62f, 1.7f), C(1.6f, 0.62f, 0.10f), C(1.7f, 0.06f, 0.42f) };
+        public static Color Team(int f) { var c = Main.I.Db.factions[Mathf.Clamp(f, 0, 6)].color; return new Color(c[0], c[1], c[2]); }
+
+        public static Material Mat(string n, int f)
+        {
+            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.0f, 1.0f, 0.9f) : C(0.85f, 0.95f, 0.9f)); return mats[key] = m; }
+            m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
+            switch (n)
+            {
+                case "hull": col = Paint[f]; metal = 0.45f; smooth = 0.62f; break;
+                case "dark": col = C(0.085f, 0.092f, 0.105f); metal = 0.55f; smooth = 0.55f; break;
+                case "team": { var q = Team(f); col = new Color(Mathf.Pow(q.r, 1.7f) * 0.72f, Mathf.Pow(q.g, 1.7f) * 0.72f, Mathf.Pow(q.b, 1.7f) * 0.72f) + C(0.015f, 0.015f, 0.015f, 0); metal = 0.25f; smooth = 0.72f; break; }
+                case "metal": col = C(0.50f, 0.50f, 0.50f); t = "plate"; metal = 0.95f; smooth = 0.72f; scale = 0.2f; break;
+                case "plate": col = Paint[f] * 0.62f; t = "plate"; metal = 0.7f; smooth = 0.6f; scale = 0.10f; break;
+                case "concrete": col = C(0.40f, 0.39f, 0.37f); t = "concrete"; metal = 0; smooth = 0.45f; scale = 0.09f; break;
+                case "windows": col = f == 1 ? C(0.24f, 0.22f, 0.22f) : f == 2 ? C(0.44f, 0.40f, 0.33f) : C(0.32f, 0.35f, 0.39f); t = "windows"; metal = 0.35f; smooth = 0.9f; scale = 0.105f; em = C(2.2f, 1.55f, 0.78f); mode = 1; break;
+                case "sheet": col = f == 1 ? C(0.30f, 0.27f, 0.26f) : C(0.46f, 0.48f, 0.49f); t = "sheet"; metal = 0.45f; smooth = 0.6f; scale = 0.14f; break;
+                case "warm": em = C(3.4f, 2.0f, 0.75f); col = C(0.3f, 0.2f, 0.1f); break; case "red": em = C(4.2f, 0.35f, 0.15f); col = C(0.3f, 0.02f, 0.02f); break;
+                case "glow": em = GlowC[f] * 2.6f; col = GlowC[f] * 0.1f; break;
+                case "glass": col = C(0.030f, 0.055f, 0.080f); metal = 0.35f; smooth = 1.7f; bump = 0.1f; fres = 1.6f; break;
+                case "black": col = C(0.008f, 0.008f, 0.010f); metal = 0; smooth = 0.2f; break; case "coal": col = C(0.020f, 0.020f, 0.022f); t = "concrete"; metal = 0; smooth = 0.8f; scale = 0.5f; bump = 2; break;
+                case "ore": col = C(0.40f, 0.19f, 0.10f); t = "concrete"; metal = 0.6f; smooth = 0.9f; scale = 0.4f; bump = 1.8f; break; case "rust": col = C(0.30f, 0.14f, 0.075f); t = "sheet"; metal = 0.35f; smooth = 0.4f; break;
+                case "track": col = C(0.035f, 0.034f, 0.034f); t = "plate"; metal = 0.3f; smooth = 0.4f; scale = 0.4f; break;
+                case "bone": col = C(0.105f, 0.070f, 0.115f); t = "concrete"; metal = 0.35f; smooth = 1.15f; scale = 0.16f; bump = 1.4f; fres = 0.5f; break; case "flesh": col = C(0.34f, 0.035f, 0.10f); t = "concrete"; metal = 0.1f; smooth = 1.2f; scale = 0.25f; bump = 1.5f; em = C(0.10f, 0.004f, 0.025f); break;
+                case "pearl": col = C(0.72f, 0.69f, 0.82f); t = "plate"; metal = 0.35f; smooth = 1.25f; scale = 0.05f; bump = 0.3f; fres = 0.5f; break; case "crystal": col = C(0.42f, 0.30f, 0.95f); t = "plate"; metal = 0.2f; smooth = 1.5f; bump = 0.2f; em = C(0.45f, 0.28f, 1.25f) * 0.8f; fres = 2.2f; break;
+                case "brass": col = C(0.72f, 0.47f, 0.18f); t = "plate"; metal = 1; smooth = 0.95f; bump = 0.4f; break; case "solar": col = C(0.022f, 0.040f, 0.125f); t = "windows"; metal = 0.6f; smooth = 1.4f; scale = 0.16f; bump = 0.5f; break;
+                case "lights": col = Paint[f]; metal = 0.45f; smooth = 0.62f; em = f == 6 ? C(1.8f, 0.1f, 0.5f) : f == 5 ? C(2.4f, 0.9f, 0.2f) : C(2.4f, 1.9f, 1.2f); mode = 2; break; case "warnpaint": col = C(0.80f, 0.44f, 0.03f); metal = 0.1f; smooth = 0.7f; break;
+                case "bark": col = C(0.16f, 0.115f, 0.075f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.6f; bump = 1.6f; break; case "rock": col = C(0.36f, 0.33f, 0.29f); t = "concrete"; metal = 0; smooth = 0.4f; scale = 0.3f; bump = 1.5f; break;
+            }
+            m.SetColor("_Color", col); m.SetColor("_Emis", em); m.SetTexture("_MaskTex", Tex(t + "_m")); m.SetTexture("_NormalTex", Tex(n == "rock" ? "rock_n" : t + "_n")); m.SetFloat("_Scale", scale); m.SetFloat("_Metal", metal); m.SetFloat("_Smooth", smooth); m.SetFloat("_Bump", bump); m.SetFloat("_EmisMode", mode); m.SetFloat("_Fres", fres); m.SetFloat("_Cut", 1000); if (mode == 2) m.SetTexture("_LightTex", Tex("shiplights")); return mats[key] = m;
+        }
+
+        /// <summary>See-through material. kind as in Glow.shader; add = light is added, otherwise blended.</summary>
+        public static Material Glow(string texture, int kind, bool add, Color c, bool overlay = false, float soft = 0)
+        {
+            var m = new Material(Sh("Glow")) { enableInstancing = true }; if (texture != null) m.SetTexture("_MainTex", texture == "white" ? White : texture == "soft" ? Soft : Tex(texture)); m.SetColor("_Color", c); m.SetFloat("_Kind", kind); m.SetFloat("_Src", add ? 1 : 5); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Cull", kind == 1 ? 1 : kind == 4 ? 2 : kind == 6 ? 2 : 0); m.SetFloat("_ZT", overlay ? 8 : 4); m.SetFloat("_Soft", soft);
+            if (kind == 4) { m.SetFloat("_Src", 1); m.SetFloat("_Dst", 0); } m.renderQueue = overlay ? 3500 : add ? 3010 : 3000; return m;
+        }
+        public static Material Planet(string type)
+        {
+            string k = "pl:" + type; if (mats.TryGetValue(k, out var m)) return m; m = new Material(Sh("Planet")); m.SetTexture("_Map", Tex("pl_" + type)); m.SetTexture("_MapN", Tex("pl_" + type + "_n")); m.SetTexture("_Clouds", Tex("pl_clouds")); Color rim = C(0.30f, 0.55f, 1); float air = 0, clouds = 0, ocean = 0, glow = 0, night = 0;
+            switch (type) { case "earth": air = 0.85f; clouds = 0.9f; ocean = 1; night = 1; m.SetTexture("_Night", Tex("pl_earth_night")); break; case "ocean": air = 0.85f; clouds = 0.95f; ocean = 1; rim = C(0.25f, 0.7f, 0.95f); break; case "toxic": air = 0.9f; clouds = 0.3f; rim = C(0.95f, 0.75f, 0.35f); break; case "gas": case "ringed": air = 0.45f; rim = C(0.95f, 0.8f, 0.62f); break; case "desert": air = 0.4f; rim = C(0.95f, 0.6f, 0.42f); clouds = 0.05f; break; case "lava": glow = 3.4f; air = 0.35f; rim = C(1, 0.4f, 0.15f); break; case "hive": glow = 3; air = 0.7f; rim = C(0.9f, 0.1f, 0.45f); break; case "ice": air = 0.35f; rim = C(0.6f, 0.8f, 1); break; }
+            m.SetFloat("_RimAmt", air); m.SetFloat("_CloudAmt", clouds); m.SetFloat("_Ocean", ocean); m.SetFloat("_GlowAmt", glow); m.SetFloat("_NightAmt", night); m.SetColor("_Rim", rim); m.SetFloat("_Bump", type == "gas" || type == "ringed" ? 0.3f : 1.1f); return mats[k] = m;
+        }
+        public static Color StarColor(string s) { switch (s) { case "M": return C(1.0f, 0.42f, 0.20f); case "K": return C(1.0f, 0.62f, 0.32f); case "A": return C(0.72f, 0.85f, 1.15f); case "F": return C(1.0f, 0.97f, 0.92f); case "H": return C(0.75f, 0.08f, 0.32f); } return C(1.0f, 0.84f, 0.58f); }
+    }
+}
