@@ -13,6 +13,44 @@ static class Tests
     static V2 Spot(Game g, string b) { for (int r = 16; r < 70; r += 2) for (int k = 0; k < 40; k++) { var p = WorldMap.Bases[0] + V2.FromHeading(k * 0.157f) * r; if (g.PlacementProblem(b, p) == "") return p; } return default; }
     static void Run(Game g, float s) { for (float t = 0; t < s; t += 0.5f) { g.Advance(0.5f); if (g.S.battle != null) g.AutoResolve(); if (g.S.pendingEvent != "") g.ChooseEvent(0); } }
 
+    /// <summary>The tutorial by hand, without pictures: every step must be possible with the commands a player has, and skipping must never leave a hole.</summary>
+    static void Tutorial(Database db)
+    {
+        var known = new HashSet<string> { "next", "mark", "see", "reach", "started", "learning", "raidover", "ordered", "colonyship", "colonyready", "sailing", "charted", "fought", "building", "unit", "techs", "shipyard", "colonies", "explored" };
+        foreach (var p in db.tutorial.phases) { Is(p.title != "" && p.text != "" && p.steps.Count > 0, "phase has words: " + p.id); foreach (var s in p.steps) { Is(s.title != "" && s.text != "" && s.check.Split('|', '+').All(c => known.Contains(c.Split(':')[0])), "step is complete: " + s.id); foreach (var c in s.check.Split('|', '+')) if (c.StartsWith("building:")) Is(db.buildings.Any(b => b.id == c.Split(':')[1]), "building exists: " + c); } }
+        // everything skipped, saved and loaded between all steps
+        var g = Game.NewTutorial(db, 3); int n = 0, all = db.tutorial.phases.Sum(p => p.steps.Count); while (!g.S.tutEnd && n < 100) { int a = g.S.tutPhase * 100 + g.S.tutStep; if (g.S.battle == null) { string s = g.Save(); g = Game.Load(db, s); Is(g.Save() == s, "tutorial save comes back the same at " + g.TutStep.id); } g.TutSkip(); n++; Is(g.S.tutEnd || g.S.tutPhase * 100 + g.S.tutStep > a, "skip goes on"); for (int k = 0; k < 20; k++) g.Advance(0.1f); }
+        Is(n == all, $"every step skipped once: {n} of {all}"); Is(g.S.yard.done && g.ColonyCount(0) == 1 && g.Has("warp") && g.S.buildings.Count(b => b.faction == 0) > 12, "after skipping there is a city, a yard and a colony"); Is(!g.S.signal && !g.S.armadaLaunched, "no armada during the tutorial"); Is(!g.Over, "the tutorial can not be lost");
+        double t0 = g.S.time; g.EndTutorial(); Is(!g.S.tutorial && g.TutStep == null && Math.Abs(g.ArmadaIn - g.Diff.armadaTime) < 1, "the great clock starts after the tutorial"); Is(g.Objective != null && !g.Check(g.Objective.check), "the next goal is one that is not done yet: " + g.Objective?.id); for (int k = 0; k < 6000 && !g.Over; k++) { g.Advance(0.1f); if (g.S.battle != null) g.AutoResolve(); if (g.S.pendingEvent != "") g.ChooseEvent(0); } Is(g.S.signal, "the Sarrakh answer after the tutorial"); Is(!g.Over, "ten minutes later the world still stands");
+        // played with the commands of a player
+        g = Game.NewTutorial(db, 9); var screen = new HashSet<string>(); g.Sees = screen.Contains; string last = ""; double at = 0, real = 0; var slow = new List<string>();
+        for (; real < 1800 && !g.S.tutEnd; real += 0.1)
+        {
+            var s = g.TutStep; if (s.id != last) { if (last != "") slow.Add($"{last} {real - at:0}"); last = s.id; at = real; }
+            if (real - at > 1.5 && (int)(real * 10) % 10 == 0) switch (s.id)
+            {
+                case "move": g.TutMark("cam_move"); break; case "turn": g.TutMark("cam_zoom"); g.TutMark("cam_turn"); break; case "select": screen.Add("scout"); break; case "stores": g.TutNext(); break; case "speed": screen.Add("fast"); break;
+                case "send": g.Command(g.S.units.Where(u => u.faction == 0 && u.type == "scout").Select(u => u.id).ToList(), Order.Move, g.S.tutSpot); break;
+                case "power": case "mines": case "city": case "lab": case "works": case "launch": { string b = s.check.Split(':')[1]; int want = int.Parse(s.check.Split(':')[2]); if (g.S.buildings.Count(x => x.faction == 0 && x.type == b) < want && g.BuildProblem(b) == "") Place(g, b); break; }
+                case "choose": g.SetResearch("metallurgy"); break; case "learn": g.QueueResearch("ballistics"); break;
+                case "tanks": { var w = g.S.buildings.First(b => b.faction == 0 && b.type == "works"); if (g.S.units.Count(u => u.faction == 0 && u.type == "tank") + w.queue.Count < 3) g.Train(w.id, "tank"); break; }
+                case "box": screen.Add("tanks"); break; case "raid": g.Command(g.S.units.Where(u => u.faction == 0 && u.type == "tank").Select(u => u.id).ToList(), Order.AttackMove, g.S.tutSpot); break;
+                case "sol": screen.Add("system"); break; case "yard": g.OrderYard(); break; case "design": g.OrderShip(g.SaveDesign("Settler", "pathfinder", g.AutoFit("pathfinder", "colony")).id); break;
+                case "settle": { var f = g.S.fleets.First(x => x.faction == 0 && x.ships.Any(q => g.Stats(q.design).colony)); if (f.colonize < 0) Is(g.Settle(f.id, db.galaxy[0].bodies.FindIndex(b => b.name == "Moon")) == "", "the Moon can be settled"); break; }
+                case "map": screen.Add("galaxy"); break; case "sail": { var f = g.S.fleets.First(x => x.name == "Far Horizon"); Is(g.MoveFleet(f.id, db.galaxy[0].links[0]) == "", "the Far Horizon can leave"); break; } case "chart": if (g.S.pendingEvent != "") g.ChooseEvent(0); break;
+                case "alarm": screen.Add("battle"); break; case "all": screen.Add("allships"); break; case "attack": screen.Add("attack"); break; case "win": if (g.S.battle != null) { var sim = g.AutoResolve(); Is(sim.Winner == 0, "the raiders are beaten"); } break;
+            }
+            g.TickTutorial(0.1f); g.Advance(0.1f);
+        }
+        Is(g.S.tutEnd, "the tutorial can be played to the end, stopped at " + last); Console.WriteLine($"  tutorial played in {real / 60:0.0} min of its own time; slowest steps: {string.Join(", ", slow.OrderByDescending(x => double.Parse(x.Split(' ')[1])).Take(7))}");
+        var h = Game.New(db, "Normal", 3); Is(!h.S.tutorial && h.TutStep == null, "a normal game has no tutorial"); h.TickTutorial(1); Is(h.S.marks.Keys.All(k => !k.StartsWith("tut:")), "and is not touched by it");
+        var st = Game.Stage(db); Is(st.S.buildings.Count(b => b.faction == 0) > 14 && st.S.buildings.Any(b => b.type == "spaceport"), $"the film set has a city ({st.S.buildings.Count(b => b.faction == 0)} buildings)"); st.StageMarch(); Is(Game.StageBattle(db).S.battle != null, "the film set has a battle");
+    }
+    static void Place(Game g, string type)
+    {
+        var home = WorldMap.Bases[0]; if (g.Db.Building(type).deposit) { foreach (var q in g.Map.deposits.OrderBy(q => V2.Dist(q, home))) if (g.Build(type, q) == "") return; return; }
+        for (int i = 0; i < 160; i++) if (g.Build(type, home + V2.FromHeading(i * 0.7f) * (20 + i * 0.35f)) == "") return;
+    }
     public static int Run(Database db)
     {
         var g = Game.New(db, "Normal", 3);
@@ -44,6 +82,7 @@ static class Tests
         int first = 0; for (int i = 0; i < 40; i++) { var even = new BattleSim(db, new Rng((uint)(i + 1) * 97)); for (int k = 0; k < 4; k++) { even.Add(0, 0, k, 1, small, "A", 1); even.Add(1, 5, k, 2, small, "B", 1); } even.Begin(); while (!even.Finished) even.Step(0.1f); if (even.Winner == 0) first++; } Is(first > 8 && first < 32, "equal fleets, side one won " + first + " of 40");
         // peace
         g.S.factions[2].attitude = 40; Is(g.Diplomacy(2, "pact") == "" && !g.Hostile(0, 2), "peace with Meridian"); Is(g.Diplomacy(1, "pact") != "", "Volkar signs too easily");
+        Tutorial(db);
         Console.WriteLine($"{ok} checks passed, {bad} failed"); return bad == 0 ? 0 : 1;
     }
 }

@@ -1,0 +1,48 @@
+{
+"pace": 2.5,
+"end": "You know the way now: iron, knowledge, a launch, a home on another world, and a fleet to defend it. One thing you have not seen yet. Our ships were heard by the Sarrakh, and their armada will come to Earth. Everything you build is for that day.",
+"phases": [
+{"id":"look","title":"First look","text":"One Command Center, one rover and one tank. Everything else is up to you.","steps":[
+ {"id":"move","title":"Move the camera","text":"Fly over your land. Hold W, A, S or D, or push the mouse against the edge of the screen.","keys":"W A S D","check":"mark:cam_move"},
+ {"id":"turn","title":"Come closer, look around","text":"Turn the mouse wheel to zoom. Hold Q or E to turn. The space bar always brings you back home.","keys":"Wheel,Q,E,Space","check":"mark:cam_zoom+mark:cam_turn"},
+ {"id":"select","title":"Pick your rover","text":"Click the small vehicle next to the Command Center. This is your Pathfinder Rover.","check":"see:scout","point":"unit:scout","tag":"Click"},
+ {"id":"send","title":"Lift the fog","text":"Dark land is land you have not seen. Click the marked place with the right mouse button and the rover drives there.","check":"reach","point":"send:scout","tag":"Right click","do":"spot"}
+]},
+{"id":"industry","title":"Industry","text":"Power first, then iron. Without them nothing gets built.","steps":[
+ {"id":"power","title":"Light the furnaces","text":"Open Power at the bottom right, pick the Coal Power Station and click on free ground near your base.","check":"building:power_coal:1","point":"build:power_coal","tag":"Build here","stock":{"metal":400,"credits":200}},
+ {"id":"mines","title":"Iron in the ground","text":"Metal Mines only work on a deposit. Build two of them on the marked places. Hold Shift to place more than one.","check":"building:mine:2","point":"build:mine","tag":"Build here","stock":{"metal":400,"credits":200}},
+ {"id":"stores","title":"What you have","text":"At the top you see your stores: metal, credits, machine parts and exotics. Then science, power and people. Put the mouse on one of them to read what it does.","check":"next","point":"stores"},
+ {"id":"city","title":"A place to live","text":"People pay taxes and work in the labs. Build a City Block, under City.","check":"building:habitat:1","point":"build:habitat","tag":"Build here","stock":{"metal":350,"credits":200}},
+ {"id":"speed","title":"Time is yours","text":"You can stop the clock and still give orders, or make it run faster. Try double speed.","keys":"P,+,-","check":"see:fast","point":"speed"}
+]},
+{"id":"knowledge","title":"Knowledge","text":"Everything that comes later starts with a question somebody asked in a lab.","steps":[
+ {"id":"lab","title":"The first question","text":"Build a Research Lab. You find it under City.","check":"building:lab:1","point":"build:lab","tag":"Build here","stock":{"metal":350,"credits":250}},
+ {"id":"choose","title":"Choose what to learn","text":"Open Research and click Metallurgy. The clock stands still while you choose.","keys":"T","check":"learning","point":"research:metallurgy"},
+ {"id":"learn","title":"Two steps up the ladder","text":"Learn two technologies. You can put several in a row, and they are studied one after the other. Close the panel to let the clock run.","keys":"T,Esc","check":"techs:2","point":"research:ballistics","stock":{"science":60}}
+]},
+{"id":"defence","title":"Neighbours","text":"We are not the only power on this planet. The Volkar want your iron.","steps":[
+ {"id":"works","title":"A place for tanks","text":"Build a Vehicle Works. You find it under Military.","check":"building:works:1","point":"build:works","tag":"Build here","stock":{"metal":450,"credits":250}},
+ {"id":"tanks","title":"Three Bulldogs","text":"Click your Vehicle Works and order Bulldog Tanks until you have three.","check":"unit:tank:3","point":"train:tank","tag":"Click","stock":{"metal":400,"credits":200}},
+ {"id":"box","title":"Take them all","text":"Hold the left mouse button and draw a box around your three tanks.","check":"see:tanks|raidover","point":"unit:tank","tag":"Draw a box"},
+ {"id":"raid","title":"Meet them at the gate","text":"Two damaged Volkar tanks are coming. Press F and click near them: your tanks drive there and shoot at everything on the way.","keys":"F","check":"raidover","point":"raid","tag":"F, then click","do":"raid","stock":{"metal":300,"credits":150}}
+]},
+{"id":"space","title":"Leaving Earth","text":"Eleven years later. The town has grown into a city, and its people look up.","do":"learn:metallurgy,ballistics,assembly,urban,computing,fission,rocketry,orbital,spacecraft,ecology;grow:power_fission,factory,habitat,habitat,habitat,lab;years:Eleven years go by. Our engineers know how to reach orbit.","steps":[
+ {"id":"launch","title":"The first launch","text":"Build the Launch Complex, under Space. It needs machine parts, and your new Industrial Plant makes them. Then watch it.","check":"building:spaceport:1","point":"build:spaceport","tag":"Build here","stock":{"metal":1000,"credits":750,"parts":140}},
+ {"id":"sol","title":"Look back at Earth","text":"Open the star system. From here you see every world around our own sun.","keys":"F2","check":"see:system|ordered","point":"tab:system"},
+ {"id":"yard","title":"A dock above the clouds","text":"Open the shipyard panel and have the Orbital Shipyard built.","check":"ordered|shipyard:1","point":"yard","stock":{"metal":950,"credits":650,"parts":120}},
+ {"id":"wait","title":"Work in the dark","text":"The yard is being built, close to Earth. Hold the right mouse button to turn the camera and use the wheel to zoom.","check":"shipyard:1"},
+ {"id":"design","title":"Design a ship","text":"Open the ship designer. A ship is a hull with slots. Colony fills them for you, with a Colony Module on board. Then press Save and build.","keys":"F4","check":"colonyship","point":"design","stock":{"metal":600,"credits":500,"parts":160}},
+ {"id":"ready","title":"On the slipway","text":"The shipyard builds your ship. Go back to the star system and watch it come out.","keys":"F2","check":"colonyready","point":"tab:system"},
+ {"id":"settle","title":"Footprints","text":"Choose your colony ship on the left. On the right you pick the world. Take the Moon.","check":"colonies:1","point":"settle"}
+]},
+{"id":"stars","title":"To the stars","text":"One more discovery, and the other suns are only seconds away. We are not alone out there.","do":"learn:ion,missiles,warp;explorer:Far Horizon;years:Warp Theory is understood. The Far Horizon is ready to leave the solar system.","steps":[
+ {"id":"map","title":"The star map","text":"Every light is a sun with its own worlds. The lines are the ways between them.","keys":"F3","check":"see:galaxy|sailing","point":"tab:galaxy"},
+ {"id":"sail","title":"Leave home","text":"Choose the Far Horizon on the left. Then click the marked star with the right mouse button.","check":"sailing","point":"sail","tag":"Right click"},
+ {"id":"arrive","title":"The first other sun","text":"The ship is on its way. Unknown stars are like dark land: you have to go there to know what they hold.","check":"explored:2"},
+ {"id":"chart","title":"What did they find?","text":"The crew charts the system. When they find something, you decide what happens with it.","check":"charted:2"},
+ {"id":"alarm","title":"Raiders at Earth","text":"Drovane raiders followed our ship home. Your fleet is waiting for you: take command.","check":"see:battle|fought","point":"btn:Take command","do":"pirates"},
+ {"id":"all","title":"Your fleet","text":"Select all your ships at once.","keys":"Ctrl+A","check":"see:allships|fought"},
+ {"id":"attack","title":"Give the order","text":"Click an enemy ship with the right mouse button. Everything you selected attacks it.","check":"see:attack|fought","point":"enemy","tag":"Right click"},
+ {"id":"win","title":"Drive them off","text":"Keep choosing targets, or let your captains fight. The buttons at the bottom right make it go faster.","check":"fought"}
+]}
+]}

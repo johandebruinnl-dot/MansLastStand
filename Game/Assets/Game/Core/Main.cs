@@ -13,9 +13,10 @@ namespace MLS
     /// <summary>Ties the rules, the views, the interface and the sound together.</summary>
     public partial class Main : MonoBehaviour
     {
-        public static Main I; public Database Db; public Game G; public Fx Fx; public Sfx Sfx; public Hud Hud; public EarthView Earth; public SystemView System_; public GalaxyView Galaxy; public DesignView Design; public BattleView Battle; MenuView menu;
-        public string View = "menu"; public bool UserPause, NoFog, CamLock, EdgeScroll = true, AutoPlay; public float CamPitch = 45; public int Speed = 1; public Bot Bot; float autosave; bool busy; public Transform World;
-        public bool Paused => UserPause || G == null || G.Halted || Hud.Blocking || Hud.Open == "research" || View == "design" || busy;
+        public static Main I; public Database Db; public Game G; public Fx Fx; public Sfx Sfx; public Hud Hud; public EarthView Earth; public SystemView System_; public GalaxyView Galaxy; public DesignView Design; public BattleView Battle; MenuView menu; public IntroView Film; /// <summary>The camera belongs to the film; nobody can give orders.</summary>
+        public bool Cinema;
+        public string View = "menu"; public bool UserPause, NoFog, CamLock, EdgeScroll = true, AutoPlay; public float CamPitch = 45; public int Speed = 1; public Bot Bot; float autosave; bool busy; public bool Busy => busy; public Transform World;
+        public bool Paused => Cinema ? false : UserPause || G == null || G.Halted || Hud.Blocking || Hud.Open == "research" || View == "design" || busy;
         static readonly float[] Speeds = { 0, 1, 2, 4 };
 
         IEnumerator Start()
@@ -25,7 +26,23 @@ namespace MLS
         public void Quality(int q) { var a = UniversalRenderPipeline.asset; if (a == null) return; a.renderScale = q == 0 ? 0.72f : 1; a.msaaSampleCount = q == 0 ? 1 : q == 1 ? 2 : 4; a.shadowCascadeCount = q == 0 ? 2 : 4; } public void Full(bool on) { if (on) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow); else Screen.SetResolution(1600, 900, FullScreenMode.Windowed); }
 
         // ---------------------------------------------------------------- games
-        public void NewGame(string difficulty) => StartCoroutine(Open(() => Game.New(Db, difficulty, UnityEngine.Random.Range(1, 99999)), "Building the world"));
+        public void NewGame(string difficulty)
+        {
+            int seed = UnityEngine.Random.Range(1, 99999); bool learn = difficulty == "Tutorial"; void Begin() => StartCoroutine(Open(() => learn ? Game.NewTutorial(Db, seed) : Game.New(Db, difficulty, seed), "Building the world")); bool seen = AutoTest.Running || PlayerPrefs.GetInt("intro", 0) == 1; if (learn || !seen) PlayIntro(Begin); else Begin();
+        }
+        Action afterFilm; public void PlayIntro(Action then) { if (busy || Film != null) return; afterFilm = then; StartCoroutine(OpenFilm()); }
+        IEnumerator OpenFilm()
+        {
+            busy = true; Hud.Loading(" "); yield return null; yield return null; Drop(); menu.Leave(); View = "intro"; Cinema = true; NoFog = true; try { Film = new IntroView(Db, Fx, World); } catch (Exception e) { Debug.LogException(e); } Sfx.Ambient(""); if (Film == null) { busy = false; Hud.Loading(""); EndIntro(); yield break; } Hud.IntroOpen(); Film.Tick(0, 0.02f); yield return null; yield return null; Hud.Loading(""); Cursor.visible = false; Sfx.Music(Film.film.music); busy = false;
+        }
+        void EndIntro()
+        {
+            Film?.Destroy(); Film = null; Cinema = false; NoFog = false; Cursor.visible = true; Hud.IntroClose(); View = ""; if (!AutoTest.Running) { PlayerPrefs.SetInt("intro", 1); PlayerPrefs.Save(); } var a = afterFilm; afterFilm = null; Sfx.Music(""); if (a != null) a(); else ToMenu();
+        }
+        void TickFilm(float dt)
+        {
+            Film.Tick(Time.unscaledDeltaTime, dt); Fx.Draw(dt); Hud.IntroTick(Film); bool skip = Film.T > 0.8f && (In.Key(Key.Space) || In.Key(Key.Escape) || In.Key(Key.Enter) || In.Down(0)); if (Film.Done || skip) EndIntro();
+        }
         public void LoadGame(string save) => StartCoroutine(Open(() => Game.Load(Db, File.ReadAllText(PathOf(save))), "Loading " + save));
         public IEnumerator Open(Func<Game> make, string text)
         {
@@ -35,7 +52,7 @@ namespace MLS
         void Drop() { Battle?.Destroy(); Battle = null; Earth?.Destroy(); System_?.Destroy(); Galaxy?.Destroy(); Design?.Destroy(); Earth = null; System_ = null; Galaxy = null; Design = null; G = null; Fx.Clear(); }
         public void ToMenu() { Drop(); Hud.ResetPanels(); View = "menu"; menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Sfx.Ambient(""); }
         static string Dir { get { string d = Path.Combine(Application.persistentDataPath, AutoTest.Running ? "saves-test" : "saves"); Directory.CreateDirectory(d); return d; } } static string PathOf(string n) => Path.Combine(Dir, n + ".json");
-        public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{G.S.difficulty}, {Ui.Clock(G.S.time)}, {Game.EraNames[G.Era]} Age"); }
+        public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{(G.S.tutorial ? "Tutorial" : G.S.difficulty)}, {Ui.Clock(G.S.time)}, {Game.EraNames[G.Era]} Age"); }
         public List<string> Saves() => new DirectoryInfo(Dir).GetFiles("*.json").OrderByDescending(f => f.LastWriteTime).Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList(); public string SaveInfo(string n) { string p = Path.Combine(Dir, n + ".txt"); return File.Exists(p) ? File.ReadAllText(p) : ""; } public void DeleteSave(string n) { File.Delete(PathOf(n)); File.Delete(Path.Combine(Dir, n + ".txt")); }
 
         // ---------------------------------------------------------------- places
@@ -53,8 +70,8 @@ namespace MLS
 
         void Update()
         {
-            if (Hud == null || menu == null) return; float dt = Mathf.Min(Time.deltaTime, 0.1f); Sfx.Tick(); if (View == "menu") { menu.Tick(dt); Fx.Draw(dt); Hud.Tick(dt); return; } if (G == null || busy) { Hud.Tick(dt); return; }
-            Keys(); if (G == null) return; bool run = !Paused; float gdt = run ? dt * Speeds[Speed] * TestRate : 0; if (run) { if (Bot != null) for (float left = gdt; left > 0; left -= 0.5f) { Bot.Update(); G.Advance(Mathf.Min(0.5f, left)); if (G.Halted) break; } else G.Advance(gdt); } foreach (var e in G.Events) Happen(e); G.Events.Clear(); if (G.S.battle != null && AutoPlay && Battle == null) { if (WatchBattles) StartBattle(); else G.AutoResolve(); } if (G.S.pendingEvent != "" && AutoPlay) G.ChooseEvent(0);
+            if (Hud == null || menu == null) return; float dt = Mathf.Min(Time.deltaTime, 0.1f); Sfx.Tick(); if (View == "menu") { menu.Tick(dt); Fx.Draw(dt); Hud.Tick(dt); return; } if (View == "intro" && Film != null && !busy) { Hud.Tick(dt); TickFilm(dt); return; } if (G == null || busy) { Hud.Tick(dt); return; }
+            Keys(); if (G == null) return; bool run = !Paused; float gdt = run ? dt * Speeds[Speed] * TestRate : 0; if (run) { if (Bot != null) for (float left = gdt; left > 0; left -= 0.5f) { Bot.Update(); G.Advance(Mathf.Min(0.5f, left)); if (G.Halted) break; } else G.Advance(gdt); } if (G.S.tutorial) { Hud.Watch(); G.TickTutorial(dt); } foreach (var e in G.Events) Happen(e); G.Events.Clear(); if (G.S.battle != null && AutoPlay && Battle == null) { if (WatchBattles) StartBattle(); else G.AutoResolve(); } if (G.S.pendingEvent != "" && AutoPlay) G.ChooseEvent(0);
             float vdt = run || View == "design" ? dt * Mathf.Min(Speeds[Speed], 2) : 0; if (Earth != null) Earth.Tick(View == "earth" ? vdt : 0, View == "earth"); switch (View) { case "system": System_.Tick(vdt); break; case "galaxy": Galaxy.Tick(vdt); break; case "design": Design.Tick(dt); break; case "battle": Battle.Tick(Hud.Blocking ? 0 : dt); vdt = Battle.Paused || Hud.Blocking ? 0 : dt * Mathf.Min(2, Battle.Speed); if (Battle.after > 3.2f) { EndBattle(false); return; } break; }
             Fx.Draw(vdt); Hud.Tick(dt); if (run && !AutoPlay) { autosave += dt; if (autosave > 240) { autosave = 0; Save("Autosave"); } }
         }
@@ -68,7 +85,7 @@ namespace MLS
         {
             Earth?.On(e, View == "earth"); switch (e.type)
             {
-                case "built": Sfx.Ui("built"); break; case "unitReady": Sfx.Ui("ready"); break; case "tech": Sfx.Ui("tech"); break; case "era": Sfx.Ui("era"); Hud.Flash(new Color(0.5f, 0.8f, 1, 0.35f)); break; case "goal": Sfx.Ui("goal"); break; case "yard": Sfx.Ui("era"); break; case "shipReady": Sfx.Ui("ready"); break; case "charted": case "find": Sfx.Ui("discovery"); break; case "colony": Sfx.Ui("goal"); break; case "contact": Sfx.Ui("contact"); break; case "alarm": case "warnAttack": Sfx.Ui("alarm"); break; case "battle": Sfx.Ui("alarm"); break; case "signal": Sfx.Ui("signal"); Hud.Flash(new Color(0.8f, 0.05f, 0.3f, 0.5f)); break; case "armada": Sfx.Ui("signal"); Hud.Flash(new Color(0.9f, 0.1f, 0.1f, 0.5f)); Music(); break; case "won": Sfx.Ui("victory"); Music(); break; case "lost": Sfx.Ui("defeat"); break;
+                case "built": Sfx.Ui("built"); break; case "unitReady": Sfx.Ui("ready"); break; case "tech": Sfx.Ui("tech"); break; case "era": Sfx.Ui("era"); Hud.Flash(new Color(0.5f, 0.8f, 1, 0.35f)); break; case "goal": case "tutStep": Sfx.Ui("goal"); break; case "tutPhase": Sfx.Ui("era"); break; case "tutEnd": Sfx.Ui("victory"); break; case "leap": Hud.Flash(new Color(0.9f, 0.95f, 1, 0.85f)); break; case "yard": Sfx.Ui("era"); break; case "shipReady": Sfx.Ui("ready"); break; case "charted": case "find": Sfx.Ui("discovery"); break; case "colony": Sfx.Ui("goal"); break; case "contact": Sfx.Ui("contact"); break; case "alarm": case "warnAttack": Sfx.Ui("alarm"); break; case "battle": Sfx.Ui("alarm"); break; case "signal": Sfx.Ui("signal"); Hud.Flash(new Color(0.8f, 0.05f, 0.3f, 0.5f)); break; case "armada": Sfx.Ui("signal"); Hud.Flash(new Color(0.9f, 0.1f, 0.1f, 0.5f)); Music(); break; case "won": Sfx.Ui("victory"); Music(); break; case "lost": Sfx.Ui("defeat"); break;
             }
         }
         void OnApplicationQuit() { if (G != null && !AutoPlay && !G.Over && G.S.battle == null) Save("Autosave"); }

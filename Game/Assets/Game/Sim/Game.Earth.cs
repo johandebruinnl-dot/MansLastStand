@@ -146,14 +146,14 @@ namespace MLS.Sim
                 var b = S.buildings[i]; var d = Db.Building(b.type);
                 if (!b.done)
                 {
-                    float step = dt / Math.Max(1, d.time) * (b.faction == 0 ? (0.4f + 0.6f * pf) : 1); b.progress += step; b.hp = Math.Min(d.hp, b.hp + d.hp * 0.85f * step);
+                    float step = dt / Math.Max(1, d.time) * (b.faction == 0 ? (0.4f + 0.6f * pf) * Pace : 1); b.progress += step; b.hp = Math.Min(d.hp, b.hp + d.hp * 0.85f * step);
                     if (b.progress >= 1) { b.progress = 1; b.done = true; OnBuilt(b, d); }
                     continue;
                 }
                 if (b.hp < d.hp && now - b.lastHit > 12) b.hp = Math.Min(d.hp, b.hp + d.hp * 0.006f * dt * 2);
                 if (b.queue.Count > 0)
                 {
-                    var ud = Db.Unit(b.queue[0]); b.work += dt / ud.time * (b.faction == 0 ? pf * Mod("unitSpeed") : 1);
+                    var ud = Db.Unit(b.queue[0]); b.work += dt / ud.time * (b.faction == 0 ? pf * Mod("unitSpeed") * Pace : 1);
                     if (b.work >= 1) { b.work = 0; b.queue.RemoveAt(0); var u = AddUnit(ud.id, b.faction, b.pos + (b.rally - b.pos).Norm * (d.size * 2 + 3)); Send(u, Order.Move, b.rally, 0); if (b.faction == 0) Emit("unitReady", u.pos, default, u.id, 0, ud.id); }
                 }
                 if (d.weapon != null)
@@ -353,7 +353,7 @@ namespace MLS.Sim
         public bool Explored(V2 p) => S.explored[F(p.y) * FogN + F(p.x)] != 0;
         void UpdateFog()
         {
-            Array.Clear(visible, 0, visible.Length);
+            Array.Clear(visible, 0, visible.Length); if (AllSeen) { for (int i = 0; i < visible.Length; i++) visible[i] = 1; return; }
             foreach (var b in S.buildings) if (b.faction == 0 || (b.faction < 3 && S.factions[b.faction].pact)) See(b.pos, Db.Building(b.type).sight * (b.done ? 1 : 0.5f));
             foreach (var u in S.units) if (u.faction == 0) See(u.pos, Db.Unit(u.type).sight);
         }
@@ -369,6 +369,7 @@ namespace MLS.Sim
 
         void TickRivals(float dt)
         {
+            if (S.tutorial) return;
             for (int f = 1; f <= 2; f++)
             {
                 var x = S.factions[f]; if (!x.alive) continue; float t = (float)S.time;

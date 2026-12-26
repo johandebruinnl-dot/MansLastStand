@@ -78,15 +78,15 @@ namespace MLS.Sim
 
         void TickSpace(float dt)
         {
-            TickYard(dt);
+            TickYard(dt * Pace);
             for (int i = S.fleets.Count - 1; i >= 0; i--)
             {
                 if (i >= S.fleets.Count) continue; var f = S.fleets[i]; if (f.ships.Count == 0) { DropFleet(f); continue; }
                 if (f.path.Count > 0)
                 {
-                    f.progress += dt / LaneTime(f.sys, f.path[0], f.faction); if (f.progress < 1) continue; f.from = f.sys; f.sys = f.path[0]; f.path.RemoveAt(0); f.progress = 0; f.retreating = false; Arrive(f); if (S.battle != null) return; continue;
+                    f.progress += dt / LaneTime(f.sys, f.path[0], f.faction) * (f.faction == 0 ? Pace : 1); if (f.progress < 1) continue; f.from = f.sys; f.sys = f.path[0]; f.path.RemoveAt(0); f.progress = 0; f.retreating = false; Arrive(f); if (S.battle != null) return; continue;
                 }
-                if (f.faction == 0) Stationed(f, dt);
+                if (f.faction == 0) Stationed(f, dt * Pace);
             }
             if (tick % 5 == 0) TickColonies(0.5f); TickThreat(dt);
         }
@@ -259,6 +259,7 @@ namespace MLS.Sim
         // ---------------------------------------------------------------- the others
         void TickAliens(float dt)
         {
+            if (S.tutorial) return;
             float t = (float)S.time;
             foreach (var d in Db.factions)
             {
@@ -275,6 +276,7 @@ namespace MLS.Sim
         public float ArmadaTime => Diff.armadaTime + S.threatShift; public float ArmadaIn => Math.Max(0, ArmadaTime - (float)S.time);
         void TickThreat(float dt)
         {
+            if (S.tutorial) return;
             float t = (float)S.time; float left = ArmadaTime - t;
             if (!S.signal && (left < 1500 || Has("warp"))) { S.signal = true; Meet(6); Say("Deep space answers our signals. It is not a greeting. A Sarrakh armada is preparing to sail for Earth.", "alarm", "galaxy", 13); Emit("signal"); }
             if (!S.signal || !S.factions[6].alive || S.armadaWave >= 3) { if (S.armadaWave >= 3 && tick % 10 == 0) CheckVictory(); return; }

@@ -52,7 +52,7 @@ namespace MLS
             for (int i = wrecks.Count - 1; i >= 0; i--) { var w = wrecks[i]; w.age += dt; if (w.age > w.life) { Object.Destroy(w.v.gameObject); wrecks.RemoveAt(i); continue; } float sk = Mathf.Max(0, w.age - w.life + w.sink) / w.sink; w.v.transform.localPosition = w.p + Vector3.down * sk * (w.v.model.bounds.max.y + 1); if (active && sk == 0 && Random.value < dt * 5) fx.Smoke(w.p + Vector3.up * 1.4f, 0.9f, new Color(0.05f, 0.05f, 0.05f, 0.5f), 2.4f, new Vector3(0.8f, 2.6f, 0.4f), 3.4f); }
             for (int i = later.Count - 1; i >= 0; i--) { later[i].t -= dt; if (later[i].t <= 0) { var a = later[i].act; later.RemoveAt(i); a(); } }
             if (!active) return; foreach (var x in domes) { var o = bs[x.Key]; x.Value.position = new Vector3(o.pos.x, o.y, o.pos.y); }
-            Camera(dt); Overlay(); ground.Draw();
+            Camera(dt); if (!Main.I.Cinema) Overlay(); ground.Draw();
         }
         void Puff(Transform t, float x, float y, float z, float s, float grey) => fx.Smoke(t.TransformPoint(new Vector3(x, y, z)), s, new Color(grey, grey, grey, 0.5f), 4.2f, new Vector3(1.5f, 2.6f, 0.8f) + Random.insideUnitSphere * 0.4f, 3.6f);
         bool See(V2 p) { var v = Look.Cam.WorldToViewportPoint(new Vector3(p.x, 5, p.y)); return v.z > 0 && v.x > -0.2f && v.x < 1.2f && v.y > -0.3f && v.y < 1.2f; }
@@ -109,14 +109,18 @@ namespace MLS
         }
 
         // ---------------------------------------------------------------- camera and orders
+        /// <summary>How high the rocket is now, for the camera of the opening film.</summary>
+        public float RocketUp => rockets.Count > 0 ? rockets[0].t.position.y - rockets[0].p.y : 0;
         void Camera(float dt)
         {
-            Rockets(dt); float ud = Time.unscaledDeltaTime; bool ui = In.OverUi; var m = In.Pos; float sp = rig.wantDist * 1.05f * ud; Vector3 go = Vector3.zero; if (In.Hold(Key.W) || In.Hold(Key.UpArrow)) go.z += 1; if (In.Hold(Key.S) || In.Hold(Key.DownArrow)) go.z -= 1; if (In.Hold(Key.A) && !In.Ctrl || In.Hold(Key.LeftArrow)) go.x -= 1; if (In.Hold(Key.D) || In.Hold(Key.RightArrow)) go.x += 1;
+            Rockets(dt); if (Main.I.Cinema) { rig.Apply(0); Settle(dt); return; } float ud = Time.unscaledDeltaTime; bool ui = In.OverUi; var m = In.Pos; float sp = rig.wantDist * 1.05f * ud; Vector3 go = Vector3.zero; if (In.Hold(Key.W) || In.Hold(Key.UpArrow)) go.z += 1; if (In.Hold(Key.S) || In.Hold(Key.DownArrow)) go.z -= 1; if (In.Hold(Key.A) && !In.Ctrl || In.Hold(Key.LeftArrow)) go.x -= 1; if (In.Hold(Key.D) || In.Hold(Key.RightArrow)) go.x += 1;
             if (Main.I.EdgeScroll && !In.Off && Application.isFocused) { if (m.x <= 2) go.x -= 1; if (m.x >= Screen.width - 3) go.x += 1; if (m.y <= 2) go.z -= 1; if (m.y >= Screen.height - 3) go.z += 1; } var fl = Quaternion.Euler(0, rig.yaw, 0); rig.wantAt += fl * Vector3.ClampMagnitude(go, 1) * sp; if (In.Down(2)) midFrom = m; if (In.Held(2)) { if (In.Shift) rig.wantYaw += In.Delta.x * 0.25f; else rig.wantAt -= fl * new Vector3(In.Delta.x, 0, In.Delta.y) * rig.dist * 0.0011f; } if (In.Hold(Key.Q)) rig.wantYaw += 80 * ud; if (In.Hold(Key.E)) rig.wantYaw -= 80 * ud;
             if (!ui && In.Scroll != 0) { float od = rig.wantDist; rig.wantDist = Mathf.Clamp(od * Mathf.Pow(0.86f, In.Scroll), rig.min, rig.max); if (In.Scroll > 0 && ground.Ray(Look.Cam.ScreenPointToRay(m), out var q)) rig.wantAt = Vector3.Lerp(rig.wantAt, q, (1 - rig.wantDist / od) * 0.8f); }
-            rig.wantAt.x = Mathf.Clamp(rig.wantAt.x, -340, 340); rig.wantAt.z = Mathf.Clamp(rig.wantAt.z, -340, 340); rig.wantAt.y = Mathf.Max(0, ground.Height(rig.wantAt.x, rig.wantAt.z)); rig.wantPitch = Mathf.Lerp(34, 60, Mathf.InverseLerp(26, 170, rig.wantDist)); if (Main.I.CamLock) rig.wantPitch = Main.I.CamPitch; rig.Apply(ud);
+            rig.wantAt.x = Mathf.Clamp(rig.wantAt.x, -340, 340); rig.wantAt.z = Mathf.Clamp(rig.wantAt.z, -340, 340); rig.wantAt.y = Mathf.Max(0, ground.Height(rig.wantAt.x, rig.wantAt.z)); rig.wantPitch = Mathf.Lerp(34, 60, Mathf.InverseLerp(26, 170, rig.wantDist)); if (Main.I.CamLock) rig.wantPitch = Main.I.CamPitch; rig.Apply(ud); Settle(dt); Mouse(ui, m);
+        }
+        void Settle(float dt)
+        {
             var ct = Look.Cam.transform; var cp = ct.position; float floor = Mathf.Max(0, ground.Height(cp.x, cp.z)) + 4; if (cp.y < floor) ct.position = new Vector3(cp.x, floor, cp.z); if (shake > 0.001f) { shake *= Mathf.Exp(-4 * dt); ct.position += Random.insideUnitSphere * shake * 0.9f; } Shader.SetGlobalFloat("_HazeDensity", 0.00115f * Mathf.Lerp(1.15f, 0.8f, Mathf.InverseLerp(40, 260, rig.dist))); Look.Sun.shadowNormalBias = Mathf.Lerp(0.4f, 1.1f, rig.dist / 260); var rp = UnityEngine.Rendering.Universal.UniversalRenderPipeline.asset; if (rp != null) rp.shadowDistance = Mathf.Clamp(rig.dist * 2.4f + 60, 120, 520);
-            Mouse(ui, m);
         }
 
         public void StartPlacing(string type) { CancelPlacing(); Placing = type; ghost = ModelLib.Spawn(type, 0, root, false); ghost.Override(ghostOk); Sel.Clear(); SelB = 0; }

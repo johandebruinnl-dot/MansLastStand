@@ -1,0 +1,38 @@
+{
+"length": 113,
+"music": "intro",
+"shots": [
+ {"id":"dawn","scene":"dawn","at":0,"len":12,"fadeIn":3,"fadeOut":0.8,"fov":38,"from":[0,0,0,-14,-5,1],"to":[0,30,0,2,3,1],"lines":[
+  {"at":2.5,"len":4.2,"text":"For a hundred thousand years we looked up and wondered."},
+  {"at":7.4,"len":3.8,"text":"Nobody ever answered."}]},
+ {"id":"smoke","scene":"earth","on":"power_coal","free":true,"at":12,"len":6,"fadeIn":0.8,"fov":34,"from":[0,8,0,20,6,42],"to":[0,12,0,46,9,34],"lines":[
+  {"at":0.8,"len":4.4,"text":"Then we lit the furnaces."}]},
+ {"id":"city","scene":"earth","on":"hq","at":18,"len":6,"fadeOut":0.5,"fov":36,"from":[6,4,8,20,14,70],"to":[0,6,4,44,30,128],"lines":[
+  {"at":0.6,"len":4.6,"text":"Coal became steel, and steel became cities."}]},
+ {"id":"march","scene":"earth","on":"column","at":24,"len":4.5,"fadeIn":0.4,"fov":34,"from":[0,3,0,44,10,46],"to":[0,3,0,18,15,52],"cue":[{"at":0,"do":"march"}],"lines":[
+  {"at":0.4,"len":3.8,"text":"We also built tanks."}]},
+ {"id":"front","scene":"earth","on":"front","at":28.5,"len":4.5,"fadeOut":0.4,"fov":36,"from":[4,2,0,14,11,66],"to":[10,3,0,34,15,54],"cue":[{"at":0,"do":"fight"}],"lines":[
+  {"at":0.2,"len":3.9,"text":"Three powers, and only one Earth."}]},
+ {"id":"pad","scene":"earth","on":"spaceport","free":true,"at":33,"len":4.5,"fadeIn":0.5,"fov":36,"from":[0,13,0,60,3,60],"to":[0,17,0,48,2,52],"cue":[{"at":1.9,"do":"launch"}],"lines":[
+  {"at":0.5,"len":3.8,"text":"One of us will be the first to leave it."}]},
+ {"id":"climb","scene":"earth","on":"rocket","free":true,"at":37.5,"len":7.5,"fadeOut":0.7,"fov":38,"from":[0,12,0,60,5,112],"to":[0,-10,0,66,5,120],"cue":[{"at":0,"do":"launch"}],"lines":[]},
+ {"id":"yard","scene":"yard","at":45,"len":12,"fadeIn":0.8,"fadeOut":0.8,"fov":40,"from":[0,2,0,-50,9,205],"to":[8,2,24,-26,6,150],"lines":[
+  {"at":0.8,"len":4.6,"text":"Out there we build what never fitted on the ground."},
+  {"at":6.2,"len":4.8,"text":"Ships of our own design, and new worlds to live on."}]},
+ {"id":"ring","scene":"ring","at":57,"len":12,"fadeIn":1.2,"fadeOut":1,"fov":40,"from":[0,0,0,38,9,240],"to":[0,0,0,8,-3,152],"lines":[
+  {"at":1.4,"len":3.6,"text":"Somebody was here before us."},
+  {"at":6,"len":4.8,"text":"Nobody knows who they were, or where they went."}]},
+ {"id":"wake","scene":"wake","at":69,"len":12,"fadeIn":1.2,"fadeOut":0.25,"fov":40,"from":[0,8,0,-22,7,360],"to":[0,4,-60,12,-4,230],"lines":[
+  {"at":1.2,"len":4.2,"text":"And somebody else heard our first call."},
+  {"at":6.4,"len":4.6,"text":"They did not send an answer. They sent a fleet."}]},
+ {"id":"battle","scene":"battle","at":81,"len":6,"fadeIn":0.05,"fov":42,"side":0.16,"from":[0,0,0,28,14,620],"to":[0,0,0,8,8,500],"lines":[
+  {"at":0.6,"len":17.2,"text":"This is what you have to do.","style":"head"},
+  {"at":3,"len":15,"text":"Build up Earth: iron, power, people","style":"point"}]},
+ {"id":"flag","scene":"battle","on":"flag","at":87,"len":6,"fov":40,"side":0.27,"from":[0,0,0,-60,9,290],"to":[0,0,0,-24,5,230],"lines":[
+  {"at":0,"len":12,"text":"Learn how to leave it","style":"point"},
+  {"at":3,"len":9,"text":"Settle other worlds, and find friends there","style":"point"}]},
+ {"id":"foe","scene":"battle","on":"foe","at":93,"len":6,"fadeOut":0.15,"fov":40,"side":0.24,"from":[0,0,0,-34,-4,190],"to":[0,0,0,-10,5,150],"lines":[
+  {"at":0,"len":6,"text":"Build a fleet, and hold when they come","style":"point"}]},
+ {"id":"title","scene":"dawn","at":99,"len":14,"fadeIn":0.6,"fadeOut":3,"fov":36,"from":[0,40,0,6,2,1],"to":[0,60,0,2,0,1],"lines":[
+  {"at":0,"len":13.6,"text":"title","style":"title"}]}
+]}

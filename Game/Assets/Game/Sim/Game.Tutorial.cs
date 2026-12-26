@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MLS.Sim
+{
+    /// <summary>
+    /// The tutorial: a normal game in which the enemies wait, work goes faster, and a list of steps from tutorial.json is walked through.
+    /// A step is done when its condition is true, however the player got there. Nothing here runs in a normal game.
+    /// </summary>
+    public partial class Game
+    {
+        float Pace => S.tutorial ? Db.tutorial.pace : 1;
+        public TutPhase TutPhase => S.tutorial && S.tutPhase < Db.tutorial.phases.Count ? Db.tutorial.phases[S.tutPhase] : null;
+        public TutStep TutStep { get { var p = TutPhase; return p != null && S.tutStep < p.steps.Count ? p.steps[S.tutStep] : null; } }
+        /// <summary>Answers questions about the screen ("view:system", "open:research"). The interface fills it in; without pictures the answer is no.</summary>
+        public Func<string, bool> Sees; bool tutNext;
+
+        public static Game NewTutorial(Database db, int seed)
+        {
+            var g = New(db, "Easy", seed); g.S.tutorial = true; g.S.messages.Clear(); g.TutEnter(true); return g;
+        }
+        /// <summary>The interface saw the player do something, like turning the camera.</summary>
+        public void TutMark(string k) { if (S.tutorial) Mark("tut:" + k); }
+        public void TutNext() => tutNext = true;
+
+        /// <summary>Called for every picture, also while the clock stands still: a step may be done in a panel or in a battle.</summary>
+        public void TickTutorial(float dt)
+        {
+            var step = TutStep; if (step == null || S.tutEnd || Over) return;
+            foreach (var x in step.stock) TopUp(x.Key, x.Value, dt); // nobody gets stuck for want of metal
+            foreach (var b in S.buildings) if (b.faction == 0 && b.type == "hq") b.hp = Math.Max(b.hp, Db.Building("hq").hp * 0.4f);
+            if (!TutCheck(step.check)) return;
+            TutAdvance();
+        }
+        void TopUp(string good, float to, float dt)
+        {
+            float add = Math.Max(20, to * 0.12f) * dt; var m = Me; float Up(float v) => v >= to ? v : Math.Min(to, v + add);
+            switch (good) { case "metal": m.metal = Up(m.metal); break; case "credits": m.credits = Up(m.credits); break; case "parts": m.parts = Up(m.parts); break; case "exotics": m.exotics = Up(m.exotics); break; case "science": if (S.research != "") m.science = Up(m.science); break; }
+        }
+        void TutAdvance()
+        {
+            tutNext = false; Emit("tutStep", default, default, 0, 0, TutStep.id); S.tutStep++; bool phase = false;
+            if (S.tutStep >= TutPhase.steps.Count) { S.tutStep = 0; S.tutPhase++; phase = true; }
+            if (S.tutPhase >= Db.tutorial.phases.Count) { S.tutPhase = Db.tutorial.phases.Count - 1; S.tutStep = TutPhase.steps.Count - 1; S.tutEnd = true; Emit("tutEnd"); return; }
+            TutEnter(phase);
+        }
+        void TutEnter(bool phase)
+        {
+            if (phase) { Emit("tutPhase", default, default, S.tutPhase); TutDo(TutPhase.@do); }
+            TutDo(TutStep.@do);
+        }
+
+        /// <summary>"a|b" is true when one of them is, "a+b" when both are.</summary>
+        public bool TutCheck(string c)
+        {
+            if (string.IsNullOrEmpty(c)) return false; foreach (var or in c.Split('|')) { bool all = true; foreach (var one in or.Split('+')) if (!TutOne(one)) { all = false; break; } if (all) return true; } return false;
+        }
+        bool TutOne(string c)
+        {
+            int i = c.IndexOf(':'); string k = i < 0 ? c : c.Substring(0, i), v = i < 0 ? "" : c.Substring(i + 1);
+            switch (k)
+            {
+                case "next": return tutNext;
+                case "mark": return S.marks.ContainsKey("tut:" + v);
+                case "see": return Sees != null && Sees(v);
+                case "reach": return S.units.Any(u => u.faction == 0 && V2.Dist(u.pos, S.tutSpot) < 16);
+                case "started": return S.buildings.Count(b => b.faction == 0 && b.type == v) > 0;
+                case "learning": return S.research != "" || S.techs.Count > 0;
+                case "raidover": return S.tutIds.Count > 0 && !S.tutIds.Any(x => UnitById(x) != null);
+                case "ordered": return S.yard.ordered;
+                case "colonyship": return ColonyCount(0) > 0 || S.yard.queue.Any(q => Stats(q.design).colony) || ColonyShip() != null;
+                case "colonyready": return ColonyCount(0) > 0 || ColonyShip() != null;
+                case "sailing": return S.fleets.Any(f => f.faction == 0 && f.path.Count > 0) || S.systems.Any(s => s.id != 0 && s.visited);
+                case "charted": return S.systems.Count(s => s.explored) >= int.Parse(v) && S.pendingEvent == "";
+                case "fought": return S.marks.ContainsKey("tut:pirates") && S.battle == null;
+            }
+            return Check(c);
+        }
+        Fleet ColonyShip() => S.fleets.FirstOrDefault(f => f.faction == 0 && f.ships.Any(s => Stats(s.design).colony));
+
+        // ---------------------------------------------------------------- things the tutorial arranges
+        /// <summary>Orders separated by a semicolon: learn, grow, spot, raid, years, explorer, pirates.</summary>
+        void TutDo(string all)
+        {
+            foreach (var one in (all ?? "").Split(';'))
+            {
+                var c = one.Trim(); if (c == "") continue; int i = c.IndexOf(':'); string k = i < 0 ? c : c.Substring(0, i), v = i < 0 ? "" : c.Substring(i + 1);
+                switch (k)
+                {
+                    case "learn": foreach (var t in v.Split(',')) if (!Has(t)) { Learn(t); S.researchQueue.Remove(t); if (S.research == t) { S.research = ""; S.researchProgress = 0; } } break;
+                    case "grow": foreach (var t in v.Split(',')) Grow(t); break;
+                    case "years": Say(v, "era"); Emit("leap"); break;
+                    case "say": Say(v, "info"); break;
+                    case "spot": S.tutSpot = TutSpot(); break;
+                    case "raid": TutRaid(); break;
+                    case "explorer": { var f = NewFleet(0, 0, v, "explore"); f.ships.Add(TutShip("Pathfinder", "pathfinder", "explore")); break; }
+                    case "pirates": TutPirates(); break;
+                }
+            }
+        }
+        void Grow(string type) { var d = Db.Building(type); if (d.unique && S.buildings.Any(b => b.faction == 0 && b.type == type)) return; if (!FindSpot(0, d, out var at)) return; var b2 = AddBuilding(type, 0, at, true); if (type == "habitat") b2.pop = 60; Emit("built", at, default, b2.id, 0, type); }
+        /// <summary>A place just outside what we know, with iron in the ground if there is some.</summary>
+        V2 TutSpot()
+        {
+            var home = WorldMap.Bases[0]; foreach (var q in Map.deposits.OrderBy(q => V2.Dist(q, home))) { float d = V2.Dist(q, home); if (d > 62 && d < 150 && !Explored(q)) return q; }
+            var dir = (new V2(0, 0) - home).Heading; for (int k = 0; k < 40; k++) { var p = home + V2.FromHeading(dir + (k % 2 == 0 ? 1 : -1) * k * 0.08f) * 85; if (Map.Buildable((int)((p.x + WorldMap.Half) / WorldMap.Cell), (int)((p.y + WorldMap.Half) / WorldMap.Cell))) return p; }
+            return home + V2.FromHeading(dir) * 60;
+        }
+        void TutRaid()
+        {
+            if (S.tutIds.Count > 0) return; var home = WorldMap.Bases[0]; float a = (new V2(0, 0) - home).Heading; var at = home + V2.FromHeading(a) * 95;
+            for (int i = 0; i < 2; i++) { var u = AddUnit("tank", 1, at + new V2(i * 8 - 4, 4 - i * 8)); u.hp *= 0.5f; S.tutIds.Add(u.id); Send(u, Order.AttackMove, home + V2.FromHeading(a) * 58, 0); }
+            S.tutSpot = home + V2.FromHeading(a) * 62; Say("Volkar tanks are coming to our base.", "warn", "earth", -1, at); Emit("warnAttack");
+        }
+        Ship TutShip(string name, string hull, string role) => new Ship { id = S.nextId++, design = SaveDesign(name, hull, AutoFit(hull, role)).id };
+        void TutPirates()
+        {
+            if (S.marks.ContainsKey("tut:pirates") || S.battle != null) return; S.marks["tut:pirates"] = (float)S.time;
+            var a = NewFleet(0, 0, "Home Fleet", "home"); for (int i = 0; i < 5; i++) a.ships.Add(TutShip("Guardian", "corvette", "war")); for (int i = 0; i < 3; i++) a.ships.Add(TutShip("Dart", "interceptor", "war"));
+            var e = NewFleet(5, 0, "Drovane Raiders", "raid"); Grow(e, Strength(a) * 0.5f); if (e.ships.Count == 0) e.ships.Add(new Ship { id = S.nextId++, design = S.designs.First(d => d.faction == 5).id }); Meet(5);
+            StartBattle(0, new List<Fleet> { a }, new List<Fleet> { e }, false);
+        }
+
+        // ---------------------------------------------------------------- skip and end
+        /// <summary>Does what the step asks and goes on, so that a later step never misses something.</summary>
+        public void TutSkip()
+        {
+            var step = TutStep; if (step == null || S.tutEnd) return; string c = step.check.Split('|')[0].Split('+')[0]; var p = c.Split(':'); int n = p.Length > 2 ? int.Parse(p[2]) : 1;
+            switch (p[0])
+            {
+                case "building": for (int g = 0; g < 8 && S.buildings.Count(b => b.faction == 0 && b.done && b.type == p[1]) < n; g++) { var half = S.buildings.FirstOrDefault(b => b.faction == 0 && !b.done && b.type == p[1]); if (half != null) { half.progress = 1; half.done = true; half.hp = Db.Building(half.type).hp; OnBuilt(half, Db.Building(half.type)); continue; } if (!Has(Db.Building(p[1]).tech)) Learn(Db.Building(p[1]).tech); Grow(p[1]); if (p[1] == "spaceport") Me.launched = S.firstLaunch = true; } break;
+                case "unit": while (S.units.Count(u => u.faction == 0 && u.type == p[1]) < n) AddUnit(p[1], 0, WorldMap.Bases[0] + V2.FromHeading(S.units.Count) * 26); break;
+                case "techs": foreach (var t in Db.techs.Where(t => !Has(t.id) && t.era == 1)) if (S.techs.Count < int.Parse(p[1])) Learn(t.id); S.research = ""; S.researchProgress = 0; break;
+                case "raidover": foreach (int id in S.tutIds) { var u = UnitById(id); if (u != null) { S.units.Remove(u); uById.Remove(id); } } break;
+                case "ordered": S.yard.ordered = true; break;
+                case "shipyard": S.yard.ordered = S.yard.done = true; S.yard.progress = 1; break;
+                case "colonyready": if (ColonyShip() == null && ColonyCount(0) == 0) { var f = NewFleet(0, 0, "Colony Ship", "colony"); f.ships.Add(TutShip("Colony Ship", "pathfinder", "colony")); } break;
+                case "colonies": { var b = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")]; if (b.colony == null) b.colony = new Colony { faction = 0, founded = (float)S.time }; var f = ColonyShip(); if (f != null) DropFleet(f); break; }
+                case "explored": { var s = S.systems[SDef(0).links[0]]; s.visited = true; break; }
+                case "charted": foreach (var s in S.systems) if (s.visited) { s.explored = true; s.eventDone = true; } S.pendingEvent = ""; S.pendingEventSys = -1; break;
+                case "fought": if (S.battle != null) AutoResolve(); break;
+            }
+            TutAdvance();
+        }
+        public void TutSkipPhase() { int p = S.tutPhase; for (int g = 0; g < 40 && S.tutPhase == p && !S.tutEnd; g++) TutSkip(); }
+
+        /// <summary>The world stays; from now on it is a normal game in which everybody moves, and the great clock starts here.</summary>
+        public void EndTutorial()
+        {
+            if (!S.tutorial) return; S.tutorial = false; S.tutEnd = false; S.threatShift += (float)S.time;
+            for (int f = 1; f <= 2; f++) { S.factions[f].waveTimer = Diff.rivalFirstWave + (f == 2 ? 150 : 0); S.factions[f].budget += (float)S.time * 1.5f; }
+            for (int i = 5; i <= 6; i++) S.factions[i].raidTimer = 260;
+            while (Objective != null && Check(Objective.check)) S.objective++;
+            Say("From here on the others move too. Good luck.", "goal");
+        }
+    }
+}

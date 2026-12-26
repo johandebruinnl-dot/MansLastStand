@@ -185,6 +185,27 @@ def hivestation():
 @model
 def tradestation():
     m = Model('tradestation'); m.cyl((0, 0, 0), 5, 26, 'hull', seg=32); [(m.ring((0, 0, z), R, 2.2, 'lights', seg=56, sub=14), m.ring((0, 0, z), R, 2.3, 'team', seg=56, sub=14, flat=.2), [m.pipe([(0, 0, z), (math.cos(a) * R, math.sin(a) * R, z)], .7, 'metal', 8) for a in [TAU * k / 5 for k in range(5)]]) for z, R in ((6, 17), (-5, 13))]; m.ball((0, 0, 14), 5, 'glass', cut=0); m.cyl((0, 0, -16), 2, 8, 'dark'); m.ball((0, 0, -20), 2.2, 'glow'); return m
+@model
+def ancientring():
+    """What somebody left behind: eleven curved stones in a circle, one of them broken, around a thin ring that still turns."""
+    m = Model('ancientring'); r = random.Random(41); n = 11; R0, R1 = 47., 60.
+    for k in range(n):
+        a0 = TAU * k / n + .035; a1 = TAU * (k + 1) / n - .035; broken = k == 7
+        if broken: a1 = a0 + (a1 - a0) * .42
+        out = r.uniform(-1.2, 1.8); d = 13 + r.uniform(-1.2, 1.2); q = [a0 + (a1 - a0) * i / 7 for i in range(8)]
+        def P(a, R, y): return (math.cos(a) * (R + out), y, math.sin(a) * (R + out))
+        jag = lambda i: (r.uniform(-2.2, 2.2) if broken and i == 7 else 0)
+        rings = [[P(a, R0 + 1.6, -d / 2), P(a, R0, -d / 2 + 2), P(a, R0, d / 2 - 2), P(a, R0 + 1.6, d / 2), P(a, R1 - 2.4 + jag(i), d / 2 - .8), P(a, R1 + jag(i), d / 2 - 4), P(a, R1 + jag(i), -d / 2 + 4), P(a, R1 - 2.4 + jag(i), -d / 2 + .8)] for i, a in enumerate(q)]
+        m.loft(rings, 'rock', True, .5)
+        for s in (-1, 1): # grooves with a last bit of light, and signs nobody can read
+            y = s * (d / 2 - .15); m.pipe([(math.cos(a) * (R0 + 4 + out), y, math.sin(a) * (R0 + 4 + out)) for a in q[1:-1 if not broken else -3]], .32, 'glow' if k in (0, 1, 2, 5, 9) else 'black', 6, 1.)
+            for j in range(1 if broken else 4):
+                a = a0 + (a1 - a0) * (.2 + .2 * j); c = R0 + 8 + out; m.box((math.cos(a) * c, y, math.sin(a) * c), (1.0, .5, r.choice((2.6, 3.6, 1.6))), 'brass' if (k + j) % 3 else 'glow', .08, rot=(0, 90 - math.degrees(a), 0)); m.box((math.cos(a + .02) * (c + r.uniform(-1.5, 1.5)), y, math.sin(a + .02) * (c + r.uniform(-1.5, 1.5))), (1.6, .5, .5), 'brass', .05, rot=(0, 90 - math.degrees(a), 0))
+    for k in range(26): # what broke off drifts along
+        a = TAU * 7.5 / n + r.uniform(.02, .26); R = r.uniform(46, 66); z = r.uniform(.5, 2.4); m.box((math.cos(a) * R, r.uniform(-9, 9), math.sin(a) * R), (z, z * r.uniform(.6, 1.3), z * r.uniform(.6, 1.4)), 'rock', .2, rot=(r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 90)))
+    m.part('spin'); m.ring((0, 0, 0), 43, .9, 'brass', 'y', 110, 8, flat=1.6); m.ring((0, 0, 0), 41.6, .35, 'glow', 'y', 110, 6)
+    for k in range(22): a = TAU * k / 22; m.box((math.cos(a) * 43, 0, math.sin(a) * 43), (1.6, 3.4, 1.1), 'brass' if k % 2 else 'dark', .12, rot=(0, 90 - math.degrees(a), 0))
+    return m
 if __name__ == '__main__':
     names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for n, f in MODELS.items():

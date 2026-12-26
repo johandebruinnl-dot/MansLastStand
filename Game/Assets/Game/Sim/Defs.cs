@@ -102,11 +102,16 @@ namespace MLS.Sim
     }
 
     /// <summary>All definitions, loaded from the JSON data files.</summary>
+    /// <summary>The tutorial: phases with steps. All words and conditions live in tutorial.json.</summary>
+    public class TutorialDef { public float pace = 2.5f; public string end = ""; public List<TutPhase> phases = new List<TutPhase>(); }
+    public class TutPhase { public string id = "", title = "", text = "", @do = ""; public List<TutStep> steps = new List<TutStep>(); }
+    public class TutStep { public string id = "", title = "", text = "", keys = "", check = "", point = "", tag = "", @do = ""; public Dictionary<string, float> stock = new Dictionary<string, float>(); }
+
     public class Database
     {
         public List<BuildingDef> buildings; public List<UnitDef> units; public List<TechDef> techs; public List<HullDef> hulls;
         public List<ComponentDef> components; public List<FactionDef> factions; public List<SystemDef> galaxy; public List<EventDef> events;
-        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance;
+        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial;
         readonly Dictionary<string, BuildingDef> b = new Dictionary<string, BuildingDef>();
         readonly Dictionary<string, UnitDef> u = new Dictionary<string, UnitDef>();
         readonly Dictionary<string, TechDef> t = new Dictionary<string, TechDef>();
@@ -123,7 +128,7 @@ namespace MLS.Sim
                 components = Json.Read<List<ComponentDef>>(text("components")), factions = Json.Read<List<FactionDef>>(text("factions")),
                 galaxy = Json.Read<List<SystemDef>>(text("galaxy")), events = Json.Read<List<EventDef>>(text("events")),
                 objectives = Json.Read<List<ObjectiveDef>>(text("objectives")), aliens = Json.Read<Dictionary<string, AlienDef>>(text("aliens")),
-                balance = Json.Read<Balance>(text("balance"))
+                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial"))
             };
             foreach (var x in d.buildings) d.b[x.id] = x;
             foreach (var x in d.units) d.u[x.id] = x;

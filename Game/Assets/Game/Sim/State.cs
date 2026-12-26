@@ -65,6 +65,7 @@ namespace MLS.Sim
         public float threatShift; public bool signal, armadaLaunched, landing; public int armadaWave; public float armadaTimer; public int landed; public int wavesBeaten;
         public string result = ""; public string resultText = ""; public bool firstLaunch; public int shipsBuilt, shipsLost, kills, battlesWon;
         public Dictionary<string, float> marks = new Dictionary<string, float>();
+        public bool tutorial, tutEnd; public int tutPhase, tutStep; public V2 tutSpot; public List<int> tutIds = new List<int>();
     }
 
     /// <summary>Things that just happened, for sound and pictures. Never saved.</summary>

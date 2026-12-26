@@ -56,7 +56,7 @@ namespace MLS.Sim
         {
             S.time += Dt; tick++;
             TickEarth();
-            if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f); UpdateFog(); }
+            if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f * Pace); UpdateFog(); }
             TickSpace(Dt);
             if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickObjectives(); }
         }
@@ -145,7 +145,7 @@ namespace MLS.Sim
         public ObjectiveDef Objective => S.objective < Db.objectives.Count ? Db.objectives[S.objective] : null;
         void TickObjectives()
         {
-            var o = Objective; if (o == null || !Check(o.check)) return;
+            if (S.tutorial) return; var o = Objective; if (o == null || !Check(o.check)) return;
             Reward(o.reward); S.objective++; Mark("goal:" + o.id);
             Say("Done: " + o.title + RewardText(o.reward), "goal"); Emit("goal");
         }

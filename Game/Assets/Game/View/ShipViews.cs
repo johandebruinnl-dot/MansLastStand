@@ -53,8 +53,12 @@ namespace MLS
         public void Tick(float dt)
         {
             float ud = Time.unscaledDeltaTime; float bt = Paused ? 0 : Mathf.Min(dt, 0.05f) * Speed; for (float left = bt; left > 0.0001f;) { float st = Mathf.Min(0.034f, left); left -= st; sim.Step(st); foreach (var e in sim.Events) On(e); sim.Events.Clear(); }
-            if (sim.Finished) after += bt; foreach (var v in ships.Values) One(v, bt); Shots(bt); foreach (var p in planets) p.GetChild(0).Rotate(0, -0.25f * bt, 0, Space.Self); Control(ud); Over();
+            if (sim.Finished) after += bt; foreach (var v in ships.Values) One(v, bt); Shots(bt); foreach (var p in planets) p.GetChild(0).Rotate(0, -0.25f * bt, 0, Space.Self); if (Main.I.Cinema) { rig.Apply(0); if (shake > 0.01f) { shake *= Mathf.Exp(-3.5f * ud); Look.Cam.transform.position += Random.insideUnitSphere * shake * 0.6f; } return; } Control(ud); Over();
         }
+        /// <summary>Lets the battle run for a while before anybody looks.</summary>
+        public void Warm(float seconds) { for (float t = 0; t < seconds; t += 0.034f) { sim.Step(0.034f); sim.Events.Clear(); } foreach (var v in ships.Values) { if (v.s.dead) { v.gone = true; v.v.gameObject.SetActive(false); } else Pose(v, 1); } }
+        /// <summary>The largest living ship of a side, for the camera of the opening film.</summary>
+        public Vector3 Where(int side) { SV best = null; foreach (var v in ships.Values) if (v.s.side == side && !v.gone && v.dying < 0 && !v.s.st.hull.@fixed && (best == null || v.s.st.hull.length > best.s.st.hull.length)) best = v; return best == null ? Vector3.zero : best.v.transform.position; }
         /// <summary>From inside a shield you do not look at a wall of hexagons.</summary>
         static bool Inside(Transform b) => b.InverseTransformPoint(Look.Cam.transform.position).magnitude < 1.25f;
         void One(SV v, float dt)
