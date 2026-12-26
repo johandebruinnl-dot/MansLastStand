@@ -181,7 +181,7 @@ namespace MLS.Sim
             }
             else
             {
-                Say($"We lost the battle at {SDef(b.sys).name}. {lost} ships did not come home.", "alarm", "galaxy", b.sys);
+                Say($"We lost the battle at {SDef(b.sys).name}. {(lost == 1 ? "1 ship" : lost + " ships")} did not come home.", "alarm", "galaxy", b.sys);
                 foreach (var f in mine.Where(x => x.ships.Count > 0).ToList()) { if (f.faction != 0) continue; if (b.sys != 0) { int back = f.from >= 0 && f.from != f.sys ? f.from : Route(f.sys, 0).FirstOrDefault(); f.path = new List<int> { back }; f.progress = 0; f.retreating = true; } }
                 foreach (var f in foes.Where(x => x.ships.Count > 0).ToList()) if (f.path.Count == 0 && f.role != "garrison") { if (f.role == "armada" && b.sys == 0) Descend(f); else if (f.role != "armada") Plunder(f); }
             }

@@ -34,7 +34,7 @@ namespace MLS
         }
         void Drop() { Battle?.Destroy(); Battle = null; Earth?.Destroy(); System_?.Destroy(); Galaxy?.Destroy(); Design?.Destroy(); Earth = null; System_ = null; Galaxy = null; Design = null; G = null; Fx.Clear(); }
         public void ToMenu() { Drop(); Hud.ResetPanels(); View = "menu"; menu.Enter(); Hud.MainMenu(); Hud.Show("menu"); Sfx.Music("menu"); Sfx.Ambient(""); }
-        static string Dir { get { string d = Path.Combine(Application.persistentDataPath, "saves"); Directory.CreateDirectory(d); return d; } } static string PathOf(string n) => Path.Combine(Dir, n + ".json");
+        static string Dir { get { string d = Path.Combine(Application.persistentDataPath, AutoTest.Running ? "saves-test" : "saves"); Directory.CreateDirectory(d); return d; } } static string PathOf(string n) => Path.Combine(Dir, n + ".json");
         public void Save(string name) { if (G == null || G.S.battle != null) return; string p = PathOf(name); File.WriteAllText(p + ".tmp", G.Save()); if (File.Exists(p)) File.Delete(p); File.Move(p + ".tmp", p); File.WriteAllText(Path.Combine(Dir, name + ".txt"), $"{G.S.difficulty}, {Ui.Clock(G.S.time)}, {Game.EraNames[G.Era]} Age"); }
         public List<string> Saves() => new DirectoryInfo(Dir).GetFiles("*.json").OrderByDescending(f => f.LastWriteTime).Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList(); public string SaveInfo(string n) { string p = Path.Combine(Dir, n + ".txt"); return File.Exists(p) ? File.ReadAllText(p) : ""; } public void DeleteSave(string n) { File.Delete(PathOf(n)); File.Delete(Path.Combine(Dir, n + ".txt")); }
 

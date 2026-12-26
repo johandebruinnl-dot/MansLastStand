@@ -39,14 +39,14 @@ namespace MLS
         {
             this.g = g; this.fx = fx; sys = g.S.battle.sys; root = new GameObject("Battle").transform; root.SetParent(parent, false); sim = g.OpenBattle(); foreach (var s in sim.Ships) { var v = new SV { s = s, v = ModelLib.Ship(s.st.hull.id, s.st.parts.Select(p => p?.id ?? "").ToList(), s.faction, root) }; v.v.transform.localScale = Vector3.one * (s.st.hull.length / v.v.length); v.last = new float[s.st.parts.Count]; if (s.st.shield > 0) { var c = Look.GlowC[s.faction]; v.bm = Look.Glow("hex", 2, true, c * 1.1f); v.bubble = ModelLib.Shape(ModelLib.Dome, v.bm, v.v.transform, "bubble"); var b = v.v.view.model.bounds; v.bubble.transform.localPosition = b.center; v.bubble.transform.localScale = new Vector3(b.extents.x * 1.35f + 1, b.extents.y * 1.5f + 1, b.extents.z * 1.2f + 1); v.bubble.enabled = false; } ships[s.id] = v; Pose(v, 1); }
             var d = g.SDef(sys); int n = d.bodies.FindIndex(b => b.home); if (n < 0) n = 0; if (d.bodies.Count > 0) { Planet(d.bodies[n].type, new Vector3(-1750, -1150, 2900), 1500); int m = d.bodies.FindIndex(b => b.moonOf == n); if (m >= 0) Planet(d.bodies[m].type, new Vector3(2400, 500, 2600), 210); }
-            rig.Set(new Vector3(0, 0, -120), 24, 24, 640);
+            rig.Set(new Vector3(0, 0, -150), 20, 20, 880);
         }
         void Planet(string type, Vector3 at, float r)
         {
-            var m = new Material(Look.Planet(type)); m.SetVector("_SunPos", new Vector4(-0.55f, 0.45f, -0.5f, 0)); var o = new GameObject(type).transform; o.SetParent(root, false); o.localPosition = at; ModelLib.Shape(ModelLib.Sphere, m, o).transform.localScale = Vector3.one * r; o.GetChild(0).localRotation = Quaternion.Euler(14, 150, 8); float air = m.GetFloat("_RimAmt"); if (air > 0.3f) { var c = m.GetColor("_Rim"); var am = Look.Glow(null, 1, true, new Color(c.r, c.g, c.b, air)); am.SetVector("_P", new Vector4(1.9f, 2.6f, 0, 0)); am.SetVector("_SunPos", new Vector4(-0.55f, 0.45f, -0.5f, 0)); ModelLib.Shape(ModelLib.Sphere, am, o, "air").transform.localScale = Vector3.one * r * 1.06f; }
-            if (type == "ringed") { var rm = Look.Glow("pl_rings", 5, false, Color.white); rm.SetVector("_SunPos", new Vector4(-0.55f, 0.45f, -0.5f, 0)); rm.SetVector("_P", new Vector4(0.62f, 1, r, 0)); } planets.Add(o);
+            var m = new Material(Look.Planet(type)); m.SetVector("_SunPos", new Vector4(-0.25f, 0.5f, -0.65f, 0)); var o = new GameObject(type).transform; o.SetParent(root, false); o.localPosition = at; ModelLib.Shape(ModelLib.Sphere, m, o).transform.localScale = Vector3.one * r; o.GetChild(0).localRotation = Quaternion.Euler(14, 150, 8); float air = m.GetFloat("_RimAmt"); if (air > 0.3f) { var c = m.GetColor("_Rim"); var am = Look.Glow(null, 1, true, new Color(c.r, c.g, c.b, air)); am.SetVector("_P", new Vector4(1.9f, 2.6f, 0, 0)); am.SetVector("_SunPos", new Vector4(-0.25f, 0.5f, -0.65f, 0)); ModelLib.Shape(ModelLib.Sphere, am, o, "air").transform.localScale = Vector3.one * r * 1.06f; }
+            if (type == "ringed") { var rm = Look.Glow("pl_rings", 5, false, Color.white); rm.SetVector("_SunPos", new Vector4(-0.25f, 0.5f, -0.65f, 0)); rm.SetVector("_P", new Vector4(0.62f, 1, r, 0)); } planets.Add(o);
         }
-        public void Enter() { Look.Space(new Vector3(-0.55f, 0.45f, -0.5f), Look.StarColor(g.SDef(sys).star), SystemView.Tint(sys), 1.25f, sys * 0.8f, 1500, 2, 9000); }
+        public void Enter() { Look.Space(new Vector3(-0.25f, 0.5f, -0.65f), Look.StarColor(g.SDef(sys).star), SystemView.Tint(sys), 1.25f, sys * 0.8f, 1500, 2, 9000); }
         Vector3 W(BattleShip s) => new Vector3(s.pos.x, s.y, s.pos.y);
         void Pose(SV v, float k) { var s = v.s; v.at = Vector3.Lerp(v.at, W(s), k); var t = v.v.transform; t.position = v.at; t.rotation = Quaternion.Slerp(t.rotation, Quaternion.Euler(0, s.heading * Mathf.Rad2Deg, s.roll * Mathf.Rad2Deg), k); }
 
@@ -55,6 +55,8 @@ namespace MLS
             float ud = Time.unscaledDeltaTime; float bt = Paused ? 0 : Mathf.Min(dt, 0.05f) * Speed; for (float left = bt; left > 0.0001f;) { float st = Mathf.Min(0.034f, left); left -= st; sim.Step(st); foreach (var e in sim.Events) On(e); sim.Events.Clear(); }
             if (sim.Finished) after += bt; foreach (var v in ships.Values) One(v, bt); Shots(bt); foreach (var p in planets) p.GetChild(0).Rotate(0, -0.25f * bt, 0, Space.Self); Control(ud); Over();
         }
+        /// <summary>From inside a shield you do not look at a wall of hexagons.</summary>
+        static bool Inside(Transform b) => b.InverseTransformPoint(Look.Cam.transform.position).magnitude < 1.25f;
         void One(SV v, float dt)
         {
             if (v.gone) return; var s = v.s; if (v.dying >= 0)
@@ -63,7 +65,7 @@ namespace MLS
                 if (v.dying > 0.25f + L * 0.011f) { var p = v.v.transform.position; fx.SpaceBoom(p, L * 0.22f + 3, s.faction == 6 ? new Color(1.5f, 0.35f, 0.9f) : new Color(1.4f, 0.8f, 0.4f)); for (int i = 0; i < L * 0.12f + 3; i++) fx.Add("fire", new Fx.P { p = p + Random.insideUnitSphere * L * 0.3f, v = Random.onUnitSphere * Random.Range(4f, 26f), s0 = L * 0.05f, s1 = 0.4f, c0 = new Color(1.5f, 0.8f, 0.3f), c1 = Color.clear, life = Random.Range(1f, 3f), rot = i }); Main.I.Sfx.At(L > 60 ? "boom_big" : "boom", p, 1, 1400); Shake(L * 0.03f, p); v.gone = true; v.v.gameObject.SetActive(false); } return;
             }
             Pose(v, 1 - Mathf.Exp(-14 * Mathf.Max(dt, 0.0001f))); v.v.Thrust(s.st.hull.@fixed ? 0 : Mathf.Clamp01(0.2f + 0.8f * s.speed / Mathf.Max(1, s.st.speed)), dt); float hurt = 1 - s.hp / s.st.hp; v.v.view.State(1000, hurt); if (hurt > 0.5f && Random.value < dt * 6) fx.Fire(v.v.transform.TransformPoint(new Vector3(Random.Range(-0.05f, 0.05f), 0.03f, Random.Range(-0.3f, 0.3f)) * v.v.length), s.st.hull.length * 0.035f + 0.6f, 0.6f, Random.insideUnitSphere * 2);
-            var t = sim.Get(s.target); if (t != null) for (int i = 0; i < v.v.weapons.Length; i++) if (v.v.weapons[i] != null) v.v.Aim(i, W(t), dt); if (v.bubble != null) { v.hit -= dt * 1.7f; v.bubble.enabled = v.hit > 0; if (v.hit > 0) { var p = v.bm.GetVector("_P"); p.w = Mathf.Clamp01(v.hit); v.bm.SetVector("_P", p); } }
+            var t = sim.Get(s.target); if (t != null) for (int i = 0; i < v.v.weapons.Length; i++) if (v.v.weapons[i] != null) v.v.Aim(i, W(t), dt); if (v.bubble != null) { v.hit -= dt * 1.7f; v.bubble.enabled = v.hit > 0 && !Inside(v.bubble.transform); if (v.hit > 0) { var p = v.bm.GetVector("_P"); p.w = Mathf.Clamp01(v.hit); v.bm.SetVector("_P", p); } }
         }
         void On(BattleEvent e)
         {
@@ -111,7 +113,7 @@ namespace MLS
         {
             foreach (var v in ships.Values)
             {
-                if (v.gone || v.dying >= 0) continue; var s = v.s; bool sel = Sel.Contains(s.id); var up = Look.Cam.transform.up; float L = s.st.hull.length, h = rig.dist * 0.0045f; var p = v.at + up * (L * 0.22f + 6 + h * 2); float w = Mathf.Max(L * 0.42f, rig.dist * 0.03f); fx.Bar(p, w, s.hp / s.st.hp, s.side == 1 ? new Color(1, 0.26f, 0.18f, 1) : s.faction == 0 ? new Color(0.35f, 0.95f, 0.5f, 1) : new Color(0.9f, 0.85f, 0.35f, 1), h); if (s.st.shield > 0) fx.Bar(p + up * h * 1.7f, w, s.shield / s.st.shield, new Color(0.35f, 0.75f, 1, 1), h * 0.7f); if (sel || Hover == s.id) fx.Spot("mark", v.at, L * 1.1f + 8, sel ? new Color(0.2f, 1.0f, 0.7f, 0.7f) : s.side == 1 ? new Color(1.1f, 0.25f, 0.15f, 0.6f) : new Color(0.6f, 0.6f, 0.6f, 0.4f)); if (sel && s.order == Order.Move) fx.Line("line", v.at, new Vector3(s.goal.x, 0, s.goal.y), h * 0.5f, new Color(0.2f, 0.9f, 0.6f, 0.4f)); if (sel && s.orderTarget != 0 && ships.TryGetValue(s.orderTarget, out var t)) fx.Line("line", v.at, t.at, h * 0.5f, new Color(1, 0.3f, 0.2f, 0.4f));
+                if (v.gone || v.dying >= 0) continue; var s = v.s; bool sel = Sel.Contains(s.id); var up = Look.Cam.transform.up; float L = s.st.hull.length, h = rig.dist * 0.0045f; var p = v.at + up * (L * 0.22f + 6 + h * 2); float w = Mathf.Clamp(L * 0.42f, rig.dist * 0.03f, rig.dist * 0.10f); fx.Bar(p, w, s.hp / s.st.hp, s.side == 1 ? new Color(1, 0.26f, 0.18f, 1) : s.faction == 0 ? new Color(0.35f, 0.95f, 0.5f, 1) : new Color(0.9f, 0.85f, 0.35f, 1), h); if (s.st.shield > 0) fx.Bar(p + up * h * 1.7f, w, s.shield / s.st.shield, new Color(0.35f, 0.75f, 1, 1), h * 0.7f); if (sel || Hover == s.id) { float far = (v.at - Look.Cam.transform.position).magnitude, big = (L * 1.1f + 8) / Mathf.Max(1, far); fx.Spot("mark", v.at, L * 1.1f + 8, (sel ? new Color(0.2f, 1.0f, 0.7f, 0.7f) : s.side == 1 ? new Color(1.1f, 0.25f, 0.15f, 0.6f) : new Color(0.6f, 0.6f, 0.6f, 0.4f)) * Mathf.Clamp01(1.5f - big * 2.2f)); } if (sel && s.order == Order.Move) fx.Line("line", v.at, new Vector3(s.goal.x, 0, s.goal.y), h * 0.5f, new Color(0.2f, 0.9f, 0.6f, 0.4f)); if (sel && s.orderTarget != 0 && ships.TryGetValue(s.orderTarget, out var t)) fx.Line("line", v.at, t.at, h * 0.5f, new Color(1, 0.3f, 0.2f, 0.4f));
             }
         }
         public void Destroy() => Object.Destroy(root.gameObject);

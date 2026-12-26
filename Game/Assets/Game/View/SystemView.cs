@@ -123,7 +123,7 @@ namespace MLS
         void Tags()
         {
             var h = Main.I.Hud; for (int i = 0; i < stars.Count; i++) { if (!Known(i)) continue; var s = g.S.systems[i]; var d = g.SDef(i); string t = d.name; string sub = !s.visited ? (i == 13 ? "Sarrakh Dominion" : "Unvisited") : s.owner > 0 ? g.FDef(s.owner).name : s.bodies.Any(b => b.colony != null && b.colony.faction == 0) ? s.bodies.Count(b => b.colony != null) + " colonies" : i == 0 ? "Home" : s.explored ? "Charted" : $"Survey {Mathf.Min(99, s.survey * 100):0}%"; if (i == 0 && s.bodies.Any(b => b.colony != null && b.colony.faction == 0)) sub = "Home, " + sub; var c = s.owner > 0 ? Look.Team(s.owner) + new Color(0.2f, 0.2f, 0.2f) : s.owner == 0 ? new Color(0.5f, 0.88f, 1) : new Color(0.75f, 0.8f, 0.88f, s.visited ? 1 : 0.6f); h.Tag(Pos(i) + Vector3.down * 4, $"{t}\n<size=12>{sub}</size>", c, 16, -26); }
-            foreach (var x in at) { var f = g.FleetById(x.Key); if (f == null) continue; h.Tag(x.Value + Vector3.up * 3, f.faction == 0 ? f.name : $"{f.name} ({g.Strength(f):0})", f.faction == 0 ? new Color(0.5f, 1, 0.8f) : g.AtWar(f.faction) ? new Color(1, 0.5f, 0.4f) : new Color(1, 0.85f, 0.5f), 13, 20); }
+            foreach (var x in at) { var f = g.FleetById(x.Key); if (f == null) continue; h.Tag(x.Value + Vector3.up * 3, f.faction == 0 ? f.name : $"{f.name} ({g.Strength(f):0})", f.faction == 0 ? new Color(0.5f, 1, 0.8f) : g.AtWar(f.faction) ? new Color(1, 0.5f, 0.4f) : new Color(1, 0.85f, 0.5f), 13, 32); }
         }
         void Input()
         {

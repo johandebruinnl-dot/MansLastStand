@@ -48,7 +48,7 @@ namespace MLS
         /// <summary>Explosion in space: no smoke columns, a flash, a shock ring and glowing pieces.</summary>
         public void SpaceBoom(Vector3 p, float s, Color tint, bool ring = true)
         {
-            Add("flash", new P { p = p, s0 = s * 2, s1 = s * 5, rot = R(0, 6), c0 = new Color(2.6f, 2.2f, 1.8f, 1), c1 = Color.clear, life = 0.22f }); Add("glow", new P { p = p, s0 = s * 7, s1 = s * 4, c0 = tint * 1.3f, c1 = Color.clear, life = 0.7f }); if (ring) Add("ring", new P { p = p, s0 = s * 0.5f, s1 = s * 9, c0 = tint * 1.2f, c1 = Color.clear, life = 1.1f, rot = R(0, 6) }); int n = Mathf.Clamp((int)(6 + s * 0.7f), 6, 30);
+            Add("flash", new P { p = p, s0 = s * 2, s1 = s * 5, rot = R(0, 6), c0 = new Color(2.6f, 2.2f, 1.8f, 1), c1 = Color.clear, life = 0.22f }); Add("glow", new P { p = p, s0 = s * 7, s1 = s * 4, c0 = tint * 1.3f, c1 = Color.clear, life = 0.7f }); float near = Mathf.Clamp01((p - Look.Cam.transform.position).magnitude / (s * 16) - 0.6f); if (ring && near > 0.05f) Add("ring", new P { p = p, s0 = s * 0.5f, s1 = s * 9, c0 = tint * 0.75f * near, c1 = Color.clear, life = 0.9f, rot = R(0, 6) }); int n = Mathf.Clamp((int)(6 + s * 0.7f), 6, 30);
             for (int i = 0; i < n; i++) { var d = Dir; Fire(p + d * s * 0.35f, s * R(0.5f, 1.2f), R(0.5f, 1.4f), d * s * R(0.3f, 1.1f)); Smoke(p + d * s * 0.4f, s * R(0.4f, 0.8f), new Color(0.05f, 0.045f, 0.05f, 0.55f), R(1.2f, 2.8f), d * s * R(0.2f, 0.8f), 2.2f, "dark"); } Sparks(p, Mathf.Clamp((int)(8 + s), 8, 60), s * 3.2f, new Color(1.6f, 0.9f, 0.4f, 1), 0.05f + s * 0.02f, 0); Lamp_(p, new Color(1, 0.7f, 0.4f), s * s * 40, s * 22, 0.7f);
         }
 

@@ -48,7 +48,7 @@ namespace MLS
         }
         public static void Space(Vector3 sunFrom, Color sun, Color nebula, float power = 1.4f, float turn = 0, float shadow = 900, float near = 0.5f, float far = 9000)
         {
-            Light(sunFrom, sun, 2.5f, 0.95f, shadow); Globals(C(0.095f, 0.115f, 0.165f), C(0.070f, 0.080f, 0.110f), C(0.055f, 0.050f, 0.075f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.14f, 0.21f, 0.36f), envSpace, 1.25f);
+            Light(sunFrom, Color.Lerp(sun, C(1.02f, 1.0f, 0.97f), 0.62f), 2.3f, 0.95f, shadow); Globals(C(0.095f, 0.115f, 0.165f), C(0.070f, 0.080f, 0.110f), C(0.055f, 0.050f, 0.075f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.14f, 0.21f, 0.36f), envSpace, 1.25f);
             sky.SetFloat("_Mode", 1); sky.SetColor("_Tint", nebula); sky.SetFloat("_Power", power); sky.SetFloat("_Turn", turn); grade.postExposure.value = 0.25f; grade.contrast.value = 10; grade.saturation.value = 8; bloom.intensity.value = 0.75f; Cam.nearClipPlane = near; Cam.farClipPlane = far; Cam.fieldOfView = 45; Shader.SetGlobalFloat("_FowOn", 0);
         }
         public static void Studio()
@@ -64,7 +64,7 @@ namespace MLS
 
         public static Material Mat(string n, int f)
         {
-            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.45f, 1.45f, 1.2f) : C(1.35f, 1.5f, 1.4f)); return mats[key] = m; }
+            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
             switch (n)
             {
