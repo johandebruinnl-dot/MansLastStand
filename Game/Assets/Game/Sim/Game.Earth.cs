@@ -43,19 +43,21 @@ namespace MLS.Sim
         public string PlacementProblem(string type, V2 pos, int f = 0)
         {
             var d = Db.Building(type); pos = Snap(pos, d.size); Footprint(pos, d.size, out int i0, out int j0);
-            if (d.deposit && !Map.deposits.Any(q => V2.Dist(q, pos) < 9)) return "Mines need a metal deposit";
+            if (Ground(d) != null && !Ground(d).Any(q => V2.Dist(q, pos) < 9)) return d.quarry ? "A quarry needs a rock deposit" : "Mines need a metal deposit";
             for (int j = j0; j < j0 + d.size; j++) for (int i = i0; i < i0 + d.size; i++)
             {
                 if (!Map.Buildable(i, j)) return "The ground is too steep or too wet";
                 if (Paths.block[j * WorldMap.N + i] != 0) return "Something stands here already";
             }
-            if (!d.deposit) foreach (var q in Map.deposits) if (Math.Abs(q.x - pos.x) < d.size * 2 + 5 && Math.Abs(q.y - pos.y) < d.size * 2 + 5) return "Keep the metal deposit free for a mine";
+            if (Ground(d) == null) { foreach (var q in Map.deposits) if (Math.Abs(q.x - pos.x) < d.size * 2 + 5 && Math.Abs(q.y - pos.y) < d.size * 2 + 5) return "Keep the metal deposit free for a mine"; foreach (var q in Map.rocks) if (Math.Abs(q.x - pos.x) < d.size * 2 + 5 && Math.Abs(q.y - pos.y) < d.size * 2 + 5) return "Keep the rocks free for a quarry"; }
             if (f == 0 && !Explored(pos)) return "Explore this place first";
-            float r = Db.balance.buildRadius * (d.deposit ? 1.5f : 1);
+            float r = Db.balance.buildRadius * (Ground(d) != null ? 1.5f : 1);
             if (!S.buildings.Any(b => b.faction == f && b.done && V2.Dist(b.pos, pos) < r)) return "Too far from your base";
             if (S.buildings.Any(b => b.faction != f && Hostile(b.faction, f) && V2.Dist(b.pos, pos) < 60)) return "Too close to the enemy";
             return "";
         }
+        /// <summary>The places this building has to stand on, or null when it can stand anywhere.</summary>
+        public List<V2> Ground(BuildingDef d) => d.deposit ? Map.deposits : d.quarry ? Map.rocks : null;
         public string BuildProblem(string type)
         {
             var d = Db.Building(type); if (!Has(d.tech)) return "Research " + Db.Tech(d.tech).name + " first";
@@ -66,7 +68,7 @@ namespace MLS.Sim
         public string Build(string type, V2 pos)
         {
             var d = Db.Building(type);
-            if (d.deposit) { foreach (var q in Map.deposits) if (V2.Dist(q, pos) < 9) { pos = q; break; } }
+            if (Ground(d) != null) { foreach (var q in Ground(d)) if (V2.Dist(q, pos) < 9) { pos = q; break; } }
             string p = BuildProblem(type); if (p == "") p = PlacementProblem(type, pos); if (p != "") return p;
             Pay(d.Price); var b = AddBuilding(type, 0, Snap(pos, d.size), false); Emit("place", b.pos, default, b.id, 0, type); return "";
         }
@@ -81,7 +83,23 @@ namespace MLS.Sim
         public void Sell(int id)
         {
             var b = BuildingById(id); if (b == null || b.faction != 0 || b.type == "hq") return; var d = Db.Building(b.type);
-            Me.metal += d.metal * 0.5f; Me.credits += d.credits * 0.5f; Emit("sell", b.pos); Remove(b);
+            Me.metal += d.metal * 0.5f; Me.credits += d.credits * 0.5f; Me.rock += d.rock * 0.5f; Emit("sell", b.pos); Remove(b);
+        }
+
+        // ---------------------------------------------------------------- the next level
+        /// <summary>What this building can become, or null when it is as good as it gets.</summary>
+        public LevelDef NextLevel(Building b) { var l = Db.Building(b.type).levels; return b.level - 1 < l.Count ? l[b.level - 1] : null; }
+        public float LevelMult(Building b) => b.level <= 1 ? 1 : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].mult;
+        float LevelPower(Building b) => b.level <= 1 ? 1 : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].power;
+        public string LevelName(Building b) => b.level <= 1 ? Db.Building(b.type).name : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].name;
+        public string UpgradeProblem(int id)
+        {
+            var b = BuildingById(id); if (b == null || b.faction != 0 || !b.done) return "Not now"; var n = NextLevel(b); if (n == null) return "This is the highest level"; if (b.upgrade >= 0) return "The work is under way"; if (!Has(n.tech)) return "Research " + Db.Tech(n.tech).name + " first"; return Missing(n.Price);
+        }
+        public string Upgrade(int id) { string p = UpgradeProblem(id); if (p != "") return p; var b = BuildingById(id); Pay(NextLevel(b).Price); b.upgrade = 0; Emit("place", b.pos, default, b.id, 0, b.type); return ""; }
+        void TickUpgrade(Building b, float dt)
+        {
+            var n = NextLevel(b); if (n == null) { b.upgrade = -1; return; } b.upgrade += dt / n.time; if (b.upgrade < 1) return; b.upgrade = -1; b.level++; b.hp = Db.Building(b.type).hp; Say($"{n.name} is ready. {n.desc}", "build", "earth", -1, b.pos); Emit("built", b.pos, default, b.id, 0, b.type); Mark("level" + b.level);
         }
         void Remove(Building b) { Stamp(b, 0); S.buildings.Remove(b); bById.Remove(b.id); }
 
@@ -94,7 +112,7 @@ namespace MLS.Sim
         public void CancelTrain(int buildingId, int index)
         {
             var b = BuildingById(buildingId); if (b == null || index >= b.queue.Count) return; var d = Db.Unit(b.queue[index]);
-            Me.metal += d.metal; Me.credits += d.credits; Me.parts += d.parts; b.queue.RemoveAt(index); if (index == 0) b.work = 0;
+            Me.Add(d.Price); b.queue.RemoveAt(index); if (index == 0) b.work = 0;
         }
         Unit AddUnit(string type, int f, V2 pos)
         {
@@ -105,29 +123,29 @@ namespace MLS.Sim
 
         // ---------------------------------------------------------------- economy
         public float PowerMade(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p > 0) s += p; } return s; }
-        public float PowerUsed(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p < 0) s -= p; } return s; }
+        public float PowerUsed(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p < 0) s -= p * LevelPower(b); } return s; }
         public float PowerFactor { get { float u = PowerUsed(); return u <= 0 ? 1 : M.Clamp(PowerMade() / u, 0.2f, 1); } }
         public float Population { get { float s = 0; foreach (var b in S.buildings) if (b.faction == 0) s += b.pop; foreach (var y in S.systems) foreach (var o in y.bodies) if (o.colony != null && o.colony.faction == 0) s += o.colony.level * 40; return s; } }
         public float Upkeep;
         float UpkeepNow() { float s = 0; foreach (var f in S.fleets) if (f.faction == 0) s += Strength(f) * Db.balance.fleetUpkeep; s += S.yard.platforms * 1.5f; foreach (var u in S.units) if (u.faction == 0) s += Db.balance.unitUpkeep; return s; }
-        public float ScienceRate, MetalRate, CreditRate, PartsRate, ExoticRate;
+        public float ScienceRate; /// <summary>What comes in each second, without the loads of the barges.</summary>
+        public Cost Flow = new Cost(); public float MetalRate => Flow.metal; public float CreditRate => Flow.credits; public float PartsRate => Flow.parts;
 
         void TickEconomy(float dt)
         {
-            float pf = PowerFactor, metal = 0, credits = 0, science = 0, want = 0, use = 0; var bal = Db.balance; float inc = Diff.playerIncome;
+            float pf = PowerFactor, science = 0, want = 0, use = 0; var bal = Db.balance; float inc = Diff.playerIncome; var flow = new Cost();
             foreach (var b in S.buildings)
             {
                 if (b.faction != 0 || !b.done) continue; var d = Db.Building(b.type);
-                if (d.pop > 0) { float cap = d.pop * Mod("pop"); b.pop = Math.Min(cap, b.pop + bal.popGrowth * dt * (0.3f + b.pop / cap)); credits += b.pop * bal.creditsPerPop; science += b.pop * bal.sciencePerPop; }
+                if (d.pop > 0) { float cap = d.pop * Mod("pop"); b.pop = Math.Min(cap, b.pop + bal.popGrowth * dt * (0.3f + b.pop / cap)); flow.credits += b.pop * bal.creditsPerPop; science += b.pop * bal.sciencePerPop; }
                 float p = d.power < 0 ? pf : 1;
-                metal += d.metalRate * p * (d.deposit ? Mod("mine") : 1); credits += d.creditsRate * p; science += d.scienceRate * p;
+                float lv = LevelMult(b); p *= lv; flow.metal += d.metalRate * p * (d.deposit ? Mod("mine") : 1); flow.rock += d.rockRate * p * Mod("mine"); flow.credits += d.creditsRate * p; science += d.scienceRate * p;
                 if (d.partsRate > 0) { want += d.partsRate * p; use += d.metalUse * p; }
             }
-            float exotics = 0; ColonyIncome(ref metal, ref credits, ref science, ref exotics); TreatyIncome(ref credits, ref science, ref exotics);
-            metal *= inc; credits *= Mod("credits") * inc; science *= Mod("science"); var m = Me; Upkeep = UpkeepNow(); credits -= Upkeep;
-            float canRun = use <= 0 ? 0 : M.Clamp01((m.metal + metal * dt - 60) / (use * dt)); // plants leave a small reserve of metal
-            ScienceRate = science; CreditRate = credits; ExoticRate = exotics; PartsRate = want * canRun; MetalRate = metal - use * canRun;
-            m.metal += MetalRate * dt; m.credits = Math.Max(0, m.credits + credits * dt); m.exotics += exotics * dt; m.parts += PartsRate * dt;
+            ColonyIncome(flow, ref science); TreatyIncome(flow, ref science);
+            flow.metal *= inc; flow.rock *= inc; flow.credits *= Mod("credits") * inc; science *= Mod("science"); var m = Me; Upkeep = UpkeepNow(); flow.credits -= Upkeep;
+            float canRun = use <= 0 ? 0 : M.Clamp01((m.metal + flow.metal * dt - 60) / (use * dt)); // plants leave a small reserve of metal
+            ScienceRate = science; flow.parts = want * canRun; flow.metal -= use * canRun; Flow = flow; for (int g = 0; g < Goods.Count; g++) if (flow[g] != 0) Gain(g, flow[g] * dt);
         }
 
         // ---------------------------------------------------------------- the ground war
@@ -150,6 +168,7 @@ namespace MLS.Sim
                     if (b.progress >= 1) { b.progress = 1; b.done = true; OnBuilt(b, d); }
                     continue;
                 }
+                if (b.upgrade >= 0) TickUpgrade(b, dt * (0.4f + 0.6f * pf) * Pace);
                 if (b.hp < d.hp && now - b.lastHit > 12) b.hp = Math.Min(d.hp, b.hp + d.hp * 0.006f * dt * 2);
                 if (b.queue.Count > 0)
                 {
@@ -416,7 +435,7 @@ namespace MLS.Sim
         bool FindSpot(int f, BuildingDef d, out V2 at)
         {
             var home = WorldMap.Bases[f]; at = home;
-            if (d.deposit) { foreach (var q in Map.deposits.OrderBy(q => V2.Dist(q, home))) if (V2.Dist(q, home) < 190 && PlacementProblem(d.id, q, f) == "") { at = q; return true; } return false; }
+            if (Ground(d) != null) { foreach (var q in Ground(d).OrderBy(q => V2.Dist(q, home))) if (V2.Dist(q, home) < 190 && PlacementProblem(d.id, q, f) == "") { at = q; return true; } return false; }
             bool guard = d.weapon != null; float toC = (new V2(0, 0) - home).Heading;
             for (int k = 0; k < 90; k++)
             {

@@ -53,6 +53,8 @@ namespace MLS
         {
             var m = Get(id); var g = new GameObject(id); g.transform.SetParent(parent, false); var v = g.AddComponent<ModelView>(); v.model = m; v.faction = faction; Fill(v, m, g.transform, faction, shadows); return v;
         }
+        /// <summary>The names of the paint on a hull of a better metal.</summary>
+        static string Skin(string mat, int skin) => skin > 0 && (mat == "hull" || mat == "plate" || mat == "lights") ? mat + skin : mat;
         static void Fill(ModelView v, Model m, Transform t, int faction, bool shadows, string prefix = "")
         {
             foreach (var p in m.parts)
@@ -64,9 +66,9 @@ namespace MLS
         static readonly string[] Style = { "", "", "", "ommi_", "lumen_", "drovane_", "sarrakh_" };
         public static string HullModel(string hull, int faction) { string s = Style[faction] + hull; return Has(s) ? s : hull; }
         /// <summary>A hull with the chosen component on every socket. Everything that does not move is melted together per material, so a battleship costs a dozen draw calls, not hundreds.</summary>
-        public static ShipView Ship(string hull, IList<string> comps, int faction, Transform parent)
+        public static ShipView Ship(string hull, IList<string> comps, int faction, Transform parent, int skin = 0)
         {
-            string id = HullModel(hull, faction); var hm = Get(id); string key = id + "|" + string.Join(",", comps); if (!models.TryGetValue(key, out var m)) models[key] = m = Melt(hm, comps, key); var v = Spawn(key, faction, parent); var s = v.gameObject.AddComponent<ShipView>(); s.view = v; s.length = hm.bounds.size.z; s.weapons = new Transform[comps.Count]; s.slots = new Transform[comps.Count];
+            string id = HullModel(hull, faction); var hm = Get(id); string key = id + "|" + string.Join(",", comps) + (skin > 0 ? "|" + skin : ""); if (!models.TryGetValue(key, out var m)) { models[key] = m = Melt(hm, comps, key); if (skin > 0) foreach (var p in m.parts) for (int i = 0; i < p.mats.Length; i++) p.mats[i] = Skin(p.mats[i], skin); } var v = Spawn(key, faction, parent); var s = v.gameObject.AddComponent<ShipView>(); s.view = v; s.length = hm.bounds.size.z; s.weapons = new Transform[comps.Count]; s.slots = new Transform[comps.Count];
             for (int i = 0; i < comps.Count; i++) if (hm.sockets.TryGetValue("slot" + i, out var k))
             {
                 var g = new GameObject("slot" + i); g.transform.SetParent(v.transform, false); g.transform.localPosition = k.pos; g.transform.localRotation = Quaternion.LookRotation(k.fwd, k.up); g.transform.localScale = Vector3.one * k.scale; s.slots[i] = g.transform; string c = comps[i]; if (string.IsNullOrEmpty(c)) continue; if (c == "chemical" || c == "iondrive" || c == "torch") s.AddFlame(g.transform, c);

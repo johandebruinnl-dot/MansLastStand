@@ -36,7 +36,7 @@ namespace MLS.Sim
         void TopUp(string good, float to, float dt)
         {
             float add = Math.Max(20, to * 0.12f) * dt; var m = Me; float Up(float v) => v >= to ? v : Math.Min(to, v + add);
-            switch (good) { case "metal": m.metal = Up(m.metal); break; case "credits": m.credits = Up(m.credits); break; case "parts": m.parts = Up(m.parts); break; case "exotics": m.exotics = Up(m.exotics); break; case "science": if (S.research != "") m.science = Up(m.science); break; }
+            if (good == "science") { if (S.research != "") m.science = Up(m.science); return; } int g = Goods.Index(good); if (g >= 0) m[g] = Up(m[g]);
         }
         void TutAdvance()
         {
@@ -69,6 +69,11 @@ namespace MLS.Sim
                 case "learning": return S.research != "" || S.techs.Count > 0;
                 case "raidover": return S.tutIds.Count > 0 && !S.tutIds.Any(x => UnitById(x) != null);
                 case "ordered": return S.yard.ordered;
+                case "bargeordered": return Barge() != null || S.yard.queue.Any(q => Stats(q.design).drill > 0);
+                case "bargesent": return KnownWorlds(0) > 0 || S.fleets.Any(f => f.faction == 0 && IsBarge(f) && f.leg != "");
+                case "seen": return S.systems[0].bodies[SDef(0).bodies.FindIndex(b => b.name == v)].known;
+                case "loads": return S.fleets.Where(f => f.faction == 0).Sum(f => f.trips) >= int.Parse(v);
+                case "field": return S.fleets.Any(f => f.faction == 0 && f.goal >= 0 && SDef(f.sys).bodies[f.goal].field);
                 case "colonyship": return ColonyCount(0) > 0 || S.yard.queue.Any(q => Stats(q.design).colony) || ColonyShip() != null;
                 case "colonyready": return ColonyCount(0) > 0 || ColonyShip() != null;
                 case "sailing": return S.fleets.Any(f => f.faction == 0 && f.path.Count > 0) || S.systems.Any(s => s.id != 0 && s.visited);
@@ -77,6 +82,7 @@ namespace MLS.Sim
             }
             return Check(c);
         }
+        Fleet Barge() => S.fleets.FirstOrDefault(f => f.faction == 0 && IsBarge(f));
         Fleet ColonyShip() => S.fleets.FirstOrDefault(f => f.faction == 0 && f.ships.Any(s => Stats(s.design).colony));
 
         // ---------------------------------------------------------------- things the tutorial arranges
@@ -96,6 +102,7 @@ namespace MLS.Sim
                     case "raid": TutRaid(); break;
                     case "rally": { var w = S.buildings.FirstOrDefault(b => b.faction == 0 && b.type == "works"); if (w == null) break; for (int nr = 0; nr < 60; nr++) { var q = w.pos + new V2(0, -1) * (18 + nr % 6 * 3) + new V2(1, 0) * ((nr / 6 % 2 == 0 ? 1 : -1) * (nr / 6 * 6)); if (PlacementProblem("turret", q) != "" || S.buildings.Any(b => V2.Dist(b.pos, q) < Db.Building(b.type).size * 2 + 9)) continue; w.rally = q; foreach (var u in S.units) if (u.faction == 0 && u.type == "tank") Send(u, Order.Move, q + new V2(5, -5), 0); break; } break; }
                     case "explorer": { var f = NewFleet(0, 0, v, "explore"); f.ships.Add(TutShip("Pathfinder", "pathfinder", "explore")); break; }
+                    case "give": foreach (var t in v.Split(',')) { var q = t.Split('='); Gain(Goods.Index(q[0]), float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)); } break;
                     case "pirates": TutPirates(); break;
                 }
             }
@@ -136,10 +143,15 @@ namespace MLS.Sim
                 case "raidover": foreach (int id in S.tutIds) { var u = UnitById(id); if (u != null) { S.units.Remove(u); uById.Remove(id); } } break;
                 case "ordered": S.yard.ordered = true; break;
                 case "shipyard": S.yard.ordered = S.yard.done = true; S.yard.progress = 1; break;
+                case "bargeordered": case "bargesent": case "seen": case "loads": case "field":
+                {
+                    var f = Barge(); if (f == null) { foreach (var q in S.yard.queue.Where(q => Stats(q.design).drill > 0).ToList()) S.yard.queue.Remove(q); f = NewFleet(0, 0, "Barge " + ++S.barges, "mine"); f.ships.Add(TutShip("Mining Barge", "barge", "mine")); }
+                    if (p[0] == "bargeordered") break; int moon = SDef(0).bodies.FindIndex(x => x.name == "Moon"); if (p[0] == "field") { SendTo(f.id, SDef(0).bodies.FindIndex(x => x.field)); break; } if (f.leg == "") SendTo(f.id, moon); if (p[0] == "bargesent") break; Reveal(0, moon, f); if (p[0] == "seen") break; foreach (var x in SDef(0).bodies[moon].dig) Gain(Goods.Index(x.Key), 40 * x.Value); f.trips = Math.Max(f.trips, int.Parse(p[1])); break;
+                }
                 case "colonyready": if (ColonyShip() == null && ColonyCount(0) == 0) { var f = NewFleet(0, 0, "Colony Ship", "colony"); f.ships.Add(TutShip("Colony Ship", "pathfinder", "colony")); } break;
-                case "colonies": { var b = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")]; if (b.colony == null) b.colony = new Colony { faction = 0, founded = (float)S.time }; var f = ColonyShip(); if (f != null) DropFleet(f); break; }
+                case "colonies": { var b = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")]; if (b.colony == null) b.colony = new Colony { faction = 0, founded = (float)S.time }; b.known = true; var f = ColonyShip(); if (f != null) DropFleet(f); break; }
                 case "explored": { var s = S.systems[SDef(0).links[0]]; s.visited = true; break; }
-                case "charted": foreach (var s in S.systems) if (s.visited) { s.explored = true; s.eventDone = true; } S.pendingEvent = ""; S.pendingEventSys = -1; break;
+                case "charted": foreach (var s in S.systems) if (s.visited) { s.explored = true; s.eventDone = true; foreach (var w in s.bodies) w.known |= s.id != 0; } S.pendingEvent = ""; S.pendingEventSys = -1; break;
                 case "fought": if (S.battle != null) AutoResolve(); break;
             }
             TutAdvance();

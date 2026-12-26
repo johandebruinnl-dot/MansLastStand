@@ -28,7 +28,7 @@ namespace MLS.Sim
             g.Map = new WorldMap(TerrainSeed);
             foreach (var f in db.factions) g.S.factions.Add(new Faction { id = f.id, attitude = f.attitude, met = f.kind == "rival" || f.id == 0 });
             var st = db.balance.start; var me = g.Me;
-            me.metal = st["metal"]; me.credits = st["credits"]; me.parts = st["parts"]; me.exotics = st["exotics"];
+            foreach (var x in st) me[Goods.Index(x.Key)] = x.Value;
             g.SetupEarth(); g.SetupGalaxy(); g.RebuildCaches(); g.UpdateFog();
             g.Say("The furnaces are lit. Build, learn, and look up.", "info");
             return g;
@@ -40,6 +40,7 @@ namespace MLS.Sim
         public static Game Load(Database db, string json)
         {
             var g = new Game(db) { S = Json.Read<GameState>(json), Map = new WorldMap(TerrainSeed) };
+            g.Migrate();
             g.RebuildCaches(); g.UpdateFog();
             return g;
         }
@@ -75,21 +76,6 @@ namespace MLS.Sim
         public FactionDef FDef(int f) => Db.factions[f];
         void Mark(string k) { if (!S.marks.ContainsKey(k)) S.marks[k] = (float)S.time; }
 
-        // ---------------------------------------------------------------- money
-        public bool CanPay(Cost c) { var m = Me; return m.metal >= c.metal && m.credits >= c.credits && m.parts >= c.parts && m.exotics >= c.exotics; }
-        public bool Pay(Cost c)
-        {
-            if (!CanPay(c)) return false; var m = Me;
-            m.metal -= c.metal; m.credits -= c.credits; m.parts -= c.parts; m.exotics -= c.exotics; return true;
-        }
-        public string Missing(Cost c)
-        {
-            var m = Me; var l = new List<string>();
-            if (m.metal < c.metal) l.Add($"{Math.Ceiling(c.metal - m.metal)} metal"); if (m.credits < c.credits) l.Add($"{Math.Ceiling(c.credits - m.credits)} credits");
-            if (m.parts < c.parts) l.Add($"{Math.Ceiling(c.parts - m.parts)} parts"); if (m.exotics < c.exotics) l.Add($"{Math.Ceiling(c.exotics - m.exotics)} exotics");
-            return l.Count == 0 ? "" : "Need " + string.Join(", ", l) + " more";
-        }
-
         // ---------------------------------------------------------------- research
         public bool Has(string tech) => string.IsNullOrEmpty(tech) || techSet.Contains(tech);
         readonly HashSet<string> techSet = new HashSet<string>(); readonly Dictionary<string, float> mods = new Dictionary<string, float>();
@@ -103,7 +89,10 @@ namespace MLS.Sim
         public bool EraOpen(int era) => era <= 1 || S.techs.Count(t => Db.Tech(t).era == era - 1) >= 3;
         public int Era { get { int e = 1; for (int i = 2; i <= 5; i++) if (EraOpen(i)) e = i; else break; return e; } }
         public static readonly string[] EraNames = { "", "Industrial", "Electronic", "Space", "Interplanetary", "Interstellar" };
-        public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has); }
+        public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has) && NeedsMet(t); }
+        /// <summary>Some knowledge starts with something you hold in your hand.</summary>
+        public bool NeedsMet(TechDef t) => t.needs == "" || Check(t.needs);
+        public string NeedText(TechDef t) => t.needs.StartsWith("found:") ? "Find " + Goods.Name[Goods.Index(t.needs.Substring(6))] + " first" : "";
         public bool SetResearch(string id)
         {
             if (Has(id)) return false;
@@ -151,10 +140,10 @@ namespace MLS.Sim
             Reward(o.reward); S.objective++; Mark("goal:" + o.id);
             Say("Done: " + o.title + RewardText(o.reward), "goal"); Emit("goal");
         }
-        static string RewardText(Dictionary<string, float> r) => r.Count == 0 ? "" : "  (+" + string.Join(", +", r.Select(x => $"{x.Value:0} {x.Key}")) + ")";
+        static string RewardText(Dictionary<string, float> r) => r.Count == 0 ? "" : "  (+" + string.Join(", +", r.Select(x => $"{x.Value:0} {(Goods.Index(x.Key) < 0 ? x.Key : Goods.Name[Goods.Index(x.Key)])}")) + ")";
         void Reward(Dictionary<string, float> r)
         {
-            foreach (var x in r) switch (x.Key) { case "metal": Me.metal += x.Value; break; case "credits": Me.credits += x.Value; break; case "parts": Me.parts += x.Value; break; case "exotics": Me.exotics += x.Value; break; case "science": Me.science += x.Value; break; }
+            foreach (var x in r) if (x.Key == "science") Me.science += x.Value; else Gain(Goods.Index(x.Key), x.Value);
         }
         public bool Check(string c)
         {
@@ -172,23 +161,12 @@ namespace MLS.Sim
                 case "treaty": return S.factions.Count(f => (f.trade || f.pact) && Db.factions[f.id].kind == "alien") >= n;
                 case "strength": return PlayerStrengthAt(0) >= n;
                 case "won": return S.result == "won";
+                case "found": return S.found.Contains(p[1]);
+                case "known": return KnownWorlds(0) >= n;
+                case "barges": return S.fleets.Count(f => f.faction == 0 && IsBarge(f)) >= n;
+                case "level": return S.buildings.Any(b => b.faction == 0 && b.level >= n);
             }
             return false;
-        }
-
-        // ---------------------------------------------------------------- market
-        public bool HasExchange => S.buildings.Any(b => b.faction == 0 && b.done && b.type == "exchange");
-        /// <summary>Buys (amount above 0) or sells goods. Returns the credits paid or received, 0 when refused.</summary>
-        public float Trade(string good, float amount)
-        {
-            if (!HasExchange) return 0;
-            float unit = good == "metal" ? 0.55f : good == "parts" ? 1.9f : good == "exotics" ? 14f : 0; if (unit == 0) return 0;
-            if (good == "exotics" && !S.factions[3].trade) return 0;
-            float total = Math.Abs(amount) * unit * (amount > 0 ? 1.25f : 0.85f); var m = Me;
-            if (amount > 0) { if (m.credits < total) return 0; m.credits -= total; }
-            else { float have = good == "metal" ? m.metal : good == "parts" ? m.parts : m.exotics; if (have < -amount) return 0; m.credits += total; }
-            if (good == "metal") m.metal += amount; else if (good == "parts") m.parts += amount; else m.exotics += amount;
-            Emit("trade"); return total;
         }
 
         void Finish(string result, string text) { if (Over) return; S.result = result; S.resultText = text; Mark("end"); Say(text, result == "won" ? "goal" : "alarm"); Emit(result); }

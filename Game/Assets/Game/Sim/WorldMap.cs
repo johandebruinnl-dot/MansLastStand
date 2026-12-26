@@ -9,7 +9,8 @@ namespace MLS.Sim
         public const float Half = 400, Cell = 4; public const int N = 200;
         public readonly int seed;
         public static readonly V2[] Bases = { new V2(-228, -218), new V2(236, 214), new V2(248, -196) };
-        public readonly List<V2> deposits = new List<V2>();
+        public readonly List<V2> deposits = new List<V2>(); /// <summary>Places where a quarry can stand.</summary>
+        public readonly List<V2> rocks = new List<V2>();
         readonly bool[] drivable = new bool[N * N], buildable = new bool[N * N];
 
         public WorldMap(int seed)
@@ -74,9 +75,11 @@ namespace MLS.Sim
             }
             var r = new Rng((uint)(seed * 7919 + 13));
             for (int k = 0; k < 500 && deposits.Count < 25; k++) Add(new V2(r.Range(-300, 300), r.Range(-300, 300)), 58);
+            foreach (var b in Bases) { float toC = (new V2(0, 0) - b).Heading; Add(b + V2.FromHeading(toC + 0.62f) * 46, 22, rocks); Add(b + V2.FromHeading(toC - 0.55f) * 52, 22, rocks); Add(b + V2.FromHeading(toC + 2.4f) * 58, 22, rocks); Add(b + V2.FromHeading(toC - 1.7f) * 84, 22, rocks); }
+            for (int k = 0; k < 500 && rocks.Count < 22; k++) Add(new V2(r.Range(-300, 300), r.Range(-300, 300)), 40, rocks);
         }
 
-        void Add(V2 p, float apart = 22)
+        void Add(V2 p, float apart = 22, List<V2> list = null)
         {
             for (int k = 0; k < 60; k++)
             {
@@ -84,9 +87,9 @@ namespace MLS.Sim
                 int i = Ix(q.x), j = Ix(q.y); var c = Center(i, j); bool ok = true;
                 for (int a = -2; a <= 2 && ok; a++) for (int b = -2; b <= 2 && ok; b++) ok = Buildable(i + a, j + b);
                 if (!ok) continue;
-                foreach (var d in deposits) if (V2.Dist(d, c) < apart) { ok = false; break; }
+                foreach (var d in deposits) if (V2.Dist(d, c) < apart) { ok = false; break; } foreach (var d in rocks) if (V2.Dist(d, c) < apart) { ok = false; break; }
                 foreach (var b in Bases) if (V2.Dist(b, c) < 24) ok = false;
-                if (ok) { deposits.Add(c); return; }
+                if (ok) { (list ?? deposits).Add(c); return; }
             }
         }
     }

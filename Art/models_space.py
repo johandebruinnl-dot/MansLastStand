@@ -206,6 +206,41 @@ def ancientring():
     m.part('spin'); m.ring((0, 0, 0), 43, .9, 'brass', 'y', 110, 8, flat=1.6); m.ring((0, 0, 0), 41.6, .35, 'glow', 'y', 110, 6)
     for k in range(22): a = TAU * k / 22; m.box((math.cos(a) * 43, 0, math.sin(a) * 43), (1.6, 3.4, 1.1), 'brass' if k % 2 else 'dark', .12, rot=(0, 90 - math.degrees(a), 0))
     return m
+@model
+def barge():
+    """A working ship: a cabin, a long frame with room for holds on both sides, and a big nose for the drill."""
+    m = Model('barge'); m.lattice((0, 11, 0), (0, -11, 0), 2.4, .2, 'metal', 11); m.box((0, 0, 0), (1.1, 21, 1.1), 'dark', .1); m.box((0, 13.0, .4), (5.6, 5.0, 4.6), 'hull', .5, top=.84, topy=.8); m.box((0, 13.4, 2.9), (3.6, 3.0, 1.6), 'hull', .25, top=.8); m.box((0, 14.75, 3.05), (3.0, .5, .8), 'glass', .06, (-14, 0, 0)); m.box((0, 13.0, 3.85), (2.6, 2.2, .24), 'team', .05); m.box((0, 11.2, .4), (5.9, .8, 4.9), 'warnpaint', .1); m.box((0, 15.9, -.7), (3.2, 1.6, 2.2), 'dark', .2)
+    m.cyl((0, 17.2, -.7), 1.2, 1.6, 'metal', axis='y', seg=28); m.box((0, -12.6, 0), (6.6, 4.6, 5.0), 'hull', .5, top=.86); m.box((0, -10.1, 0), (6.9, .7, 5.3), 'team', .1); m.box((0, -15.2, 0), (4.2, 1.2, 3.4), 'dark', .2)
+    both(lambda s: [m.cyl((s * 4.2, -13, -.6), 1.25, 5.2, 'metal', axis='y', seg=24, bev=.3), m.ring((s * 4.2, -12, -.6), 1.28, .09, 'warnpaint', 'y', sub=6), m.box((s * 3.0, 6.4, 0), (4.6, .5, .5), 'metal', .06), m.box((s * 3.0, -5.6, 0), (4.6, .5, .5), 'metal', .06), m.box((s * 5.1, .4, -.05), (.4, 13.6, .4), 'metal', .05), m.pipe([(s * 2.4, 11.6, -1.8), (s * 4.4, 13.5, -2.8), (s * 4.0, 16.4, -3.2)], .16, 'warnpaint', 8), m.box((s * 2.9, 13.4, 1.0), (.12, 1.8, .6), 'warm', .02), m.box((s * 3.4, -12.6, 1.2), (.14, 3, .7), 'windows', .02)])
+    m.greeble(-2.4, 2.4, -14.2, -11, 2.5, 12, 13, h=(.2, .9), w=(.3, 1.1)); m.greeble(-1.6, 1.6, 10.4, 11.8, 2.8, 5, 14, h=(.2, .6)); m.lattice((1.6, 12.2, 3.9), (1.6, 12.2, 6.6), .4, .05, 'metal', 4, .15); m.ball((1.6, 12.2, 6.8), .14, 'red')
+    m.socket('slot0', (0, -15.8, 0), (0, 0, 1), 1.5); sock(m, 1, (0, -8.4, 1.0), k=1.05); m.socket('slot2', (0, 18.0, -1.83), (0, 0, 1), 1.5); m.socket('slot3', (-2.95, .4, -1.85), (0, 0, 1), 4.1); m.socket('slot4', (2.95, .4, -1.85), (0, 0, 1), 4.1); return m
+@model
+def asteroids():
+    """A piece of an asteroid field: a few mountains and a lot of gravel."""
+    from mathutils import noise as N; m = Model('asteroids'); r = random.Random(23)
+    def stone(c, s, mat, sub=3):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); q = V((r.uniform(0, 50), r.uniform(0, 50), r.uniform(0, 50))); sc = (r.uniform(.8, 1.35), r.uniform(.7, 1.1), r.uniform(.6, 1.0))
+        for v in bm.verts:
+            p = v.co.normalized(); d = 1 + .55 * N.noise(p * 1.1 + q) + .22 * N.noise(p * 2.9 + q); k = N.cell_vector(p * 1.6 + q); d -= .18 * abs(p.dot(k - V((.5, .5, .5)))); v.co = V((c[0] + p.x * d * s * sc[0], c[1] + p.y * d * s * sc[1], c[2] + p.z * d * s * sc[2]))
+        m._add(bm, mat)
+    big = [((0, 0, 0), .42, 'rock'), ((.95, .35, .12), .24, 'ore'), ((-.8, .55, -.1), .27, 'rock'), ((-.35, -.95, .15), .2, 'rock'), ((.65, -.8, -.12), .17, 'ore'), ((1.45, -.3, 0), .13, 'rock'), ((-1.4, -.35, .08), .16, 'ore')]
+    for c, s, mat in big: stone(c, s, mat, 4)
+    for k in range(70): a = r.uniform(0, TAU); R = r.uniform(.45, 2.0); stone((math.cos(a) * R, math.sin(a) * R, r.gauss(0, .16)), r.choice((.03, .04, .05, .07, .09)), r.choice(('rock', 'rock', 'ore')), 2)
+    for c, s in (((.18, -.3, .3), .06), ((-.7, .4, .13), .05), ((.92, .2, .3), .045)): stone(c, s, 'crystal', 2)
+    return m
+@comp
+def drill(m):
+    z = .75; m.box((0, .1, .35), (.9, .7, .7), 'dark', .1); m.cyl((0, .1, z), .95, .6, 'dark', axis='y', seg=28); m.cyl((0, .6, z), .72, .6, 'metal', axis='y', seg=28); m.part('spin', (0, .9, z)); m.cyl((0, 1.5, z), .74, 1.5, 'metal', .34, 'y', 28); m.cyl((0, 2.6, z), .34, .9, 'metal', .03, 'y', 20)
+    for k in range(3): m.pipe([(math.cos(TAU * (k / 3 + i / 9)) * (.80 - .068 * i), .85 + i * .23, z + math.sin(TAU * (k / 3 + i / 9)) * (.80 - .068 * i)) for i in range(10)], .11, 'warnpaint' if k == 0 else 'dark', 7, .05)
+@comp
+def hold(m):
+    for k, mat in enumerate(('hull', 'team', 'hull')): m.box((0, -1.02 + k * 1.02, .45), (.9, .97, .9), mat, .06); [m.box((0, -1.02 + k * 1.02 + q, .45), (.93, .055, .93), 'dark', .01) for q in (-.29, 0, .29)]
+    m.box((0, 0, .915), (.25, 3.0, .04), 'plate', .01); m.box((0, 0, -.015), (.25, 3.0, .04), 'plate', .01)
+@comp
+def starplate(m): [m.prism([(-.62, -.5), (.62, -.5), (.44, .5), (0, .72), (-.44, .5)], .3, 'pearl' if (x + y) % 2 else 'plate', (x * 1.0, y * 1.02 - 1.0, .22 + .06 * ((x + y) % 2)), bev=.05) for x in (-1, 0, 1) for y in range(3)]; m.box((0, 0, .05), (3.1, 3.2, .1), 'dark', .03); [m.box((x, 0, .3), (.06, 2.9, .1), 'glow', .01) for x in (-.5, .5)]
+@comp
+def lattice(m):
+    m.cyl((0, 0, .25), 1.15, .5, 'dark', .95); m.ball((0, 0, 1.25), .34, 'crystal', (1, 1, 1.3), 6); [m.ring((0, 0, 1.25), .95 + .0 * k, .05, 'brass', 'z', 40, 6, (k * 60 + 30, 0, k * 60)) for k in range(3)]; [m.pipe([(math.cos(a) * .9, math.sin(a) * .9, .45), (math.cos(a) * 1.15, math.sin(a) * 1.15, 1.25), (math.cos(a) * .5, math.sin(a) * .5, 2.0)], .06, 'glow', 6) for a in [TAU * k / 6 for k in range(6)]]
 if __name__ == '__main__':
     names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for n, f in MODELS.items():

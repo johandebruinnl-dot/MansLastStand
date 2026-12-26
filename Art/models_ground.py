@@ -187,6 +187,51 @@ def deposit():
     m = Model('deposit'); r = random.Random(8)
     for k in range(13): a = r.uniform(0, TAU); R = r.uniform(0, 5.2); s = r.uniform(.5, 1.4); m.ball((math.cos(a) * R, math.sin(a) * R, .1), s, 'ore', (r.uniform(.8, 1.3), r.uniform(.8, 1.3), r.uniform(.6, 1.2)), 7, (r.uniform(0, 90), r.uniform(0, 90), 0))
     return m
+def boulder(m, r, c, s, mat='rock', flat=.8): m.ball(c, s, mat, (r.uniform(.8, 1.3), r.uniform(.8, 1.3), r.uniform(.6, 1.) * flat), 8, (r.uniform(0, 90), r.uniform(0, 90), r.uniform(0, 90)))
+@model
+def rocks():
+    """A place where a quarry can stand: grey slabs that come out of the grass."""
+    m = Model('rocks'); r = random.Random(17)
+    for k in range(9): a = TAU * k / 9 + r.uniform(-.2, .2); R = r.uniform(1.2, 4.6); h = r.uniform(1.2, 3.4); m.box((math.cos(a) * R, math.sin(a) * R, h * .32), (r.uniform(1.2, 2.6), r.uniform(1.0, 2.0), h), 'rock', .22, (r.uniform(-22, 22), r.uniform(-22, 22), r.uniform(0, 180)), top=r.uniform(.5, .8))
+    for k in range(16): a = r.uniform(0, TAU); R = r.uniform(1, 6); boulder(m, r, (math.cos(a) * R, math.sin(a) * R, .1), r.uniform(.3, .9))
+    return m
+@model
+def quarry():
+    """A rock face cut in steps, a digger, a crusher and a belt to the heap."""
+    m = Model('quarry'); r = random.Random(5); z = .25; m.box((0, 0, -.1), (11.6, 11.6, .7), 'concrete', .12)
+    for k, (d, h) in enumerate(((4.6, 1.5), (3.4, 3.0), (2.2, 4.4), (1.1, 5.6))): # steps, along the back and the left
+        for i in range(6): x = -5.6 + i * 1.9 + .9; m.box((x, -5.7 + d / 2, z + h / 2), (1.94, d + r.uniform(-.35, .35), h + r.uniform(-.2, .2)), 'rock', .12, (0, 0, r.uniform(-3, 3)), top=.97)
+        for i in range(3): y = -1.6 + i * 1.9; q = d * (.85 - .18 * i); m.box((-5.7 + q / 2, y, z + h * (.92 - .22 * i) / 2), (q, 1.94, h * (.92 - .22 * i)), 'rock', .12, (0, 0, r.uniform(-3, 3)), top=.97)
+    for k in range(14): boulder(m, r, (r.uniform(-2.6, 3.8), r.uniform(-1.0, .4), z + .1), r.uniform(.2, .5))
+    m.box((3.9, 1.0, z + 1.5), (2.6, 3.0, 3.0), 'sheet', .1, top=.92); m.box((3.9, 1.0, z + 3.1), (2.9, 3.3, .3), 'team', .05); m.box((3.9, -.5, z + 3.6), (1.9, 1.5, 1.4), 'dark', .1, top=1.5); m.box((5.22, 1.2, z + 1.8), (.08, 1.8, .7), 'warm', .02); stack(m, 5.1, 2.9, z, .22, 4.4)
+    m.box((1.5, 3.1, z + 1.75), (5.6, .8, .22), 'black', .03, (0, 22, 0)); [m.box((1.5, 3.1 + s * .46, z + 1.8), (5.7, .1, .36), 'team', .03, (0, 22, 0)) for s in (-1, 1)]; [m.pipe([(x, 3.1 + s * .4, z), (x, 3.1 + s * .4, z + h)], .07, 'metal', 6) for x, h in ((3.4, .9), (1.2, 1.8), (-.6, 2.5)) for s in (-1, 1)]
+    m.ball((-2.2, 3.4, z), 1.9, 'rock', (1.15, 1.1, .95), 12, cut=0); [boulder(m, r, (-2.2 + r.gauss(0, 1.1), 3.4 + r.gauss(0, 1.1), z + .2), r.uniform(.2, .45)) for _ in range(10)]
+    # the digger
+    m.box((.4, -.9, z + .3), (2.4, .5, .55), 'track', .12); m.box((.4, .7, z + .3), (2.4, .5, .55), 'track', .12); m.box((.2, -.1, z + 1.05), (1.9, 1.5, .9), 'warnpaint', .1); m.box((.5, .25, z + 1.8), (1.0, .8, .8), 'glass', .08, top=.85); m.pipe([(.7, -.6, z + 1.3), (.2, -1.6, z + 3.2), (-.3, -2.7, z + 2.2)], .16, 'warnpaint', 8); m.box((-.35, -2.9, z + 1.9), (.8, .5, .7), 'dark', .06, (25, 0, 10)); lamp(m, 5.2, -4.9 + 7.0, z, 2.6); return m
+def silo(m, x, y, z, r, h): m.cyl((x, y, z + h / 2), r, h, 'hull', seg=26); m.ball((x, y, z + h), r, 'hull', (1, 1, .5), 26, cut=0); m.ring((x, y, z + h * .72), r + .02, .07, 'team', seg=26, sub=6); [m.ring((x, y, z + h * q), r + .01, .04, 'dark', seg=26, sub=5) for q in (.2, .45)]
+# what is added when a mine, a quarry or a plant goes up a level; it stands in the free corners of the building
+@model
+def mine_l2(): m = Model('mine_l2'); z = .36; silo(m, 4.3, .4, z, 1.0, 4.6); silo(m, 4.3, -4.4, z, 1.0, 3.8); m.pipe([(4.3, .4, z + 5.1), (4.3, .4, z + 5.8), (1.2, 0, z + 6.6)], .2, 'metal', 10); m.box((-3.9, -3.6, z + 1.0), (2.6, 2.6, 2.0), 'hull', .1); m.box((-3.9, -3.6, z + 2.1), (2.7, 2.7, .25), 'team', .05); m.greeble(-4.8, -3, -4.6, -2.6, z + 2.2, 7, 3, h=(.3, 1.1), w=(.3, .8)); m.pipe([(-2.7, -3.6, z + .9), (-1.4, -1.6, z + .9)], .24, 'rust', 10); return m
+@model
+def mine_l3():
+    m = Model('mine_l3'); z = .36; m.lattice((-3.9, -3.6, z + 2.2), (-3.9, -3.6, z + 9.0), 1.5, .1, 'team', 7, .8); m.cyl((-3.9, -3.6, z + 9.2), .8, .5, 'dark'); m.ball((-3.9, -3.6, z + 9.7), .3, 'glow'); m.ring((0, 0, z + 1.25), 2.1, .16, 'glow', seg=36); m.ring((0, 0, z + 9.7), 2.0, .14, 'glow', seg=36); m.box((0, 0, z + 11.7), (2.2, 2.2, .7), 'hull', .12); m.box((0, 1.15, z + 11.7), (1.6, .08, .34), 'glow', .02)
+    [m.pipe([(sx * 1.1, sy * 1.1, z + 10), (sx * 3.6, sy * 3.6, z + .4)], .09, 'glow', 6) for sx, sy in ((1, 1), (-1, 1))]; return m
+@model
+def quarry_l2():
+    m = Model('quarry_l2'); z = .25; m.lattice((-4.6, -4.4, z + 5.5), (-4.6, -4.4, z + 11.5), .9, .08, 'warnpaint', 7); m.lattice((-6.0, -4.9, z + 11.3), (2.6, -1.7, z + 11.3), .7, .06, 'warnpaint', 10); m.box((-5.6, -4.75, z + 10.8), (1.1, .9, .8), 'dark', .06, (0, 0, 20)); m.box((-4.1, -4.2, z + 10.6), (.8, .8, .8), 'glass', .06, (0, 0, 20)); m.pipe([(1.4, -2.15, z + 11.1), (1.4, -2.15, z + 4.4)], .035, 'metal', 5); m.box((1.4, -2.15, z + 3.9), (1.2, .9, .8), 'rock', .06, (0, 0, 12)); silo(m, 4.6, 4.6, z, .85, 3.4); return m
+@model
+def quarry_l3():
+    m = Model('quarry_l3'); z = .25; r = random.Random(9)
+    for i in range(3):
+        for j in range(3 - i): m.box((-4.9 + (j + i * .5) * 1.25, 4.9, z + .42 + i * .82), (1.15, 1.3, .76), 'rock', .05, (0, 0, r.uniform(-2, 2)))
+    m.box((1.6, 5.0, z + .5), (2.4, 1.1, 1.0), 'hull', .08); m.box((1.6, 5.0, z + 1.1), (2.5, 1.2, .2), 'team', .04); m.part('spin', (1.6, 5.0, z + 1.6)); m.cyl((1.6, 5.0, z + 1.6), 1.0, .12, 'metal', seg=36); m.ring((1.6, 5.0, z + 1.6), 1.0, .06, 'glow', seg=36, sub=6); [m.box((1.6 + math.cos(a) * 1.05, 5.0 + math.sin(a) * 1.05, z + 1.6), (.16, .16, .14), 'dark', .01, (0, 0, math.degrees(a))) for a in [TAU * k / 14 for k in range(14)]]; m.part('body'); m.box((4.0, 1.0, z + 3.5), (2.0, 2.0, .5), 'hull', .1); m.box((4.0, 2.02, z + 3.5), (1.6, .08, .26), 'glow', .01); return m
+@model
+def factory_l2():
+    m = Model('factory_l2'); z = .56; m.box((-1.2, .6, z + 7.0), (4.2, 8.2, 1.9), 'hull', .15); m.box((-1.2, .6, z + 7.95), (4.3, 8.3, .3), 'team', .05); m.box((-1.2, .6, z + 7.0), (4.26, 7.2, .7), 'windows', .02); [m.cyl((-1.2, -2.4 + k * 2.0, z + 8.4), .62, .7, 'metal', seg=24) for k in range(4)]; [m.cyl((-1.2, -2.4 + k * 2.0, z + 8.78), .5, .1, 'black', seg=20) for k in range(4)]; m.pipe([(5, 6.3, z + 1.8), (5, 6.3, z + 7.2), (1.0, 4.4, z + 7.2)], .3, 'rust', 12); return m
+@model
+def factory_l3():
+    m = Model('factory_l3'); z = .56; m.box((-1.2, 3.4, z + 10.2), (3.2, 2.6, 4.4), 'hull', .18, top=.86); m.box((-1.2, 4.6, z + 10.8), (2.2, .2, .9), 'glass', .04); m.box((-1.2, 3.4, z + 12.5), (3.0, 2.4, .3), 'team', .06); m.lattice((-1.2, 3.4, z + 12.6), (-1.2, 3.4, z + 16.4), .7, .06, 'metal', 6, .2); m.ball((-1.2, 3.4, z + 16.6), .22, 'glow')
+    [m.ring((5, -5.4 + k * 3, z + 2.2), 1.33, .1, 'glow', seg=30, sub=6) for k in range(4)]; [m.box((-6.45, -4.6 + k * 2.3, z + 2.4), (.35, .3, 4.8), 'glow', .03) for k in range(5)]; m.box((6.3, 0, z + 5.0), (1.0, 12.6, .5), 'metal', .06); [m.pipe([(6.3, y, z + 5.2), (6.0, y + .4, z + 6.8), (5.0, y + .9, z + 6.0)], .16, 'warnpaint', 8) for y in (-4.4, -1.2, 2.2)]; return m
 if __name__ == '__main__':
     names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for n, f in MODELS.items():

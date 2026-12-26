@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace MLS.Sim
 {
-    public class Faction
+    public class Faction : Purse
     {
-        public int id; public float metal, credits, parts, exotics, science; public float attitude; public bool alive = true;
+        public int id; public float science; public float attitude; public bool alive = true;
         public bool met, pact, trade, ally; public float peaceUntil; public int gifts; public float raceProgress; public bool launched;
         // computer players
         public float budget, buildTimer, waveTimer; public int waves; public float raidTimer; public float strength = 1;
@@ -15,7 +15,8 @@ namespace MLS.Sim
     {
         public int id; public string type; public int faction; public V2 pos; public float hp; public float progress; public bool done;
         public List<string> queue = new List<string>(); public float work; public V2 rally; public float cooldown, lastHit = -99; public int target;
-        public float pop; public float heading;
+        public float pop; public float heading; public int level = 1; /// <summary>Work on the next level, 0 to 1; below 0 when nobody works on it.</summary>
+        public float upgrade = -1;
     }
 
     public enum Order { Idle, Move, AttackMove, Attack, Hold }
@@ -29,7 +30,7 @@ namespace MLS.Sim
 
     public class Shot { public int target; public V2 from, to; public float eta, dmg, splash; public string kind; public int faction; public float antiAir = 1; public bool atBuilding; }
 
-    public class Design { public int id; public string name, hull; public List<string> parts = new List<string>(); public int faction; public bool retired; }
+    public class Design { public int id; public string name, hull; public List<string> parts = new List<string>(); public int faction; public bool retired; public int skin; }
     public class Ship { public int id, design; public float hp = 1; }
 
     public class Fleet
@@ -37,10 +38,13 @@ namespace MLS.Sim
         public int id, faction; public string name; public List<Ship> ships = new List<Ship>();
         public int sys; public List<int> path = new List<int>(); public float progress; // 0..1 along the lane to path[0]
         public int colonize = -1; public float work; public string role = ""; public int from = -1; public bool retreating;
+        /// <summary>Flights inside one star system. site: the world it is at, -1 is home. goal: where it works. leg: out, survey, dig or home.</summary>
+        public int site = -1, goal = -1; public string leg = ""; public float trip; public Cost load = new Cost(); public int trips;
     }
 
     public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded; }
-    public class Body { public Colony colony; }
+    public class Body { public Colony colony; /// <summary>Has anybody been there? Until then nobody knows what is in the ground.</summary>
+        public bool known; public float dug; }
     public class SystemState
     {
         public int id; public int owner = -1; public bool explored, visited, eventDone; public float survey; public List<Body> bodies = new List<Body>();
@@ -54,7 +58,7 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 1; public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
+        public int version = 2; public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
         public List<Faction> factions = new List<Faction>();
         public List<Building> buildings = new List<Building>(); public List<Unit> units = new List<Unit>(); public List<Shot> shots = new List<Shot>();
         public List<string> techs = new List<string>(); public string research = ""; public float researchProgress; public List<string> researchQueue = new List<string>();
@@ -63,9 +67,9 @@ namespace MLS.Sim
         public int objective; public List<Message> messages = new List<Message>();
         public PendingBattle battle; public string pendingEvent = ""; public int pendingEventSys = -1;
         public float threatShift; public bool signal, armadaLaunched, landing; public int armadaWave; public float armadaTimer; public int landed; public int wavesBeaten;
-        public string result = ""; public string resultText = ""; public bool firstLaunch; public int shipsBuilt, shipsLost, kills, battlesWon;
+        public string result = ""; public string resultText = ""; public bool firstLaunch; public int barges, shipsBuilt, shipsLost, kills, battlesWon;
         public Dictionary<string, float> marks = new Dictionary<string, float>();
-        public bool tutorial, tutEnd; public int tutPhase, tutStep; public V2 tutSpot; public List<int> tutIds = new List<int>();
+        public List<string> found = new List<string>(); public bool tutorial, tutEnd; public int tutPhase, tutStep; public V2 tutSpot; public List<int> tutIds = new List<int>();
     }
 
     /// <summary>Things that just happened, for sound and pictures. Never saved.</summary>

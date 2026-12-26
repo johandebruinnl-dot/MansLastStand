@@ -66,6 +66,7 @@ namespace MLS
         {
             string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
+            int skin = n[n.Length - 1] - '0'; if (skin == 1 || skin == 2) n = n.Substring(0, n.Length - 1); else skin = 0; // a hull of exotic alloy or of starsteel
             switch (n)
             {
                 case "hull": col = Paint[f]; metal = 0.45f; smooth = 0.62f; break;
@@ -88,6 +89,7 @@ namespace MLS
                 case "lights": col = Paint[f]; metal = 0.45f; smooth = 0.62f; em = f == 6 ? C(1.8f, 0.1f, 0.5f) : f == 5 ? C(2.4f, 0.9f, 0.2f) : C(2.4f, 1.9f, 1.2f); mode = 2; break; case "warnpaint": col = C(0.80f, 0.44f, 0.03f); metal = 0.1f; smooth = 0.7f; break;
                 case "bark": col = C(0.16f, 0.115f, 0.075f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.6f; bump = 1.6f; break; case "rock": col = C(0.36f, 0.33f, 0.29f); t = "concrete"; metal = 0; smooth = 0.4f; scale = 0.3f; bump = 1.5f; break;
             }
+            if (skin == 1) { float l = (col.r + col.g + col.b) / 3; col = C(l * 0.86f, l * 0.98f, l * 1.22f); metal = 0.75f; smooth = 0.85f; } if (skin == 2) { float l = (col.r + col.g + col.b) / 3; col = C(l * 1.02f, l * 0.97f, l * 1.16f); metal = 0.9f; smooth = 1.1f; fres = 0.45f; }
             m.SetColor("_Color", col); m.SetColor("_Emis", em); m.SetTexture("_MaskTex", Tex(t + "_m")); m.SetTexture("_NormalTex", Tex(n == "rock" ? "rock_n" : t + "_n")); m.SetFloat("_Scale", scale); m.SetFloat("_Metal", metal); m.SetFloat("_Smooth", smooth); m.SetFloat("_Bump", bump); m.SetFloat("_EmisMode", mode); m.SetFloat("_Fres", fres); m.SetFloat("_Cut", 1000); if (mode == 2) m.SetTexture("_LightTex", Tex("shiplights")); return mats[key] = m;
         }
 

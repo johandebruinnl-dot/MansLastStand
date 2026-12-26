@@ -1,6 +1,7 @@
 {
  "start": {
   "metal": 650,
+  "rock": 320,
   "credits": 350,
   "parts": 0,
   "exotics": 0
@@ -74,7 +75,7 @@
    "rivalFirstWave": 330,
    "rivalWaveGap": 210,
    "armadaTime": 3060,
-   "armada": 1.0,
+   "armada": 1.12,
    "raid": 1.0,
    "playerIncome": 1.0
   },

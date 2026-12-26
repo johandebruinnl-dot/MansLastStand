@@ -1,0 +1,5 @@
+[
+{"id":"steel","name":"Steel","desc":"Strong, cheap and from this Earth."},
+{"id":"alloy","name":"Exotic alloy","desc":"Exotics melted into the steel. +30% hull, some armour, and lighter.","tech":"alloys","hp":1.3,"armour":6,"mass":0.92,"rare":1.0,"exotics":1.6},
+{"id":"starsteel","name":"Starsteel","desc":"A metal that should not exist. +65% hull, strong armour, much lighter.","tech":"starsteel","hp":1.65,"armour":14,"mass":0.84,"rare":2.2,"exotics":3.4}
+]

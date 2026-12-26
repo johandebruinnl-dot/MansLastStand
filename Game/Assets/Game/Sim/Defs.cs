@@ -6,70 +6,100 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.2.1";
+        public const string Version = "0.3.0";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }
 
-    public class Cost
+    /// <summary>Everything that can be stored and paid with. The first four come from Earth, the others from space.</summary>
+    public static class Goods
     {
-        public float metal, credits, parts, exotics;
-        public Cost() { }
-        public Cost(float m, float c, float p, float x) { metal = m; credits = c; parts = p; exotics = x; }
+        public const int Metal = 0, Rock = 1, Credits = 2, Parts = 3, Ice = 4, Helium = 5, Rare = 6, Exotics = 7, Count = 8;
+        public static readonly string[] Id = { "metal", "rock", "credits", "parts", "ice", "helium", "rare", "exotics" };
+        public static readonly string[] Name = { "metal", "rock", "credits", "parts", "ice", "helium-3", "rare metals", "exotics" };
+        public static bool FromSpace(int g) => g >= Ice;
+        public static int Index(string id) => System.Array.IndexOf(Id, id);
+        public static string Title(int g) => char.ToUpper(Name[g][0]) + Name[g].Substring(1);
     }
+    /// <summary>An amount of every good: a store, a price, a load or an income.</summary>
+    public class Purse
+    {
+        public float metal, rock, credits, parts, ice, helium, rare, exotics;
+        public float this[int g]
+        {
+            get { switch (g) { case 0: return metal; case 1: return rock; case 2: return credits; case 3: return parts; case 4: return ice; case 5: return helium; case 6: return rare; case 7: return exotics; } return 0; }
+            set { switch (g) { case 0: metal = value; break; case 1: rock = value; break; case 2: credits = value; break; case 3: parts = value; break; case 4: ice = value; break; case 5: helium = value; break; case 6: rare = value; break; case 7: exotics = value; break; } }
+        }
+        public void Add(Purse p, float k = 1) { for (int g = 0; g < Goods.Count; g++) this[g] += p[g] * k; }
+    }
+    public class Cost : Purse
+    {
+        public Cost() { }
+        public Cost(Purse p, float k = 1) { Add(p, k); }
+        public Cost(float m, float c, float p, float x) { metal = m; credits = c; parts = p; exotics = x; }
+        public float Sum { get { float s = 0; for (int g = 0; g < Goods.Count; g++) s += this[g]; return s; } }
+    }
+    /// <summary>What a mine or a plant becomes when it is brought to the next level.</summary>
+    public class LevelDef : Purse { public string name = "", desc = "", tech = ""; public float time = 20, mult = 1, power = 1; public Cost Price => new Cost(this); }
+    /// <summary>What a hull is made of. The hull sets the price: rare and exotics are per 100 metal of the hull.</summary>
+    public class HullMetal { public string id = "", name = "", desc = "", tech = ""; public float hp = 1, armour, mass = 1, rare, exotics; }
 
-    public class BuildingDef
+    public class BuildingDef : Purse
     {
         public string id, name, desc, cat = "", tech = "";
         public int size = 3;
-        public float hp, metal, credits, parts, exotics, time, power, sight;
-        public float metalRate, creditsRate, scienceRate, partsRate, metalUse, pop;
-        public bool unique, hidden, deposit;
+        public float hp, time, power, sight;
+        public float metalRate, rockRate, creditsRate, scienceRate, partsRate, metalUse, pop;
+        public bool unique, hidden, deposit, quarry; // deposit: stands on metal, quarry: stands on rock
+        public List<LevelDef> levels = new List<LevelDef>();
         public WeaponDef weapon;
         public List<string> produces = new List<string>();
-        public Cost Price => new Cost(metal, credits, parts, exotics);
+        public Cost Price => new Cost(this);
     }
 
-    public class UnitDef
+    public class UnitDef : Purse
     {
         public string id, name, desc, armour = "light", tech = "";
-        public float hp, speed, metal, credits, parts, exotics, time, sight, radius = 2;
+        public float hp, speed, time, sight, radius = 2;
         public bool air, hidden;
         public WeaponDef weapon;
-        public Cost Price => new Cost(metal, credits, parts, exotics);
+        public Cost Price => new Cost(this);
     }
 
     public class TechDef
     {
         public string id, name, desc;
         public int era; public float cost;
-        public List<string> req = new List<string>();
+        public List<string> req = new List<string>(); /// <summary>Something that has to have happened first, like "found:exotics".</summary>
+        public string needs = "";
         public Dictionary<string, float> mod = new Dictionary<string, float>();
     }
 
-    public class HullDef
+    public class HullDef : Purse
     {
         public string id, name, desc, tech = "";
         public bool hidden, @fixed;
-        public float hp, mass, length, evasion, metal, credits, parts, exotics, time;
+        public float hp, mass, length, evasion, time, cargo;
         public List<string> slots = new List<string>();
     }
 
-    public class ComponentDef
+    public class ComponentDef : Purse
     {
         public string id, slot, name, desc, tech = "";
         public int tier = 1;
-        public float power, mass, metal, credits, parts, exotics;
-        public float thrust, hp, armour, shield, regen, scan, colony, warp, repair, dmgMod, aim, pd;
+        public float power, mass;
+        public float thrust, hp, armour, shield, regen, scan, colony, warp, repair, dmgMod, aim, pd, drill, cargo;
         public WeaponDef weapon;
     }
 
     public class FactionDef { public int id; public string key, name, @short, kind, greeting = ""; public float[] color; public float attitude; }
 
-    public class BodyDef
+    public class BodyDef : Purse
     {
-        public string name, type; public float size = 1, orbit = 1, metal, credits, exotics, science;
-        public bool uninhabitable, home; public int moonOf = -1;
+        public string name, type, find = ""; public float size = 1, orbit = 1, science;
+        /// <summary>What a barge brings home from here: shares of one load. Stock: how much there is before it gets poor.</summary>
+        public Dictionary<string, float> dig = new Dictionary<string, float>(); public float stock = 1600;
+        public bool uninhabitable, home, field; public int moonOf = -1;
     }
 
     public class SystemDef
@@ -78,9 +108,9 @@ namespace MLS.Sim
         public List<int> links = new List<int>(); public List<BodyDef> bodies = new List<BodyDef>();
     }
 
-    public class EventChoice
+    public class EventChoice : Purse
     {
-        public string text, result; public float science, metal, credits, exotics, threat, attitudeAll; public int reveal;
+        public string text, result; public float science, threat, attitudeAll; public int reveal;
     }
     public class EventDef { public string id, title, text; public List<EventChoice> choices = new List<EventChoice>(); }
 
@@ -90,7 +120,7 @@ namespace MLS.Sim
     public class AlienDef { public List<AlienDesign> designs = new List<AlienDesign>(); public List<float> weights = new List<float>(); }
 
     public class DifficultyDef { public float rivalIncome, rivalFirstWave, rivalWaveGap, armadaTime, armada, raid, playerIncome; }
-    public class YardDef { public float metal, credits, parts, exotics, time; public int max; public Cost Price => new Cost(metal, credits, parts, exotics); }
+    public class YardDef : Purse { public float time; public int max; public Cost Price => new Cost(this); }
 
     public class Balance
     {
@@ -111,7 +141,7 @@ namespace MLS.Sim
     {
         public List<BuildingDef> buildings; public List<UnitDef> units; public List<TechDef> techs; public List<HullDef> hulls;
         public List<ComponentDef> components; public List<FactionDef> factions; public List<SystemDef> galaxy; public List<EventDef> events;
-        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial;
+        public List<ObjectiveDef> objectives; public Dictionary<string, AlienDef> aliens; public Balance balance; public TutorialDef tutorial; public List<HullMetal> metals;
         readonly Dictionary<string, BuildingDef> b = new Dictionary<string, BuildingDef>();
         readonly Dictionary<string, UnitDef> u = new Dictionary<string, UnitDef>();
         readonly Dictionary<string, TechDef> t = new Dictionary<string, TechDef>();
@@ -128,7 +158,7 @@ namespace MLS.Sim
                 components = Json.Read<List<ComponentDef>>(text("components")), factions = Json.Read<List<FactionDef>>(text("factions")),
                 galaxy = Json.Read<List<SystemDef>>(text("galaxy")), events = Json.Read<List<EventDef>>(text("events")),
                 objectives = Json.Read<List<ObjectiveDef>>(text("objectives")), aliens = Json.Read<Dictionary<string, AlienDef>>(text("aliens")),
-                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial"))
+                balance = Json.Read<Balance>(text("balance")), tutorial = Json.Read<TutorialDef>(text("tutorial")), metals = Json.Read<List<HullMetal>>(text("metals"))
             };
             foreach (var x in d.buildings) d.b[x.id] = x;
             foreach (var x in d.units) d.u[x.id] = x;

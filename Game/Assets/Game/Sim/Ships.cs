@@ -8,23 +8,23 @@ namespace MLS.Sim
     public class ShipStats
     {
         public HullDef hull; public List<ComponentDef> parts = new List<ComponentDef>();
-        public float hp, armour, shield, regen, thrust, mass, speed, turn, evasion, powerMade, powerUsed, dps, strength, repair, dmgMod, aim, time, range; public bool warp, scan, colony; public int weapons;
+        public float hp, armour, shield, regen, thrust, mass, speed, turn, evasion, powerMade, powerUsed, dps, strength, repair, dmgMod, aim, time, range, drill, cargo; public bool warp, scan, colony; public int weapons;
         public Cost cost = new Cost(); public string problem = "";
         public float PowerFactor => powerUsed <= 0 ? 1 : M.Clamp(powerMade / powerUsed, 0.25f, 1);
         public float ArmourCut => armour / (armour + 60f);
         public bool Warship => weapons > 0;
 
-        public static ShipStats Of(Database db, string hullId, IList<string> parts, bool alwaysPowered = false)
+        public HullMetal metal; public static ShipStats Of(Database db, string hullId, IList<string> parts, bool alwaysPowered = false, int skin = 0)
         {
-            var h = db.Hull(hullId); var s = new ShipStats { hull = h, hp = h.hp, mass = h.mass, evasion = h.evasion, time = h.time };
-            s.cost = new Cost(h.metal, h.credits, h.parts, h.exotics); float rangeSum = 0;
+            var h = db.Hull(hullId); var hm = db.metals[Math.Min(Math.Max(0, skin), db.metals.Count - 1)]; var s = new ShipStats { hull = h, metal = hm, hp = h.hp * hm.hp, armour = hm.armour * (float)Math.Sqrt(h.length / 72f), mass = h.mass * hm.mass, evasion = h.evasion, time = h.time, cargo = h.cargo };
+            s.cost = new Cost(h); s.cost.rare += (float)Math.Ceiling(h.metal * hm.rare * 0.01f); s.cost.exotics += (float)Math.Ceiling(h.metal * hm.exotics * 0.01f); float rangeSum = 0;
             for (int i = 0; i < h.slots.Count; i++)
             {
                 var c = i < parts.Count ? db.Component(parts[i]) : null; s.parts.Add(c); if (c == null) continue;
                 if (c.power > 0) s.powerMade += c.power; else s.powerUsed -= c.power;
-                s.mass += c.mass; s.hp += c.hp; s.armour += c.armour; s.shield += c.shield; s.regen += c.regen; s.thrust += c.thrust; s.repair += c.repair; s.dmgMod += c.dmgMod; s.aim += c.aim;
+                s.mass += c.mass; s.hp += c.hp; s.armour += c.armour; s.shield += c.shield; s.regen += c.regen; s.thrust += c.thrust; s.repair += c.repair; s.dmgMod += c.dmgMod; s.aim += c.aim; s.drill += c.drill; s.cargo += c.cargo;
                 if (c.warp > 0) s.warp = true; if (c.scan > 0) s.scan = true; if (c.colony > 0) s.colony = true;
-                s.cost.metal += c.metal; s.cost.credits += c.credits; s.cost.parts += c.parts; s.cost.exotics += c.exotics; s.time += (c.metal + c.parts * 2) * 0.012f;
+                s.cost.Add(c); s.time += (c.metal + c.parts * 2) * 0.012f;
                 if (c.weapon != null) { s.weapons++; s.dps += c.weapon.dmg / c.weapon.cooldown; if (c.pd <= 0) rangeSum += c.weapon.range; }
             }
             int guns = s.parts.Count(c => c?.weapon != null && c.pd <= 0); s.range = guns > 0 ? rangeSum / guns : 150;
@@ -41,62 +41,74 @@ namespace MLS.Sim
     {
         readonly Dictionary<int, ShipStats> stats = new Dictionary<int, ShipStats>(); readonly Dictionary<int, Design> designById = new Dictionary<int, Design>();
         public Design DesignById(int id) { if (designById.TryGetValue(id, out var d)) return d; d = S.designs.FirstOrDefault(x => x.id == id); if (d != null) designById[id] = d; return d; }
-        public ShipStats Stats(int design) { if (stats.TryGetValue(design, out var s)) return s; var d = DesignById(design); return stats[design] = ShipStats.Of(Db, d.hull, d.parts, d.faction != 0); }
+        public ShipStats Stats(int design) { if (stats.TryGetValue(design, out var s)) return s; var d = DesignById(design); return stats[design] = ShipStats.Of(Db, d.hull, d.parts, d.faction != 0, d.skin); }
         public IEnumerable<HullDef> Hulls => Db.hulls.Where(h => !h.hidden && Has(h.tech));
         public IEnumerable<ComponentDef> Components(string slot) => Db.components.Where(c => c.slot == slot && Has(c.tech)).OrderBy(c => c.tier);
 
-        /// <summary>Fills a hull with the best parts known today that fit its power. Role: war, explore or colony.</summary>
-        /// <summary>The hull to open the designer with: a Pathfinder until there is a first colony, then the largest one we have the exotics for.</summary>
-        public string FirstHull() => ColonyCount(0) == 0 && Has(Db.Hull("pathfinder").tech) ? "pathfinder" : (Hulls.LastOrDefault(h => h.exotics <= Me.exotics) ?? Hulls.LastOrDefault())?.id ?? "";
-        /// <summary>What the buttons of the designer do: a hull and parts for this job that never ask for more exotics than there are. Without exotics there is no colony, and without a colony there are no exotics, so nobody may get locked in here.</summary>
-        public (string hull, List<string> parts) Fit(string hullId, string role)
+        /// <summary>The hull to open the designer with: a barge until the first worlds are known, then a Pathfinder until there is a colony, then the largest warship we have the goods for.</summary>
+        public string FirstHull()
         {
-            if (Db.Hull(hullId).exotics > Me.exotics) hullId = role != "war" ? "pathfinder" : (Hulls.LastOrDefault(h => h.id != "pathfinder" && h.exotics <= Me.exotics) ?? Db.Hull("pathfinder")).id;
-            float left = Me.exotics - Db.Hull(hullId).exotics; if (role != "war" && left < 60) left = 0; return (hullId, AutoFit(hullId, role, left));
+            string Try(string h) => Has(Db.Hull(h).tech) ? h : null; if (!S.fleets.Any(f => f.faction == 0 && IsBarge(f)) && ColonyCount(0) == 0 && Try("barge") != null) return "barge"; if (ColonyCount(0) == 0 && Try("pathfinder") != null) return "pathfinder";
+            return (Hulls.LastOrDefault(h => War(h) && Afford(h)) ?? Hulls.LastOrDefault())?.id ?? "";
         }
-        /// <param name="exotics">Most exotics the parts may cost together.</param>
-        public List<string> AutoFit(string hullId, string role, float exotics = float.MaxValue)
+        static bool War(HullDef h) => h.slots.Contains("weapon"); bool Afford(Purse p) { for (int g = Goods.Ice; g < Goods.Count; g++) if (p[g] > Me[g]) return false; return true; }
+        /// <summary>What the buttons of the designer do: a hull, parts and a hull metal for this job that never ask for more goods from space than there are.
+        /// Only what the job cannot do without may be missing: ice for a colony, helium to leave the solar system. Barges bring both and need nothing from space themselves, so nobody can get locked in.</summary>
+        public (string hull, List<string> parts, int skin) Fit(string hullId, string role)
+        {
+            if (role == "mine") return ("barge", AutoFit("barge", role, new Cost()), 0); var h = Db.Hull(hullId); if (role == "war" ? !War(h) || !Afford(h) : !Afford(h) || h.id == "barge" || h.id == "interceptor") h = role != "war" ? Db.Hull("pathfinder") : Hulls.LastOrDefault(x => War(x) && Afford(x)) ?? Db.Hull("pathfinder");
+            var left = new Cost(Me); left.Add(h, -1); if (role != "war") for (int g = Goods.Ice; g < Goods.Count; g++) if (left[g] < 60) left[g] = 0; // the first settlers do not eat the stores empty
+            int skin = 0; if (role == "war") for (int i = Db.metals.Count - 1; i > 0; i--) { var m = Db.metals[i]; if (!Has(m.tech) || h.metal * m.rare * 0.01f > left.rare * 0.5f || h.metal * m.exotics * 0.01f > left.exotics * 0.5f) continue; skin = i; left.rare -= (float)Math.Ceiling(h.metal * m.rare * 0.01f); left.exotics -= (float)Math.Ceiling(h.metal * m.exotics * 0.01f); break; }
+            return (h.id, AutoFit(h.id, role, left), skin);
+        }
+
+        /// <summary>Fills a hull with the best parts known today that fit its power. Role: war, explore, colony or mine.</summary>
+        /// <param name="left">Most goods from space the parts may cost together. Nothing: no limit.</param>
+        public List<string> AutoFit(string hullId, string role, Purse left = null)
         {
             var h = Db.Hull(hullId); var list = h.slots.Select(x => "").ToList();
             string Best(string slot) => Components(slot).LastOrDefault()?.id ?? "";
             var guns = Components("weapon").Where(c => c.pd <= 0).OrderByDescending(c => c.weapon.dmg / c.weapon.cooldown * (c.weapon.range > 300 ? 1.25f : 1)).ToList(); bool pd = Has("missiles");
-            int nw = 0, nu = 0, nd = 0; int total = h.slots.Count(x => x == "weapon");
-            var util = new List<string>(); if (role == "colony") util.Add("colony"); if (Has("warp")) util.Add("warpdrive"); if (role != "war") util.Add("scanner"); else { if (Has("lasers")) util.Add("targeting"); if (Has("missiles")) util.Add("repair"); }
+            int nw = 0, nu = 0, nd = 0; int total = h.slots.Count(x => x == "weapon"); string drill = Components("utility").LastOrDefault(c => c.drill > 0)?.id ?? "";
+            var util = new List<string>(); if (role == "mine") util.AddRange(new[] { drill, "hold", "hold" }); else { if (role == "colony") util.Add("colony"); if (Has("warp") && (role != "colony" || left == null || left.helium > 0 || Me.helium >= Db.Component("warpdrive").helium)) util.Add("warpdrive"); if (role != "war") util.Add("scanner"); else { if (Has("lasers")) util.Add("targeting"); if (Has("missiles")) util.Add("repair"); } }
+            string shield = Has("lattice") ? "lattice" : Has("shield2") ? "phase" : "deflector", armour = Has("starsteel") ? "starplate" : Has("alloys") ? "reactive" : Has("spacecraft") ? "plate" : "";
             for (int i = 0; i < h.slots.Count; i++) switch (h.slots[i])
             {
                 case "engine": case "reactor": list[i] = Best(h.slots[i]); break;
                 case "weapon": { bool last = nw == total - 1 && total >= 3 && pd; list[i] = last ? "pointdef" : guns.Count == 0 ? "" : guns[Math.Min(guns.Count - 1, nw % 3 == 2 ? 1 : 0)].id; nw++; break; }
-                case "defence": { bool sh = Has("deflector"), rx = Has("alloys"); list[i] = nd % 2 == 0 && sh ? (Has("shield2") ? "phase" : "deflector") : rx ? "reactive" : Has("spacecraft") ? "plate" : ""; nd++; break; }
+                case "defence": list[i] = nd % 2 == 0 && Has("deflector") ? shield : armour; nd++; break;
                 case "utility": list[i] = nu < util.Count ? util[nu] : ""; nu++; break;
             }
-            for (int guard = 0; guard < 60; guard++)
+            bool Must(ComponentDef c) => c.colony > 0 || c.warp > 0 && role == "explore" || c.drill > 0;
+            if (left != null) for (int g = Goods.Ice; g < Goods.Count; g++) for (int guard = 0; guard < 60; guard++)
             {
-                float sum = 0, dear = 0; int at = -1; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c == null) continue; sum += c.exotics; if (c.exotics > dear) { dear = c.exotics; at = i; } }
-                if (sum <= exotics || at < 0) break; list[at] = Components(Db.Component(list[at]).slot).Where(c => c.exotics < dear && c.pd <= 0 && (c.warp + c.colony) <= 0 && (c.slot != "utility" || !list.Contains(c.id))).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
+                float sum = 0, dear = 0; int at = -1; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c == null || Must(c)) continue; sum += c[g]; if (c[g] > dear) { dear = c[g]; at = i; } }
+                if (sum <= left[g] || at < 0) break; var was = Db.Component(list[at]); bool Cheap(ComponentDef c) { for (int q = Goods.Ice; q <= g; q++) if (c[q] > (q == g ? dear - 0.01f : was[q])) return false; return true; }
+                list[at] = was.warp > 0 ? "" : Components(was.slot).Where(c => Cheap(c) && c.pd <= 0 && (c.warp + c.colony + c.drill + c.cargo) <= 0 && (c.slot != "utility" || role == "war" && !list.Contains(c.id))).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
             }
             for (int guard = 0; guard < 60; guard++)
             {
                 var s = ShipStats.Of(Db, hullId, list); if (s.powerUsed <= s.powerMade) break;
-                int worst = -1; float p = 0; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c != null && c.slot != "reactor" && c.id != "warpdrive" && c.id != "colony" && -c.power > p) { p = -c.power; worst = i; } }
-                if (worst < 0) break; var cur = Db.Component(list[worst]);
-                list[worst] = Components(cur.slot).Where(c => -c.power < p && (exotics == float.MaxValue || c.exotics <= cur.exotics) && c.pd <= 0 && (c.warp + c.colony) <= 0).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
+                int worst = -1; float p = 0; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c != null && c.slot != "reactor" && c.id != "warpdrive" && c.colony <= 0 && c.drill <= 0 && -c.power > p) { p = -c.power; worst = i; } }
+                if (worst < 0) break; var cur = Db.Component(list[worst]); bool Same(ComponentDef c) { if (left != null) for (int q = Goods.Ice; q < Goods.Count; q++) if (c[q] > cur[q]) return false; return true; }
+                list[worst] = Components(cur.slot).Where(c => -c.power < p && Same(c) && c.pd <= 0 && (c.warp + c.colony + c.drill + c.cargo) <= 0).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
             }
             return list;
         }
 
-        public Design SaveDesign(string name, string hull, List<string> parts)
+        public Design SaveDesign(string name, string hull, List<string> parts, int skin = 0)
         {
             name = string.IsNullOrWhiteSpace(name) ? Db.Hull(hull).name : name.Trim(); var old = S.designs.FirstOrDefault(d => d.faction == 0 && !d.retired && d.name == name);
-            if (old != null) { if (old.hull == hull && old.parts.SequenceEqual(parts)) return old; old.retired = true; } // ships already built keep their design
-            var n = new Design { id = S.nextId++, name = name, hull = hull, parts = parts.ToList() }; S.designs.Add(n); return n;
+            if (old != null) { if (old.hull == hull && old.skin == skin && old.parts.SequenceEqual(parts)) return old; old.retired = true; } // ships already built keep their design
+            var n = new Design { id = S.nextId++, name = name, hull = hull, parts = parts.ToList(), skin = skin }; S.designs.Add(n); return n;
         }
         public string ShipProblem(int design)
         {
             if (!S.yard.done) return "You need the Orbital Shipyard"; var s = Stats(design); if (s.problem != "") return s.problem;
-            foreach (var c in s.parts) if (c != null && !Has(c.tech)) return "Research " + Db.Tech(c.tech).name + " first"; if (S.yard.queue.Count >= 8) return "The slipways are full"; return Missing(s.cost);
+            if (!Has(s.metal.tech)) return "Research " + Db.Tech(s.metal.tech).name + " first"; foreach (var c in s.parts) if (c != null && !Has(c.tech)) return "Research " + Db.Tech(c.tech).name + " first"; if (S.yard.queue.Count >= 8) return "The slipways are full"; return Missing(s.cost);
         }
         public string OrderShip(int design) { string p = ShipProblem(design); if (p != "") return p; Pay(Stats(design).cost); S.yard.queue.Add(new YardJob { design = design }); return ""; }
-        public void CancelShip(int i) { if (i >= S.yard.queue.Count) return; var c = Stats(S.yard.queue[i].design).cost; Me.metal += c.metal; Me.credits += c.credits; Me.parts += c.parts; Me.exotics += c.exotics; S.yard.queue.RemoveAt(i); }
+        public void CancelShip(int i) { if (i >= S.yard.queue.Count) return; Me.Add(Stats(S.yard.queue[i].design).cost); S.yard.queue.RemoveAt(i); }
         public Cost YardUpgradeCost => new Cost(600 * S.yard.level, 450 * S.yard.level, 140 * S.yard.level, 0);
         public string YardProblem()
         {
@@ -119,8 +131,8 @@ namespace MLS.Sim
             if (y.platformWork >= 0) { y.platformWork += dt / Db.balance.platform.time; if (y.platformWork >= 1) { y.platformWork = -1; y.platforms++; Say("An orbital gun platform is in position.", "build", "system", 0); Emit("yard"); } }
             if (y.queue.Count == 0) return; var j = y.queue[0]; var st = Stats(j.design); j.progress += dt * rate / st.time; if (j.progress < 1) return;
             y.queue.RemoveAt(0); S.shipsBuilt++; Mark("ship" + Math.Min(9, S.shipsBuilt)); var d = DesignById(j.design); var ship = new Ship { id = S.nextId++, design = j.design };
-            var f = st.colony || !st.Warship ? null : S.fleets.FirstOrDefault(x => x.faction == 0 && x.sys == 0 && x.path.Count == 0 && x.role == "home");
-            if (f == null) { f = NewFleet(0, 0, !st.Warship ? d.name : "Home Fleet", st.colony ? "colony" : !st.Warship ? "explore" : "home"); }
+            bool barge = st.drill > 0; var f = st.colony || !st.Warship ? null : S.fleets.FirstOrDefault(x => x.faction == 0 && x.sys == 0 && x.path.Count == 0 && x.role == "home");
+            if (f == null) { f = NewFleet(0, 0, barge ? "Barge " + ++S.barges : !st.Warship ? d.name : "Home Fleet", barge ? "mine" : st.colony ? "colony" : !st.Warship ? "explore" : "home"); }
             f.ships.Add(ship); Say(d.name + " leaves the slipway.", "build", "system", 0); Emit("shipReady", default, default, f.id, 0, d.hull);
         }
     }
