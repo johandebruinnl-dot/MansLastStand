@@ -38,7 +38,7 @@ namespace MLS
         public BattleView(Game g, Fx fx, Transform parent)
         {
             this.g = g; this.fx = fx; sys = g.S.battle.sys; root = new GameObject("Battle").transform; root.SetParent(parent, false); sim = g.OpenBattle(); foreach (var s in sim.Ships) { var v = new SV { s = s, v = ModelLib.Ship(s.st.hull.id, s.st.parts.Select(p => p?.id ?? "").ToList(), s.faction, root) }; v.v.transform.localScale = Vector3.one * (s.st.hull.length / v.v.length); v.last = new float[s.st.parts.Count]; if (s.st.shield > 0) { var c = Look.GlowC[s.faction]; v.bm = Look.Glow("hex", 2, true, c * 1.1f); v.bubble = ModelLib.Shape(ModelLib.Dome, v.bm, v.v.transform, "bubble"); var b = v.v.view.model.bounds; v.bubble.transform.localPosition = b.center; v.bubble.transform.localScale = new Vector3(b.extents.x * 1.35f + 1, b.extents.y * 1.5f + 1, b.extents.z * 1.2f + 1); v.bubble.enabled = false; } ships[s.id] = v; Pose(v, 1); }
-            var d = g.SDef(sys); int n = d.bodies.FindIndex(b => b.home); if (n < 0) n = 0; if (d.bodies.Count > 0) { Planet(d.bodies[n].type, new Vector3(-1500, -900, 2300), 1250); int m = d.bodies.FindIndex(b => b.moonOf == n); if (m >= 0) Planet(d.bodies[m].type, new Vector3(2400, 500, 2600), 210); }
+            var d = g.SDef(sys); int n = d.bodies.FindIndex(b => b.home); if (n < 0) n = 0; if (d.bodies.Count > 0) { Planet(d.bodies[n].type, new Vector3(-1750, -1150, 2900), 1500); int m = d.bodies.FindIndex(b => b.moonOf == n); if (m >= 0) Planet(d.bodies[m].type, new Vector3(2400, 500, 2600), 210); }
             rig.Set(new Vector3(0, 0, -120), 24, 24, 640);
         }
         void Planet(string type, Vector3 at, float r)
@@ -120,7 +120,7 @@ namespace MLS
     /// <summary>Behind the main menu: Earth at dawn, and what we hope to build.</summary>
     public class MenuView
     {
-        readonly Transform root; readonly Fx fx; readonly List<(ShipView v, Vector3 p, float s)> ships = new List<(ShipView, Vector3, float)>(); readonly Transform earth; readonly ModelView yard; float t; readonly Vector3 sun = new Vector3(-0.75f, 0.22f, 0.42f);
+        readonly Transform root; readonly Fx fx; readonly List<(ShipView v, Vector3 p, float s)> ships = new List<(ShipView, Vector3, float)>(); readonly Transform earth; readonly ModelView yard; float t; readonly Vector3 sun = new Vector3(-0.72f, 0.40f, -0.38f);
         public MenuView(Fx fx, Transform parent)
         {
             this.fx = fx; root = new GameObject("Menu").transform; root.SetParent(parent, false); earth = new GameObject("earth").transform; earth.SetParent(root, false); earth.localPosition = new Vector3(330, -480, 1150); var m = new Material(Look.Planet("earth")); m.SetVector("_SunPos", new Vector4(sun.x, sun.y, sun.z, 0)); var b = ModelLib.Shape(ModelLib.Sphere, m, earth); b.transform.localScale = Vector3.one * 620; b.transform.localRotation = Quaternion.Euler(-24, 95, 10); var am = Look.Glow(null, 1, true, new Color(0.3f, 0.55f, 1, 1.0f)); am.SetVector("_P", new Vector4(1.9f, 2.6f, 0, 0)); am.SetVector("_SunPos", new Vector4(sun.x, sun.y, sun.z, 0)); ModelLib.Shape(ModelLib.Sphere, am, earth, "air").transform.localScale = Vector3.one * 620 * 1.06f;

@@ -9,7 +9,7 @@ namespace MLS
     public static class In
     {
         public static bool Off; static Mouse M => Off ? null : Mouse.current; static Keyboard K => Off ? null : Keyboard.current;
-        public static Vector2 Pos => M != null ? M.position.ReadValue() : new Vector2(Screen.width / 2f, Screen.height / 2f); public static Vector2 Delta => M != null ? M.delta.ReadValue() : Vector2.zero; public static float Scroll => M == null ? 0 : Mathf.Clamp(M.scroll.ReadValue().y / (Mathf.Abs(M.scroll.ReadValue().y) > 10 ? 120f : 1f), -3, 3);
+        public static Vector2 Pos => Off ? new Vector2(-60, -60) : M != null ? M.position.ReadValue() : new Vector2(Screen.width / 2f, Screen.height / 2f); public static Vector2 Delta => M != null ? M.delta.ReadValue() : Vector2.zero; public static float Scroll => M == null ? 0 : Mathf.Clamp(M.scroll.ReadValue().y / (Mathf.Abs(M.scroll.ReadValue().y) > 10 ? 120f : 1f), -3, 3);
         static ButtonControl B(int b) => M == null ? null : b == 0 ? M.leftButton : b == 1 ? M.rightButton : M.middleButton;
         public static bool Down(int b) => B(b)?.wasPressedThisFrame ?? false; public static bool Up(int b) => B(b)?.wasReleasedThisFrame ?? false; public static bool Held(int b) => B(b)?.isPressed ?? false;
         public static bool Key(Key k) => K != null && !Typing && K[k].wasPressedThisFrame; public static bool Hold(Key k) => K != null && !Typing && K[k].isPressed; public static bool RawKey(Key k) => K != null && K[k].wasPressedThisFrame;

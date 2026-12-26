@@ -106,7 +106,7 @@ namespace MLS.Sim
             if (y.queue.Count == 0) return; var j = y.queue[0]; var st = Stats(j.design); j.progress += dt * rate / st.time; if (j.progress < 1) return;
             y.queue.RemoveAt(0); S.shipsBuilt++; Mark("ship" + Math.Min(9, S.shipsBuilt)); var d = DesignById(j.design); var ship = new Ship { id = S.nextId++, design = j.design };
             var f = st.colony || !st.Warship ? null : S.fleets.FirstOrDefault(x => x.faction == 0 && x.sys == 0 && x.path.Count == 0 && x.role == "home");
-            if (f == null) { f = NewFleet(0, 0, st.colony ? "Settlers " + d.name : !st.Warship ? "Explorer " + d.name : "Home Fleet", st.colony ? "colony" : !st.Warship ? "explore" : "home"); }
+            if (f == null) { f = NewFleet(0, 0, !st.Warship ? d.name : "Home Fleet", st.colony ? "colony" : !st.Warship ? "explore" : "home"); }
             f.ships.Add(ship); Say(d.name + " leaves the slipway.", "build", "system", 0); Emit("shipReady", default, default, f.id, 0, d.hull);
         }
     }

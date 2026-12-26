@@ -12,7 +12,7 @@ namespace MLS
         class Body { public BodyDef d; public int i; public Transform t, spin; public float r, orbit, angle; public Material mat; public List<GameObject> bases = new List<GameObject>(); } class FleetV { public int id; public string sig; public Transform t; public List<ShipView> ships = new List<ShipView>(); public Vector3 p; public float head, len; }
         public int Sys = -1, SelBody = -1, SelFleet, HoverBody = -1, HoverFleet; public readonly Rig rig = new Rig { min = 14, max = 900, smooth = 6 }; public readonly Transform root; readonly Game g; readonly Fx fx; readonly List<Body> bodies = new List<Body>(); readonly Dictionary<int, FleetV> fleets = new Dictionary<int, FleetV>(); Transform holder, star; ModelView yard, station; readonly List<ModelView> plats = new List<ModelView>(); Color starC; Vector2 down; Matrix4x4[] belt; Mesh beltMesh; Material beltMat; float yaw0;
         public SystemView(Game g, Fx fx, Transform parent) { this.g = g; this.fx = fx; root = new GameObject("System").transform; root.SetParent(parent, false); root.gameObject.SetActive(false); }
-        public void Enter(int sys) { root.gameObject.SetActive(true); if (Sys != sys) Load(sys); Look.Space(-rig.at.normalized, starC, Tint(sys), 0.9f, sys * 0.8f, 260, 0.6f, 4000); }
+        public void Enter(int sys) { root.gameObject.SetActive(true); if (Sys != sys) Load(sys); Look.Space(-rig.at.normalized, starC, Tint(sys), 1.8f, sys * 0.8f, 260, 0.6f, 4000); }
         public void Leave() => root.gameObject.SetActive(false);
         public static Color Tint(int sys) { switch (sys % 5) { case 0: return new Color(0.75f, 0.85f, 1.1f); case 1: return new Color(1.1f, 0.75f, 0.85f); case 2: return new Color(0.65f, 1.05f, 1.0f); case 3: return new Color(1.15f, 0.65f, 0.95f); default: return new Color(1.1f, 0.9f, 0.7f); } }
         static float Radius(BodyDef d) => d.moonOf >= 0 ? d.size * 5 : 3.2f + d.size * 6;
@@ -29,7 +29,7 @@ namespace MLS
             }
             if (sys == 0) { yard = ModelLib.Spawn("shipyard", 0, holder); yard.transform.localScale = Vector3.one * 0.062f; var rk = ModelLib.Get("rock1").parts[0]; beltMesh = rk.mesh; beltMat = Look.Mat("rock", 0); belt = new Matrix4x4[420]; for (int i = 0; i < belt.Length; i++) { float a = rng.Range(0, 6.283f), q = 238 + (rng.Range(-13, 13) + rng.Range(-13, 13)) * 0.6f; belt[i] = Matrix4x4.TRS(new Vector3(Mathf.Cos(a) * q, rng.Range(-3, 3), Mathf.Sin(a) * q), Quaternion.Euler(rng.Range(0, 360), rng.Range(0, 360), 0), Vector3.one * rng.Range(0.12f, 0.75f)); } } else belt = null;
             if (d.owner == 6) station = ModelLib.Spawn("hivestation", 6, holder); else if (d.owner >= 3) station = ModelLib.Spawn("tradestation", d.owner, holder); if (station != null) station.transform.localScale = Vector3.one * (d.owner == 6 ? 0.22f : 0.2f);
-            int f = Home(); Place(0); rig.Set(bodies.Count > 0 ? bodies[f].t.position : Vector3.zero, Mathf.Atan2(-bodies[f].t.position.x, -bodies[f].t.position.z) * Mathf.Rad2Deg + 128, 22, 74); SelBody = f;
+            int f = Home(); Place((float)g.S.time); rig.Set(bodies[f].t.position, LitYaw(f), 16, 58); SelBody = f;
         }
         static Mesh ring; static Mesh RingMesh() { if (ring != null) return ring; var v = new List<Vector3>(); var t = new List<int>(); const int n = 128; for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2 / n; v.Add(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.58f); v.Add(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 1.02f); } for (int i = 0; i < n; i++) { int a = i * 2; t.AddRange(new[] { a, a + 1, a + 2, a + 2, a + 1, a + 3 }); } ring = new Mesh(); ring.SetVertices(v); ring.SetTriangles(t, 0); ring.RecalculateNormals(); ring.RecalculateBounds(); return ring; }
         int Home() { var d = g.SDef(Sys); for (int i = 0; i < d.bodies.Count; i++) if (d.bodies[i].home) return i; var s = g.S.systems[Sys]; for (int i = 0; i < s.bodies.Count; i++) if (s.bodies[i].colony != null) return i; return 0; }
@@ -85,7 +85,9 @@ namespace MLS
             foreach (var b in bodies) b.mat.SetFloat("_Hover", b.i == HoverBody ? 0.55f : 0); if (In.Down(0)) down = m; if (In.Up(0) && (m - down).magnitude < 8) { if (HoverFleet != 0) { SelFleet = HoverFleet; Main.I.Sfx.Ui("select"); } else if (OverYard) { Main.I.Hud.ShowYard(); Main.I.Sfx.Ui("select"); } else if (HoverBody >= 0) { SelFleet = 0; FocusBody(HoverBody); Main.I.Sfx.Ui("select"); } else SelFleet = 0; }
             if (In.Up(1) && rig.dragged < 6 && SelFleet != 0 && HoverBody >= 0) { var f = g.FleetById(SelFleet); if (f != null && f.faction == 0) { string p = g.Settle(SelFleet, HoverBody); Main.I.Hud.Say(p); } }
         }
-        public void FocusBody(int i) { SelBody = i; rig.wantAt = bodies[i].t.position; rig.wantDist = Mathf.Clamp(bodies[i].r * 5.2f + 14, 30, 160); }
+        /// <summary>Direction to look at a world so that most of the side we see is in the light.</summary>
+        float LitYaw(int i) { var p = bodies[i].t.position; return Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg - 48; }
+        public void FocusBody(int i) { float lit = LitYaw(i); if (Mathf.Abs(Mathf.DeltaAngle(rig.wantYaw, lit + 48)) > 70) rig.wantYaw = lit; SelBody = i; rig.wantAt = bodies[i].t.position; rig.wantDist = Mathf.Clamp(bodies[i].r * 5.2f + 14, 30, 160); }
         public void FocusFleet(int id) { if (fleets.TryGetValue(id, out var v)) { SelFleet = id; rig.wantAt = v.p; rig.wantDist = 34; } }
         public void Destroy() => Object.Destroy(root.gameObject);
     }
@@ -99,7 +101,7 @@ namespace MLS
         {
             this.g = g; this.fx = fx; root = new GameObject("Galaxy").transform; root.SetParent(parent, false); foreach (var d in g.Db.galaxy) { var c = Look.StarColor(d.star); var r = ModelLib.Shape(ModelLib.Sphere, Look.Glow(null, 4, false, c * (d.star == "H" ? 1.6f : 3.2f)), root, d.name); r.transform.localPosition = Pos(d.id); r.transform.localScale = Vector3.one * (d.star == "A" ? 4.6f : d.star == "M" ? 2.8f : 3.7f); stars.Add(r.transform); } rig.Set(new Vector3(40, 0, 60), 0, 52, 430); root.gameObject.SetActive(false);
         }
-        public void Enter() { root.gameObject.SetActive(true); Look.Space(new Vector3(-0.5f, 0.7f, -0.5f), new Color(0.85f, 0.92f, 1), new Color(0.75f, 0.85f, 1.2f), 1.5f, 2.2f, 300, 1, 6000); }
+        public void Enter() { root.gameObject.SetActive(true); Look.Space(new Vector3(-0.5f, 0.7f, -0.5f), new Color(0.85f, 0.92f, 1), new Color(0.9f, 1.0f, 1.35f), 3.2f, 2.2f, 300, 1, 6000); }
         public void Leave() => root.gameObject.SetActive(false);
         bool Known(int s) => g.S.systems[s].visited || g.SDef(s).links.Any(l => g.S.systems[l].visited) || (s == 13 && g.S.signal);
         public void Tick(float dt)
@@ -120,8 +122,8 @@ namespace MLS
         }
         void Tags()
         {
-            var h = Main.I.Hud; for (int i = 0; i < stars.Count; i++) { if (!Known(i)) continue; var s = g.S.systems[i]; var d = g.SDef(i); string t = d.name; string sub = !s.visited ? (i == 13 ? "Sarrakh Dominion" : "Unvisited") : s.owner > 0 ? g.FDef(s.owner).name : s.bodies.Any(b => b.colony != null && b.colony.faction == 0) ? s.bodies.Count(b => b.colony != null) + " colonies" : i == 0 ? "Home" : s.explored ? "Charted" : $"Survey {Mathf.Min(99, s.survey * 100):0}%"; if (i == 0 && s.bodies.Any(b => b.colony != null && b.colony.faction == 0)) sub = "Home, " + sub; var c = s.owner > 0 ? Look.Team(s.owner) + new Color(0.2f, 0.2f, 0.2f) : s.owner == 0 ? new Color(0.5f, 0.88f, 1) : new Color(0.75f, 0.8f, 0.88f, s.visited ? 1 : 0.6f); h.Tag(Pos(i) + Vector3.down * 4, $"{t}\n<size=12>{sub}</size>", c, 16, -16); }
-            foreach (var x in at) { var f = g.FleetById(x.Key); if (f == null) continue; h.Tag(x.Value + Vector3.up * 3, f.faction == 0 ? f.name : $"{f.name} ({g.Strength(f):0})", f.faction == 0 ? new Color(0.5f, 1, 0.8f) : new Color(1, 0.5f, 0.4f), 13, 14); }
+            var h = Main.I.Hud; for (int i = 0; i < stars.Count; i++) { if (!Known(i)) continue; var s = g.S.systems[i]; var d = g.SDef(i); string t = d.name; string sub = !s.visited ? (i == 13 ? "Sarrakh Dominion" : "Unvisited") : s.owner > 0 ? g.FDef(s.owner).name : s.bodies.Any(b => b.colony != null && b.colony.faction == 0) ? s.bodies.Count(b => b.colony != null) + " colonies" : i == 0 ? "Home" : s.explored ? "Charted" : $"Survey {Mathf.Min(99, s.survey * 100):0}%"; if (i == 0 && s.bodies.Any(b => b.colony != null && b.colony.faction == 0)) sub = "Home, " + sub; var c = s.owner > 0 ? Look.Team(s.owner) + new Color(0.2f, 0.2f, 0.2f) : s.owner == 0 ? new Color(0.5f, 0.88f, 1) : new Color(0.75f, 0.8f, 0.88f, s.visited ? 1 : 0.6f); h.Tag(Pos(i) + Vector3.down * 4, $"{t}\n<size=12>{sub}</size>", c, 16, -26); }
+            foreach (var x in at) { var f = g.FleetById(x.Key); if (f == null) continue; h.Tag(x.Value + Vector3.up * 3, f.faction == 0 ? f.name : $"{f.name} ({g.Strength(f):0})", f.faction == 0 ? new Color(0.5f, 1, 0.8f) : g.AtWar(f.faction) ? new Color(1, 0.5f, 0.4f) : new Color(1, 0.85f, 0.5f), 13, 20); }
         }
         void Input()
         {

@@ -43,12 +43,12 @@ namespace MLS
 
         public static void Earth()
         {
-            Light(new Vector3(-0.52f, 0.66f, -0.36f), C(1.0f, 0.90f, 0.76f), 1.55f, 0.92f, 420); Globals(C(0.30f, 0.40f, 0.58f) * 0.85f, C(0.27f, 0.30f, 0.33f) * 0.8f, C(0.13f, 0.12f, 0.09f), C(0.56f, 0.64f, 0.74f), C(0.32f, 0.22f, 0.10f), 0.00115f, new Vector3(0.6f, 0.4f, 0.5f), C(0.10f, 0.13f, 0.18f), envEarth, 0.8f);
-            sky.SetFloat("_Mode", 0); grade.postExposure.value = 0.18f; grade.contrast.value = 12; grade.saturation.value = 6; bloom.intensity.value = 0.45f; Cam.nearClipPlane = 1.5f; Cam.farClipPlane = 4000; Cam.fieldOfView = 42; Shader.SetGlobalFloat("_FowOn", 1);
+            Light(new Vector3(-0.52f, 0.66f, -0.36f), C(1.0f, 0.91f, 0.78f), 2.05f, 0.90f, 420); Globals(C(0.42f, 0.52f, 0.68f), C(0.42f, 0.45f, 0.48f), C(0.24f, 0.22f, 0.17f), C(0.56f, 0.64f, 0.74f), C(0.32f, 0.22f, 0.10f), 0.00115f, new Vector3(0.6f, 0.4f, 0.5f), C(0.10f, 0.13f, 0.18f), envEarth, 0.8f);
+            sky.SetFloat("_Mode", 0); grade.postExposure.value = 0.50f; grade.contrast.value = 8; grade.saturation.value = 10; bloom.intensity.value = 0.45f; Cam.nearClipPlane = 1.5f; Cam.farClipPlane = 4000; Cam.fieldOfView = 42; Shader.SetGlobalFloat("_FowOn", 1);
         }
         public static void Space(Vector3 sunFrom, Color sun, Color nebula, float power = 1.4f, float turn = 0, float shadow = 900, float near = 0.5f, float far = 9000)
         {
-            Light(sunFrom, sun, 1.9f, 0.96f, shadow); Globals(C(0.055f, 0.068f, 0.10f), C(0.040f, 0.046f, 0.066f), C(0.034f, 0.030f, 0.044f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.10f, 0.15f, 0.26f) * 0.9f, envSpace, 1.25f);
+            Light(sunFrom, sun, 2.5f, 0.95f, shadow); Globals(C(0.095f, 0.115f, 0.165f), C(0.070f, 0.080f, 0.110f), C(0.055f, 0.050f, 0.075f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.14f, 0.21f, 0.36f), envSpace, 1.25f);
             sky.SetFloat("_Mode", 1); sky.SetColor("_Tint", nebula); sky.SetFloat("_Power", power); sky.SetFloat("_Turn", turn); grade.postExposure.value = 0.25f; grade.contrast.value = 10; grade.saturation.value = 8; bloom.intensity.value = 0.75f; Cam.nearClipPlane = near; Cam.farClipPlane = far; Cam.fieldOfView = 45; Shader.SetGlobalFloat("_FowOn", 0);
         }
         public static void Studio()
@@ -64,17 +64,17 @@ namespace MLS
 
         public static Material Mat(string n, int f)
         {
-            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.0f, 1.0f, 0.9f) : C(0.85f, 0.95f, 0.9f)); return mats[key] = m; }
+            string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.45f, 1.45f, 1.2f) : C(1.35f, 1.5f, 1.4f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
             switch (n)
             {
                 case "hull": col = Paint[f]; metal = 0.45f; smooth = 0.62f; break;
-                case "dark": col = C(0.085f, 0.092f, 0.105f); metal = 0.55f; smooth = 0.55f; break;
-                case "team": { var q = Team(f); col = new Color(Mathf.Pow(q.r, 1.7f) * 0.72f, Mathf.Pow(q.g, 1.7f) * 0.72f, Mathf.Pow(q.b, 1.7f) * 0.72f) + C(0.015f, 0.015f, 0.015f, 0); metal = 0.25f; smooth = 0.72f; break; }
+                case "dark": col = C(0.125f, 0.133f, 0.148f); metal = 0.55f; smooth = 0.55f; break;
+                case "team": { var q = Team(f); float gr = (q.r + q.g + q.b) / 3; q = Color.Lerp(q, C(gr, gr, gr), 0.30f); col = new Color(Mathf.Pow(q.r, 1.6f) * 0.50f, Mathf.Pow(q.g, 1.6f) * 0.50f, Mathf.Pow(q.b, 1.6f) * 0.50f) + C(0.015f, 0.015f, 0.015f, 0); metal = 0.25f; smooth = 0.72f; break; }
                 case "metal": col = C(0.50f, 0.50f, 0.50f); t = "plate"; metal = 0.95f; smooth = 0.72f; scale = 0.2f; break;
                 case "plate": col = Paint[f] * 0.62f; t = "plate"; metal = 0.7f; smooth = 0.6f; scale = 0.10f; break;
                 case "concrete": col = C(0.40f, 0.39f, 0.37f); t = "concrete"; metal = 0; smooth = 0.45f; scale = 0.09f; break;
-                case "windows": col = f == 1 ? C(0.24f, 0.22f, 0.22f) : f == 2 ? C(0.44f, 0.40f, 0.33f) : C(0.32f, 0.35f, 0.39f); t = "windows"; metal = 0.35f; smooth = 0.9f; scale = 0.105f; em = C(2.2f, 1.55f, 0.78f); mode = 1; break;
+                case "windows": col = f == 1 ? C(0.40f, 0.36f, 0.35f) : f == 2 ? C(0.62f, 0.56f, 0.46f) : C(0.52f, 0.56f, 0.61f); t = "windows"; metal = 0.35f; smooth = 0.9f; scale = 0.072f; em = C(0.72f, 0.50f, 0.25f); mode = 1; break;
                 case "sheet": col = f == 1 ? C(0.30f, 0.27f, 0.26f) : C(0.46f, 0.48f, 0.49f); t = "sheet"; metal = 0.45f; smooth = 0.6f; scale = 0.14f; break;
                 case "warm": em = C(3.4f, 2.0f, 0.75f); col = C(0.3f, 0.2f, 0.1f); break; case "red": em = C(4.2f, 0.35f, 0.15f); col = C(0.3f, 0.02f, 0.02f); break;
                 case "glow": em = GlowC[f] * 2.6f; col = GlowC[f] * 0.1f; break;

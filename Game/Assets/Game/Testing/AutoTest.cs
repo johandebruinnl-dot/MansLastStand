@@ -18,7 +18,7 @@ namespace MLS
         }
         static IEnumerator Guard(IEnumerator e) { while (true) { object c; try { if (!e.MoveNext()) break; c = e.Current; } catch (Exception x) { Debug.LogException(x); break; } yield return c; } log.WriteLine($"END errors {errors}"); log.Flush(); yield return null; Application.Quit(errors == 0 ? 0 : 1); }
         static IEnumerator Wait(float s) { float t = Time.unscaledTime; while (Time.unscaledTime - t < s) yield return null; }
-        static IEnumerator Shot(string name, float settle = 0.6f) { yield return Wait(settle); string p = Path.Combine(dir, $"{++n:00}-{name}.png"); ScreenCapture.CaptureScreenshot(p); yield return null; yield return null; log.WriteLine($"shot {name}  {1 / Mathf.Max(0.0001f, Time.smoothDeltaTime):0} fps"); }
+        static IEnumerator Shot(string name, float settle = 0.6f) { if (M.G != null) while (M.G.S.pendingEvent != "") M.G.ChooseEvent(0); yield return Wait(settle); string p = Path.Combine(dir, $"{++n:00}-{name}.png"); ScreenCapture.CaptureScreenshot(p); yield return null; yield return null; log.WriteLine($"shot {name}  {1 / Mathf.Max(0.0001f, Time.smoothDeltaTime):0} fps"); }
         static void Forward(Game g, Bot b, float until, bool battles = true) { int k = 0; b.resolveBattles = battles; while (g.S.time < until && !g.Over && k++ < 90000) { b.Update(); if (g.S.battle != null && !battles) return; g.Advance(0.1f); } g.Events.Clear(); }
 
         /// <summary>Fixed scenes, to look at the pictures.</summary>

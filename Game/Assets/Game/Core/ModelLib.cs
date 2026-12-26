@@ -85,7 +85,7 @@ namespace MLS
         public static void Primitives()
         {
             Sphere = Ball(48, 32); Dome = Ball(40, 24); QuadMesh = new Mesh { vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) }, uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; QuadMesh.RecalculateNormals();
-            var vs = new List<Vector3>(); var ns = new List<Vector3>(); var tr = new List<int>(); const int seg = 20, rows = 10; for (int j = 0; j <= rows; j++) { float t = j / (float)rows, r = 0.5f * (t < 0.12f ? Mathf.Lerp(0.72f, 1, t / 0.12f) : Mathf.Pow(1 - (t - 0.12f) / 0.88f, 0.8f)); for (int i = 0; i <= seg; i++) { float a = i * Mathf.PI * 2 / seg; vs.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -t)); ns.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), -0.15f).normalized); } }
+            var vs = new List<Vector3>(); var ns = new List<Vector3>(); var tr = new List<int>(); const int seg = 20, rows = 10; for (int j = 0; j <= rows; j++) { float t = j / (float)rows, r = 0.5f * (t < 0.12f ? Mathf.Lerp(0.72f, 1, t / 0.12f) : Mathf.Pow(Mathf.Max(0, 1 - (t - 0.12f) / 0.88f), 0.8f)); for (int i = 0; i <= seg; i++) { float a = i * Mathf.PI * 2 / seg; vs.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -t)); ns.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), -0.15f).normalized); } }
             for (int j = 0; j < rows; j++) for (int i = 0; i < seg; i++) { int a = j * (seg + 1) + i, b = a + seg + 1; tr.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 }); } Cone = new Mesh(); Cone.SetVertices(vs); Cone.SetNormals(ns); Cone.SetTriangles(tr, 0); Cone.RecalculateBounds();
         }
         static Mesh Ball(int w, int h)
