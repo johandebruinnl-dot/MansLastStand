@@ -10,7 +10,8 @@ namespace MLS.Sim
     /// </summary>
     public partial class Game
     {
-        float Pace => S.tutorial ? Db.tutorial.pace : 1;
+        /// <summary>In the tutorial everything goes faster.</summary>
+        public float Pace => S.tutorial ? Db.tutorial.pace : 1;
         public TutPhase TutPhase => S.tutorial && S.tutPhase < Db.tutorial.phases.Count ? Db.tutorial.phases[S.tutPhase] : null;
         public TutStep TutStep { get { var p = TutPhase; return p != null && S.tutStep < p.steps.Count ? p.steps[S.tutStep] : null; } }
         /// <summary>Answers questions about the screen ("view:system", "open:research"). The interface fills it in; without pictures the answer is no.</summary>
@@ -65,6 +66,7 @@ namespace MLS.Sim
                 case "mark": return S.marks.ContainsKey("tut:" + v);
                 case "see": return Sees != null && Sees(v);
                 case "reach": return S.units.Any(u => u.faction == 0 && V2.Dist(u.pos, S.tutSpot) < 16);
+                case "knows": return Has(v);
                 case "started": return S.buildings.Count(b => b.faction == 0 && b.type == v) > 0;
                 case "learning": return S.research != "" || S.techs.Count > 0;
                 case "raidover": return S.tutIds.Count > 0 && !S.tutIds.Any(x => UnitById(x) != null);
@@ -96,6 +98,7 @@ namespace MLS.Sim
                 {
                     case "learn": foreach (var t in v.Split(',')) if (!Has(t)) { Learn(t); S.researchQueue.Remove(t); if (S.research == t) { S.research = ""; S.researchProgress = 0; } } break;
                     case "grow": foreach (var t in v.Split(',')) Grow(t); break;
+                    case "age": JumpToAge(int.Parse(v)); break;
                     case "years": Say(v, "era"); Emit("leap"); break;
                     case "say": Say(v, "info"); break;
                     case "spot": S.tutSpot = TutSpot(); break;
@@ -139,7 +142,9 @@ namespace MLS.Sim
             {
                 case "building": for (int g = 0; g < 8 && S.buildings.Count(b => b.faction == 0 && b.done && b.type == p[1]) < n; g++) { var half = S.buildings.FirstOrDefault(b => b.faction == 0 && !b.done && b.type == p[1]); if (half != null) { half.progress = 1; half.done = true; half.hp = Db.Building(half.type).hp; OnBuilt(half, Db.Building(half.type)); continue; } if (!Has(Db.Building(p[1]).tech)) Learn(Db.Building(p[1]).tech); Grow(p[1]); if (p[1] == "spaceport") Me.launched = S.firstLaunch = true; } break;
                 case "unit": while (S.units.Count(u => u.faction == 0 && u.type == p[1]) < n) AddUnit(p[1], 0, WorldMap.Bases[0] + V2.FromHeading(S.units.Count) * 26); break;
-                case "techs": foreach (var t in Db.techs.Where(t => !Has(t.id) && t.era == 1)) if (S.techs.Count < int.Parse(p[1])) Learn(t.id); S.research = ""; S.researchProgress = 0; break;
+                case "techs": Learn("steam"); Learn("engines"); foreach (var t in Db.techs.Where(t => !Has(t.id) && t.era == 1)) if (S.techs.Count < int.Parse(p[1])) Learn(t.id); S.research = ""; S.researchProgress = 0; break;
+                case "age": while (S.roads.Count < S.age) S.roads.Add(Db.ages[S.roads.Count].roads[0].id); JumpToAge(int.Parse(p[1])); break;
+                case "modules": { var col = S.systems[0].bodies[SDef(0).bodies.FindIndex(x => x.name == "Moon")].colony; if (col != null && !col.modules.Any(m => m.done)) { col.modules.RemoveAll(m => m.slot == 0); col.modules.Add(new Module { type = "drill", slot = 0, progress = 1, done = true }); } break; }
                 case "raidover": foreach (int id in S.tutIds) { var u = UnitById(id); if (u != null) { S.units.Remove(u); uById.Remove(id); } } break;
                 case "ordered": S.yard.ordered = true; break;
                 case "shipyard": S.yard.ordered = S.yard.done = true; S.yard.progress = 1; break;

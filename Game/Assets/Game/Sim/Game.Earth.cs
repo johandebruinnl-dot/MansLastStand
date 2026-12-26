@@ -91,7 +91,7 @@ namespace MLS.Sim
         public LevelDef NextLevel(Building b) { var l = Db.Building(b.type).levels; return b.level - 1 < l.Count ? l[b.level - 1] : null; }
         public float LevelMult(Building b) => b.level <= 1 ? 1 : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].mult;
         float LevelPower(Building b) => b.level <= 1 ? 1 : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].power;
-        public string LevelName(Building b) => b.level <= 1 ? Db.Building(b.type).name : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].name;
+        public string LevelName(Building b) => b.type == "hq" && b.faction == 0 && S.age == 1 ? "Town Hall" : b.level <= 1 ? Db.Building(b.type).name : Db.Building(b.type).levels[Math.Min(b.level, Db.Building(b.type).levels.Count + 1) - 2].name;
         public string UpgradeProblem(int id)
         {
             var b = BuildingById(id); if (b == null || b.faction != 0 || !b.done) return "Not now"; var n = NextLevel(b); if (n == null) return "This is the highest level"; if (b.upgrade >= 0) return "The work is under way"; if (!Has(n.tech)) return "Research " + Db.Tech(n.tech).name + " first"; return Missing(n.Price);
@@ -122,10 +122,12 @@ namespace MLS.Sim
         }
 
         // ---------------------------------------------------------------- economy
-        public float PowerMade(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p > 0) s += p; } return s; }
+        public float PowerMade(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = b.type == "hq" && f == 0 && S.age == 1 ? TownPower : Db.Building(b.type).power; if (p > 0) s += p; } return s; }
+        /// <summary>What a town hall has on its roof, before there is a real Command Center.</summary>
+        public const float TownPower = 14;
         public float PowerUsed(int f = 0) { float s = 0; foreach (var b in S.buildings) if (b.faction == f && b.done) { float p = Db.Building(b.type).power; if (p < 0) s -= p * LevelPower(b); } return s; }
         public float PowerFactor { get { float u = PowerUsed(); return u <= 0 ? 1 : M.Clamp(PowerMade() / u, 0.2f, 1); } }
-        public float Population { get { float s = 0; foreach (var b in S.buildings) if (b.faction == 0) s += b.pop; foreach (var y in S.systems) foreach (var o in y.bodies) if (o.colony != null && o.colony.faction == 0) s += o.colony.level * 40; return s; } }
+        public float Population { get { float s = 0; foreach (var b in S.buildings) if (b.faction == 0) s += b.pop; foreach (var y in S.systems) foreach (var o in y.bodies) if (o.colony != null && o.colony.faction == 0) s += o.colony.level * 40 + ModuleSum(o.colony, d => d.pop); if (S.city.done) s += S.city.pop; return s; } }
         public float Upkeep;
         float UpkeepNow() { float s = 0; foreach (var f in S.fleets) if (f.faction == 0) s += Strength(f) * Db.balance.fleetUpkeep; s += S.yard.platforms * 1.5f; foreach (var u in S.units) if (u.faction == 0) s += Db.balance.unitUpkeep; return s; }
         public float ScienceRate; /// <summary>What comes in each second, without the loads of the barges.</summary>
@@ -137,11 +139,12 @@ namespace MLS.Sim
             foreach (var b in S.buildings)
             {
                 if (b.faction != 0 || !b.done) continue; var d = Db.Building(b.type);
-                if (d.pop > 0) { float cap = d.pop * Mod("pop"); b.pop = Math.Min(cap, b.pop + bal.popGrowth * dt * (0.3f + b.pop / cap)); flow.credits += b.pop * bal.creditsPerPop; science += b.pop * bal.sciencePerPop; }
+                if (d.pop > 0) { float cap = d.pop * Mod("pop"); b.pop = Math.Min(cap, b.pop + bal.popGrowth * Mod("growth") * dt * (0.3f + b.pop / cap)); flow.credits += b.pop * bal.creditsPerPop; science += b.pop * bal.sciencePerPop; }
                 float p = d.power < 0 ? pf : 1;
-                float lv = LevelMult(b); p *= lv; flow.metal += d.metalRate * p * (d.deposit ? Mod("mine") : 1); flow.rock += d.rockRate * p * Mod("mine"); flow.credits += d.creditsRate * p; science += d.scienceRate * p;
+                float lv = LevelMult(b); p *= lv; flow.metal += d.metalRate * p * (d.deposit ? Mod("mine") : 1); flow.rock += d.rockRate * p * Mod("mine") * Mod("quarry"); flow.credits += d.creditsRate * p; science += d.scienceRate * p;
                 if (d.partsRate > 0) { want += d.partsRate * p; use += d.metalUse * p; }
             }
+            want *= Mod("parts"); if (S.city.done) { flow.credits += S.city.pop * 0.045f; science += S.city.pop * 0.011f; }
             ColonyIncome(flow, ref science); TreatyIncome(flow, ref science);
             flow.metal *= inc; flow.rock *= inc; flow.credits *= Mod("credits") * inc; science *= Mod("science"); var m = Me; Upkeep = UpkeepNow(); flow.credits -= Upkeep;
             float canRun = use <= 0 ? 0 : M.Clamp01((m.metal + flow.metal * dt - 60) / (use * dt)); // plants leave a small reserve of metal
@@ -164,11 +167,11 @@ namespace MLS.Sim
                 var b = S.buildings[i]; var d = Db.Building(b.type);
                 if (!b.done)
                 {
-                    float step = dt / Math.Max(1, d.time) * (b.faction == 0 ? (0.4f + 0.6f * pf) * Pace : 1); b.progress += step; b.hp = Math.Min(d.hp, b.hp + d.hp * 0.85f * step);
+                    float step = dt / Math.Max(1, d.time) * (b.faction == 0 ? (0.4f + 0.6f * pf) * Pace * Mod("buildSpeed") : 1); b.progress += step; b.hp = Math.Min(d.hp, b.hp + d.hp * 0.85f * step);
                     if (b.progress >= 1) { b.progress = 1; b.done = true; OnBuilt(b, d); }
                     continue;
                 }
-                if (b.upgrade >= 0) TickUpgrade(b, dt * (0.4f + 0.6f * pf) * Pace);
+                if (b.upgrade >= 0) TickUpgrade(b, dt * (0.4f + 0.6f * pf) * Pace * Mod("buildSpeed"));
                 if (b.hp < d.hp && now - b.lastHit > 12) b.hp = Math.Min(d.hp, b.hp + d.hp * 0.006f * dt * 2);
                 if (b.queue.Count > 0)
                 {
@@ -194,7 +197,7 @@ namespace MLS.Sim
         void OnBuilt(Building b, BuildingDef d)
         {
             if (b.faction != 0) return; Say(d.name + " is ready.", "build", "earth", -1, b.pos); Emit("built", b.pos, default, b.id, 0, b.type); Mark("built:" + b.type);
-            if (b.type == "habitat") b.pop = 25;
+            if (b.type == "habitat") b.pop = 25; if (b.type == "cottage") b.pop = 14;
             if (b.type != "spaceport") return;
             Me.launched = true;
             if (!S.firstLaunch) { S.firstLaunch = true; Me.credits += 500; Me.science += 250; Say("First in space! The whole Earth watched. (+500 credits, +250 science)", "era", "earth", -1, b.pos); Emit("launch", b.pos); }
@@ -342,10 +345,10 @@ namespace MLS.Sim
         }
         void Hurt(Building b, Shot s, bool shield)
         {
-            var d = Db.Building(b.type); float dmg = s.dmg * Db.balance.vs[s.kind]["building"] * (shield && b.faction == 0 ? 0.5f : 1); b.hp -= dmg; b.lastHit = (float)S.time; if (b.faction == 0) Alarm(b.pos, true);
+            var d = Db.Building(b.type); float dmg = s.dmg * Db.balance.vs[s.kind]["building"] * (shield && b.faction == 0 ? 0.5f : 1) * (b.faction == 0 ? Math.Max(0.2f, 2 - Mod("walls")) : 1); b.hp -= dmg; b.lastHit = (float)S.time; if (b.faction == 0) Alarm(b.pos, true);
             if (b.faction > 0 && b.faction < 3 && s.faction == 0) Provoke(b.faction, 0.6f);
             if (b.hp > 0) return; Remove(b); Emit("buildingDead", b.pos, default, b.id, b.faction, b.type, d.size);
-            if (b.faction == 0) { Say(d.name + " was destroyed!", "alarm", "earth", -1, b.pos); if (b.type == "hq") Finish("lost", "The Command Center has fallen. There is no one left to give the next order."); return; }
+            if (b.faction == 0) { Say(d.name + " was destroyed!", "alarm", "earth", -1, b.pos); if (b.type == "hq") Finish("lost", "Our capital has fallen. There is no one left to give the next order."); return; }
             if (b.type == "hq") Conquer(b.faction, s.faction);
         }
         void Provoke(int f, float n) { var x = S.factions[f]; x.attitude = Math.Max(-100, x.attitude - n); if (x.pact && x.attitude < 20) { x.pact = false; Say(FDef(f).name + " tears up our pact.", "alarm", "diplomacy"); } }

@@ -49,12 +49,13 @@ namespace MLS
 
     public class Btn : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
-        public Action Click, Right; public Func<string> Tip; public Image bg, edge, icon; public Text label; bool over, down, on, off; public string Sound = "click"; public Color? Tint;
+        public Action Click, Right; public Func<string> Tip; public Image bg, edge, icon; public Text label; bool over, down, on, off; public string Sound = "click"; public Color? Tint; static Btn pressed; /// <summary>A finger is on a button. Panels wait with drawing themselves again, or the click would be lost.</summary>
+        public static bool Busy => pressed != null;
         public bool On { set { if (on != value) { on = value; Paint(); } } get => on; } public bool Off { set { if (off != value) { off = value; Paint(); } } get => off; }
         public Btn T(string s) { Tip = () => s; return this; } public Btn T(Func<string> s) { Tip = s; return this; } public Btn At(float x, float y, float w, float h) { this.R().Pos(x, y, w, h); return this; }
         public void Paint() { var c = on ? new Color(0.10f, 0.32f, 0.50f, 0.96f) : Tint ?? Ui.Bg2; if (over && !off) c = Color.Lerp(c, new Color(0.25f, 0.60f, 0.85f, 1), 0.35f); if (down && !off) c = Color.Lerp(c, Color.black, 0.3f); if (off) c.a *= 0.55f; bg.color = c; edge.color = on ? Ui.Acc : over && !off ? new Color(0.45f, 0.8f, 1, 0.9f) : Ui.Line; var t = off ? new Color(0.45f, 0.53f, 0.62f, 0.8f) : Ui.Text; if (label != null) label.color = t; if (icon != null) icon.color = on ? Ui.Acc : t; }
-        public void OnPointerEnter(PointerEventData e) { over = true; Paint(); if (Tip != null) Main.I.Hud.TipFor(this); if (!off) Main.I.Sfx.Ui("hover"); } public void OnPointerExit(PointerEventData e) { over = down = false; Paint(); Main.I.Hud.TipFor(null, this); } void OnDisable() { over = down = false; if (Main.I != null && Main.I.Hud != null) Main.I.Hud.TipFor(null, this); }
-        public void OnPointerDown(PointerEventData e) { down = true; Paint(); } public void OnPointerUp(PointerEventData e) { down = false; Paint(); }
+        public void OnPointerEnter(PointerEventData e) { over = true; Paint(); if (Tip != null) Main.I.Hud.TipFor(this); if (!off) Main.I.Sfx.Ui("hover"); } public void OnPointerExit(PointerEventData e) { over = down = false; Paint(); Main.I.Hud.TipFor(null, this); } void OnDisable() { over = down = false; if (pressed == this) pressed = null; if (Main.I != null && Main.I.Hud != null) Main.I.Hud.TipFor(null, this); }
+        public void OnPointerDown(PointerEventData e) { down = true; pressed = this; Paint(); } public void OnPointerUp(PointerEventData e) { down = false; pressed = null; Paint(); }
         public void OnPointerClick(PointerEventData e) { if (e.button == PointerEventData.InputButton.Right) { if (Right != null) { Right(); Main.I.Sfx.Ui("back"); } return; } if (e.button != PointerEventData.InputButton.Left) return; if (off) { Main.I.Sfx.Ui("deny"); if (Tip != null) Main.I.Hud.Toast(Tip().Split('\n')[^1]); return; } if (Sound != "") Main.I.Sfx.Ui(Sound); Click?.Invoke(); }
     }
 }

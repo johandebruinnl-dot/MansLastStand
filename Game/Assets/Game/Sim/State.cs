@@ -39,10 +39,19 @@ namespace MLS.Sim
         public int sys; public List<int> path = new List<int>(); public float progress; // 0..1 along the lane to path[0]
         public int colonize = -1; public float work; public string role = ""; public int from = -1; public bool retreating;
         /// <summary>Flights inside one star system. site: the world it is at, -1 is home. goal: where it works. leg: out, survey, dig or home.</summary>
-        public int site = -1, goal = -1; public string leg = ""; public float trip; public Cost load = new Cost(); public int trips;
+        public int site = -1, goal = -1; public string leg = ""; public float trip; public Cost load = new Cost(); public int trips; /// <summary>The world where it unloaded last; -1 is wherever the nearest harbour is.</summary>
+        public int dock = -1;
     }
 
-    public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded; }
+    public class Colony { public int faction; public float level = 1, hp = 1; public string focus = "balanced"; public float founded; public List<Module> modules = new List<Module>(); }
+    /// <summary>A building in a base on another world. slot: its place on the ground there.</summary>
+    public class Module { public string type = ""; public int slot; public float progress; public bool done; }
+
+    /// <summary>What a visitor of the Orbital City proposes. kind: goods, science, map or favour.</summary>
+    public class Offer { public string kind = "goods"; public int give = -1, get = -1; public float giveN, getN; public string text = ""; public bool done; }
+    /// <summary>A ship at the Orbital City. faction -1: a free trader. fly: 0 far away, 1 at the dock.</summary>
+    public class Visitor { public int id, faction = -1, bay; public string name = "", hull = "pathfinder"; public float left, fly; public List<Offer> offers = new List<Offer>(); }
+    public class City { public bool ordered, done; public float progress, upgrade = -1, next = 25, pop; public int level = 1, deals; public List<Visitor> visitors = new List<Visitor>(); }
     public class Body { public Colony colony; /// <summary>Has anybody been there? Until then nobody knows what is in the ground.</summary>
         public bool known; public float dug; }
     public class SystemState
@@ -58,7 +67,8 @@ namespace MLS.Sim
 
     public class GameState
     {
-        public int version = 2; public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
+        public int version = 3; /// <summary>1 Pioneer to 6 Interstellar. roads: what the people chose at the end of every age, "" when they have not yet.</summary>
+        public int age = 1; public List<string> roads = new List<string>(); public City city = new City(); public string difficulty = "Normal"; public int seed; public double time; public int nextId = 1; public Rng rng = new Rng(1);
         public List<Faction> factions = new List<Faction>();
         public List<Building> buildings = new List<Building>(); public List<Unit> units = new List<Unit>(); public List<Shot> shots = new List<Shot>();
         public List<string> techs = new List<string>(); public string research = ""; public float researchProgress; public List<string> researchQueue = new List<string>();

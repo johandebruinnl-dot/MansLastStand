@@ -1,8 +1,8 @@
 {
  "start": {
-  "metal": 650,
-  "rock": 320,
-  "credits": 350,
+  "metal": 480,
+  "rock": 300,
+  "credits": 300,
   "parts": 0,
   "exotics": 0
  },
@@ -63,28 +63,28 @@
  "difficulty": {
   "Easy": {
    "rivalIncome": 0.6,
-   "rivalFirstWave": 420,
+   "rivalFirstWave": 550,
    "rivalWaveGap": 260,
-   "armadaTime": 3600,
-   "armada": 0.6,
+   "armadaTime": 3800,
+   "armada": 0.9,
    "raid": 0.6,
    "playerIncome": 1.2
   },
   "Normal": {
    "rivalIncome": 1.0,
-   "rivalFirstWave": 330,
+   "rivalFirstWave": 460,
    "rivalWaveGap": 210,
-   "armadaTime": 3060,
-   "armada": 1.12,
+   "armadaTime": 3260,
+   "armada": 1.6,
    "raid": 1.0,
    "playerIncome": 1.0
   },
   "Hard": {
    "rivalIncome": 1.3,
-   "rivalFirstWave": 260,
+   "rivalFirstWave": 390,
    "rivalWaveGap": 165,
-   "armadaTime": 2760,
-   "armada": 1.02,
+   "armadaTime": 2960,
+   "armada": 1.4,
    "raid": 1.4,
    "playerIncome": 1.0
   }
@@ -96,5 +96,37 @@
   5100,
   7800
  ],
- "landingDivisor": 120
+ "landingDivisor": 120,
+ "city": {
+  "metal": 1400,
+  "rock": 900,
+  "credits": 900,
+  "parts": 240,
+  "ice": 40,
+  "time": 60,
+  "max": 3
+ },
+ "cityLevels": [
+  {
+   "name": "The Ring",
+   "desc": "A second ring with gardens, and room for two visitors at a time.",
+   "metal": 1700,
+   "rock": 900,
+   "credits": 1300,
+   "parts": 300,
+   "rare": 40,
+   "time": 70
+  },
+  {
+   "name": "The Crown",
+   "desc": "Towers of glass above the clouds. Three visitors at a time, with their best offers.",
+   "metal": 3000,
+   "rock": 1500,
+   "credits": 2400,
+   "parts": 600,
+   "rare": 120,
+   "exotics": 40,
+   "time": 90
+  }
+ ]
 }

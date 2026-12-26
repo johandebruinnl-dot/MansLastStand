@@ -41,7 +41,9 @@ namespace MLS.Sim
     {
         readonly Dictionary<int, ShipStats> stats = new Dictionary<int, ShipStats>(); readonly Dictionary<int, Design> designById = new Dictionary<int, Design>();
         public Design DesignById(int id) { if (designById.TryGetValue(id, out var d)) return d; d = S.designs.FirstOrDefault(x => x.id == id); if (d != null) designById[id] = d; return d; }
-        public ShipStats Stats(int design) { if (stats.TryGetValue(design, out var s)) return s; var d = DesignById(design); return stats[design] = ShipStats.Of(Db, d.hull, d.parts, d.faction != 0, d.skin); }
+        public ShipStats Stats(int design) { if (stats.TryGetValue(design, out var s)) return s; var d = DesignById(design); return stats[design] = d.faction == 0 ? Rate(d.hull, d.parts, d.skin) : ShipStats.Of(Db, d.hull, d.parts, true, d.skin); }
+        /// <summary>One of our own ships, with everything our people do better than others.</summary>
+        public ShipStats Rate(string hull, IList<string> parts, int skin = 0) { var s = ShipStats.Of(Db, hull, parts, false, skin); float a = Mod("shipDmg"), h = Mod("shipHull"); s.dmgMod += a - 1; s.dps *= a; s.hp *= h; s.strength *= (float)Math.Sqrt(a * h); return s; }
         public IEnumerable<HullDef> Hulls => Db.hulls.Where(h => !h.hidden && Has(h.tech));
         public IEnumerable<ComponentDef> Components(string slot) => Db.components.Where(c => c.slot == slot && Has(c.tech)).OrderBy(c => c.tier);
 
@@ -127,7 +129,7 @@ namespace MLS.Sim
         void TickYard(float dt)
         {
             var y = S.yard; if (y.ordered && !y.done) { y.progress += dt / Db.balance.yard.time; if (y.progress >= 1) { y.done = true; Say("The Orbital Shipyard is open. Design a ship (F4) and build it here.", "build", "system", 0); Emit("yard"); Mark("yard"); } return; }
-            if (!y.done) return; float rate = (0.7f + 0.55f * y.level) * PowerFactor;
+            if (!y.done) return; float rate = (0.7f + 0.55f * y.level) * PowerFactor * Mod("yardSpeed");
             if (y.platformWork >= 0) { y.platformWork += dt / Db.balance.platform.time; if (y.platformWork >= 1) { y.platformWork = -1; y.platforms++; Say("An orbital gun platform is in position.", "build", "system", 0); Emit("yard"); } }
             if (y.queue.Count == 0) return; var j = y.queue[0]; var st = Stats(j.design); j.progress += dt * rate / st.time; if (j.progress < 1) return;
             y.queue.RemoveAt(0); S.shipsBuilt++; Mark("ship" + Math.Min(9, S.shipsBuilt)); var d = DesignById(j.design); var ship = new Ship { id = S.nextId++, design = j.design };

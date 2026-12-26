@@ -44,12 +44,20 @@ namespace MLS
         public static void Earth()
         {
             Light(new Vector3(-0.52f, 0.66f, -0.36f), C(1.0f, 0.91f, 0.78f), 2.05f, 0.90f, 420); Globals(C(0.42f, 0.52f, 0.68f), C(0.42f, 0.45f, 0.48f), C(0.24f, 0.22f, 0.17f), C(0.56f, 0.64f, 0.74f), C(0.32f, 0.22f, 0.10f), 0.00115f, new Vector3(0.6f, 0.4f, 0.5f), C(0.10f, 0.13f, 0.18f), envEarth, 0.8f);
-            sky.SetFloat("_Mode", 0); grade.postExposure.value = 0.50f; grade.contrast.value = 8; grade.saturation.value = 10; bloom.intensity.value = 0.45f; Cam.nearClipPlane = 1.5f; Cam.farClipPlane = 4000; Cam.fieldOfView = 42; Shader.SetGlobalFloat("_FowOn", 1);
+            sky.SetFloat("_Mode", 0); sky.SetColor("_Zenith", C(0.10f, 0.24f, 0.52f)); sky.SetFloat("_CloudAmt", 0.85f); grade.postExposure.value = 0.50f; grade.contrast.value = 8; grade.saturation.value = 10; bloom.intensity.value = 0.45f; Cam.nearClipPlane = 1.5f; Cam.farClipPlane = 4000; Cam.fieldOfView = 42; Shader.SetGlobalFloat("_FowOn", 1);
         }
         public static void Space(Vector3 sunFrom, Color sun, Color nebula, float power = 1.4f, float turn = 0, float shadow = 900, float near = 0.5f, float far = 9000)
         {
             Light(sunFrom, Color.Lerp(sun, C(1.02f, 1.0f, 0.97f), 0.62f), 2.3f, 0.95f, shadow); Globals(C(0.095f, 0.115f, 0.165f), C(0.070f, 0.080f, 0.110f), C(0.055f, 0.050f, 0.075f), Color.black, Color.black, 0, new Vector3(-sunFrom.x, 0.35f, -sunFrom.z), C(0.14f, 0.21f, 0.36f), envSpace, 1.25f);
             sky.SetFloat("_Mode", 1); sky.SetColor("_Tint", nebula); sky.SetFloat("_Power", power); sky.SetFloat("_Turn", turn); grade.postExposure.value = 0.25f; grade.contrast.value = 10; grade.saturation.value = 8; bloom.intensity.value = 0.75f; Cam.nearClipPlane = near; Cam.farClipPlane = far; Cam.fieldOfView = 45; Shader.SetGlobalFloat("_FowOn", 0);
+        }
+        /// <summary>On the ground of another world. Without air the sky is black and full of stars.</summary>
+        public static void World(string type, Color star, Color tint)
+        {
+            var from = new Vector3(-0.60f, 0.46f, -0.42f); bool air = type == "desert" || type == "toxic" || type == "ocean" || type == "earth" || type == "lava" || type == "hive"; Space(from, star, tint, 1.3f, 1.1f, 320, 0.8f, 4000);
+            if (!air) { bool ice = type == "ice"; Globals(C(0.17f, 0.185f, 0.22f), C(0.15f, 0.155f, 0.17f), ice ? C(0.20f, 0.23f, 0.27f) : C(0.14f, 0.13f, 0.12f), Color.black, Color.black, 0, new Vector3(0.7f, 0.35f, 0.4f), C(0.13f, 0.17f, 0.24f), envSpace, 0.9f); grade.postExposure.value = 0.42f; bloom.intensity.value = 0.55f; return; }
+            Color haze = C(0.60f, 0.40f, 0.28f), zenith = C(0.42f, 0.27f, 0.20f); float dense = 0.0016f, clouds = 0.10f, power = 1.75f; if (type == "toxic") { haze = C(0.62f, 0.47f, 0.22f); zenith = C(0.40f, 0.29f, 0.12f); dense = 0.0034f; clouds = 0.30f; power = 1.5f; } if (type == "ocean" || type == "earth") { haze = C(0.55f, 0.66f, 0.76f); zenith = C(0.08f, 0.26f, 0.50f); dense = 0.0011f; clouds = 0.8f; power = 2.0f; } if (type == "lava") { haze = C(0.25f, 0.10f, 0.055f); zenith = C(0.055f, 0.030f, 0.030f); dense = 0.0030f; clouds = 0.12f; power = 2.3f; } if (type == "hive") { haze = C(0.24f, 0.08f, 0.17f); zenith = C(0.06f, 0.02f, 0.06f); dense = 0.0030f; clouds = 0.12f; power = 1.4f; }
+            Sun.intensity = power; Globals(Color.Lerp(haze, zenith, 0.4f) * 0.85f, haze * 0.62f, haze * 0.34f, haze, C(0.26f, 0.17f, 0.09f) * power * 0.5f, dense, new Vector3(0.6f, 0.4f, 0.5f), haze * 0.25f, type == "lava" || type == "hive" ? envSpace : envEarth, 0.7f); sky.SetFloat("_Mode", 0); sky.SetColor("_Zenith", zenith); sky.SetFloat("_CloudAmt", clouds); grade.postExposure.value = 0.40f; bloom.intensity.value = 0.5f;
         }
         public static void Studio()
         {
@@ -66,7 +74,7 @@ namespace MLS
         {
             string key = n + f; if (mats.TryGetValue(key, out var m)) return m; if (n == "leaf" || n == "needle") { m = new Material(Sh("Foliage")) { enableInstancing = true }; m.SetTexture("_MainTex", Tex(n == "leaf" ? "leaves" : "needles")); m.SetColor("_Color", n == "leaf" ? C(1.15f, 1.22f, 1.0f) : C(1.15f, 1.3f, 1.2f)); return mats[key] = m; }
             m = new Material(Sh("Surface")) { name = n, enableInstancing = true }; Color col = C(0.5f, 0.5f, 0.5f), em = Color.black; string t = "panel"; float scale = 0.12f, metal = 0.5f, smooth = 0.6f, bump = 0.8f, mode = 0, fres = 0;
-            int skin = n[n.Length - 1] - '0'; if (skin == 1 || skin == 2) n = n.Substring(0, n.Length - 1); else skin = 0; // a hull of exotic alloy or of starsteel
+            if (n == "pane") return mats[key] = Glow(null, 7, false, C(0.50f, 0.80f, 0.92f, 0.10f)); int skin = n[n.Length - 1] - '0'; if ((skin == 1 || skin == 2) && (n.StartsWith("hull") || n.StartsWith("plate") || n.StartsWith("lights"))) n = n.Substring(0, n.Length - 1); else skin = 0; // a hull of exotic alloy or of starsteel
             switch (n)
             {
                 case "hull": col = Paint[f]; metal = 0.45f; smooth = 0.62f; break;
@@ -87,6 +95,12 @@ namespace MLS
                 case "pearl": col = C(0.72f, 0.69f, 0.82f); t = "plate"; metal = 0.35f; smooth = 1.25f; scale = 0.05f; bump = 0.3f; fres = 0.5f; break; case "crystal": col = C(0.42f, 0.30f, 0.95f); t = "plate"; metal = 0.2f; smooth = 1.5f; bump = 0.2f; em = C(0.45f, 0.28f, 1.25f) * 0.8f; fres = 2.2f; break;
                 case "brass": col = C(0.72f, 0.47f, 0.18f); t = "plate"; metal = 1; smooth = 0.95f; bump = 0.4f; break; case "solar": col = C(0.022f, 0.040f, 0.125f); t = "windows"; metal = 0.6f; smooth = 1.4f; scale = 0.16f; bump = 0.5f; break;
                 case "lights": col = Paint[f]; metal = 0.45f; smooth = 0.62f; em = f == 6 ? C(1.8f, 0.1f, 0.5f) : f == 5 ? C(2.4f, 0.9f, 0.2f) : C(2.4f, 1.9f, 1.2f); mode = 2; break; case "warnpaint": col = C(0.80f, 0.44f, 0.03f); metal = 0.1f; smooth = 0.7f; break;
+                case "white": col = C(0.72f, 0.71f, 0.67f); t = "concrete"; metal = 0; smooth = 0.6f; bump = 0.3f; break; case "plaster": col = C(0.66f, 0.58f, 0.45f); t = "concrete"; metal = 0; smooth = 0.4f; scale = 0.16f; bump = 0.5f; break;
+                case "brick": col = C(0.40f, 0.165f, 0.11f); t = "brick"; metal = 0; smooth = 0.6f; scale = 0.34f; bump = 1; break; case "roof": col = C(0.42f, 0.15f, 0.085f); t = "tiles"; metal = 0; smooth = 0.7f; scale = 0.26f; bump = 1.2f; break;
+                case "thatch": col = C(0.38f, 0.29f, 0.165f); t = "planks"; metal = 0; smooth = 0.3f; scale = 0.9f; bump = 1.6f; break; case "wood": col = C(0.25f, 0.155f, 0.085f); t = "planks"; metal = 0; smooth = 0.6f; scale = 0.42f; break; case "wood2": col = C(0.40f, 0.46f, 0.44f); t = "planks"; metal = 0; smooth = 0.5f; scale = 0.36f; break;
+                case "soil": col = C(0.20f, 0.145f, 0.095f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.3f; bump = 1.6f; break; case "soil2": col = C(0.30f, 0.28f, 0.26f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.4f; bump = 1.8f; break; case "cobble": col = C(0.36f, 0.33f, 0.29f); t = "cobble"; metal = 0; smooth = 0.6f; scale = 0.22f; bump = 1.2f; break;
+                case "grassy": col = C(0.115f, 0.165f, 0.055f); t = "concrete"; metal = 0; smooth = 0.25f; scale = 0.4f; bump = 1.4f; break; case "green": col = C(0.085f, 0.175f, 0.045f); t = "cobble"; metal = 0; smooth = 0.5f; scale = 0.8f; bump = 1.8f; fres = 0.15f; break;
+                case "canvas": col = C(0.74f, 0.67f, 0.54f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.5f; break; case "warm2": em = C(1.35f, 0.80f, 0.34f); col = C(0.30f, 0.22f, 0.13f); smooth = 1.2f; break; case "grow": em = C(1.7f, 0.55f, 2.0f); col = C(0.2f, 0.1f, 0.2f); break;
                 case "bark": col = C(0.16f, 0.115f, 0.075f); t = "concrete"; metal = 0; smooth = 0.3f; scale = 0.6f; bump = 1.6f; break; case "rock": col = C(0.36f, 0.33f, 0.29f); t = "concrete"; metal = 0; smooth = 0.4f; scale = 0.3f; bump = 1.5f; break;
             }
             if (skin == 1) { float l = (col.r + col.g + col.b) / 3; col = C(l * 0.86f, l * 0.98f, l * 1.22f); metal = 0.75f; smooth = 0.85f; } if (skin == 2) { float l = (col.r + col.g + col.b) / 3; col = C(l * 1.02f, l * 0.97f, l * 1.16f); metal = 0.9f; smooth = 1.1f; fres = 0.45f; }
@@ -96,7 +110,7 @@ namespace MLS
         /// <summary>See-through material. kind as in Glow.shader; add = light is added, otherwise blended.</summary>
         public static Material Glow(string texture, int kind, bool add, Color c, bool overlay = false, float soft = 0)
         {
-            var m = new Material(Sh("Glow")) { enableInstancing = true }; if (texture != null) m.SetTexture("_MainTex", texture == "white" ? White : texture == "soft" ? Soft : Tex(texture)); m.SetColor("_Color", c); m.SetFloat("_Kind", kind); m.SetFloat("_Src", add ? 1 : 5); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Cull", kind == 1 ? 1 : kind == 4 ? 2 : kind == 6 ? 2 : 0); m.SetFloat("_ZT", overlay ? 8 : 4); m.SetFloat("_Soft", soft);
+            var m = new Material(Sh("Glow")) { enableInstancing = true }; if (texture != null) m.SetTexture("_MainTex", texture == "white" ? White : texture == "soft" ? Soft : Tex(texture)); m.SetColor("_Color", c); m.SetFloat("_Kind", kind); m.SetFloat("_Src", add ? 1 : 5); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Cull", kind == 1 ? 1 : kind == 4 ? 2 : kind == 6 ? 2 : kind == 7 ? 2 : 0); m.SetFloat("_ZT", overlay ? 8 : 4); m.SetFloat("_Soft", soft);
             if (kind == 4) { m.SetFloat("_Src", 1); m.SetFloat("_Dst", 0); } m.renderQueue = overlay ? 3500 : add ? 3010 : 3000; return m;
         }
         public static Material Planet(string type)

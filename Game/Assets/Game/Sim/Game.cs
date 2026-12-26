@@ -59,7 +59,7 @@ namespace MLS.Sim
             TickEarth();
             if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f * Pace); UpdateFog(); }
             TickSpace(Dt);
-            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickObjectives(); }
+            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickObjectives(); TickAge(); }
         }
 
         // ---------------------------------------------------------------- messages
@@ -74,21 +74,18 @@ namespace MLS.Sim
             if (Events.Count < 4000) Events.Add(new SimEvent { type = type, a = a, b = b, id = id, faction = faction, text = text, f = f });
         }
         public FactionDef FDef(int f) => Db.factions[f];
-        void Mark(string k) { if (!S.marks.ContainsKey(k)) S.marks[k] = (float)S.time; }
+        public void Mark(string k) { if (!S.marks.ContainsKey(k)) S.marks[k] = (float)S.time; }
 
         // ---------------------------------------------------------------- research
         public bool Has(string tech) => string.IsNullOrEmpty(tech) || techSet.Contains(tech);
         readonly HashSet<string> techSet = new HashSet<string>(); readonly Dictionary<string, float> mods = new Dictionary<string, float>();
         public float Mod(string key) => 1 + (mods.TryGetValue(key, out var v) ? v : 0);
-        void RefreshTech()
+        public void RefreshTech()
         {
             techSet.Clear(); mods.Clear();
-            foreach (var t in S.techs) { techSet.Add(t); foreach (var m in Db.Tech(t).mod) { mods.TryGetValue(m.Key, out var o); mods[m.Key] = o + m.Value; } }
+            void Take(Dictionary<string, float> l) { foreach (var m in l) { mods.TryGetValue(m.Key, out var o); mods[m.Key] = o + m.Value; } }
+            foreach (var t in S.techs) { techSet.Add(t); Take(Db.Tech(t).mod); } for (int i = 0; i < S.roads.Count; i++) { var r = Road(i + 1); if (r != null) Take(r.mod); } stats.Clear();
         }
-        /// <summary>An era opens when at least three technologies of the era before it are known.</summary>
-        public bool EraOpen(int era) => era <= 1 || S.techs.Count(t => Db.Tech(t).era == era - 1) >= 3;
-        public int Era { get { int e = 1; for (int i = 2; i <= 5; i++) if (EraOpen(i)) e = i; else break; return e; } }
-        public static readonly string[] EraNames = { "", "Industrial", "Electronic", "Space", "Interplanetary", "Interstellar" };
         public bool CanResearch(string id) { var t = Db.Tech(id); return !Has(id) && EraOpen(t.era) && t.req.All(Has) && NeedsMet(t); }
         /// <summary>Some knowledge starts with something you hold in your hand.</summary>
         public bool NeedsMet(TechDef t) => t.needs == "" || Check(t.needs);
@@ -124,9 +121,9 @@ namespace MLS.Sim
             use = Math.Min(use, Math.Max(rate * dt * 4, t.cost * 0.04f)); // saved-up science flows in quickly, not at once
             S.researchProgress += use; Me.science -= use;
             if (S.researchProgress < t.cost - 0.01f) return;
-            int era = Era; Learn(t.id); S.research = ""; S.researchProgress = 0;
+            Learn(t.id); S.research = ""; S.researchProgress = 0;
             Say(t.name + " is understood. " + t.desc, "research", "research"); Emit("tech", default, default, 0, 0, t.id);
-            if (Era > era) { Say("A new era begins: the " + EraNames[Era] + " Age.", "era", "research"); Emit("era", default, default, Era); Mark("era" + Era); }
+            if (t.id == "greatear") Hear();
             NextResearch();
             if (S.research == "") { Say("The labs are idle. Choose what to learn next.", "idle", "research"); }
         }
@@ -164,6 +161,12 @@ namespace MLS.Sim
                 case "found": return S.found.Contains(p[1]);
                 case "known": return KnownWorlds(0) >= n;
                 case "barges": return S.fleets.Count(f => f.faction == 0 && IsBarge(f)) >= n;
+                case "people": return Population >= n;
+                case "learned": { int era = int.Parse(p[1]); return S.techs.Count(t => Db.Tech(t).era == era) >= n; }
+                case "load": return S.marks.ContainsKey("load1") || S.fleets.Any(f => f.faction == 0 && f.trips >= 1);
+                case "age": return S.age >= n;
+                case "modules": return S.systems.Sum(s => s.bodies.Sum(b => b.colony != null && b.colony.faction == 0 ? b.colony.modules.Count(m => m.done) : 0)) >= n;
+                case "city": return S.city.done && S.city.level >= n;
                 case "level": return S.buildings.Any(b => b.faction == 0 && b.level >= n);
             }
             return false;

@@ -11,20 +11,24 @@ namespace MLS.Sim
     public partial class Game
     {
         public bool IsBarge(Fleet f) => f.ships.Count > 0 && f.ships.All(s => Stats(s.design).drill > 0);
-        public float Hold(Fleet f) => f.ships.Sum(s => Stats(s.design).cargo);
+        public float Hold(Fleet f) => f.ships.Sum(s => Stats(s.design).cargo) * Mod("hold");
         public float DigRate(Fleet f) => f.ships.Sum(s => Stats(s.design).drill) * 1.6f * Mod("drill");
         public int KnownWorlds(int sys) { int n = 0; var d = SDef(sys); for (int i = 0; i < d.bodies.Count; i++) if (!d.bodies[i].home && S.systems[sys].bodies[i].known) n++; return n; }
 
-        /// <summary>The world where a barge unloads: home, or else our largest colony there. -1: nowhere.</summary>
-        public int Harbour(int sys)
+        /// <summary>Can a barge unload here? At home, in a base with a Barge Port, and around other suns in every colony.</summary>
+        public bool IsHarbour(int sys, int body) { if (SDef(sys).bodies[body].home && sys == 0) return true; var c = ColonyAt(sys, body); return c != null && (sys != 0 || c.modules.Any(m => m.done && Db.Module(m.type).port)); }
+        /// <summary>The nearest world to unload, seen from another world; without one it is home, or else our largest colony there. -1: nowhere.</summary>
+        public int Harbour(int sys, int near = -1)
         {
-            var d = SDef(sys); int best = -1; for (int i = 0; i < d.bodies.Count; i++) { if (d.bodies[i].home && sys == 0) return i; var c = S.systems[sys].bodies[i].colony; if (c != null && c.faction == 0 && (best < 0 || c.level > S.systems[sys].bodies[best].colony.level)) best = i; }
+            var d = SDef(sys); int best = -1; float top = -1e9f; for (int i = 0; i < d.bodies.Count; i++) if (IsHarbour(sys, i)) { float v = near >= 0 ? -Math.Abs(d.bodies[i].orbit - d.bodies[near].orbit) : d.bodies[i].home ? 99 : S.systems[sys].bodies[i].colony.level; if (v > top) { top = v; best = i; } }
             return best;
         }
+        /// <summary>Where this barge comes from or goes to with its load.</summary>
+        public int HarbourOf(Fleet f) => f.leg == "home" ? Harbour(f.sys, f.site) : f.dock >= 0 && f.dock < SDef(f.sys).bodies.Count && IsHarbour(f.sys, f.dock) ? f.dock : Harbour(f.sys, f.goal);
         /// <summary>Seconds from one world to another. -1 is the harbour.</summary>
         public float TripTime(Fleet f, int a, int b)
         {
-            var d = SDef(f.sys); int h = Harbour(f.sys); if (a < 0) a = h; if (b < 0) b = h; float far = a < 0 || b < 0 ? 1 : a == b ? 0 : Math.Abs(d.bodies[a].orbit - d.bodies[b].orbit); float sp = f.ships.Count == 0 ? 30 : f.ships.Min(s => Stats(s.design).speed);
+            var d = SDef(f.sys); if (a < 0) a = f.dock >= 0 && f.dock < d.bodies.Count && IsHarbour(f.sys, f.dock) ? f.dock : Harbour(f.sys, b); if (b < 0) b = Harbour(f.sys, a); float far = a < 0 || b < 0 ? 1 : a == b ? 0 : Math.Abs(d.bodies[a].orbit - d.bodies[b].orbit); float sp = f.ships.Count == 0 ? 30 : f.ships.Min(s => Stats(s.design).speed);
             return (5 + 6.5f * far) * 45 / M.Clamp(sp, 22, 95);
         }
         /// <summary>1 for untouched ground, less and less the longer somebody digs there, but never nothing.</summary>
@@ -65,7 +69,7 @@ namespace MLS.Sim
                     foreach (var x in d.dig) f.load[Goods.Index(x.Key)] += x.Value * much; sys.bodies[f.goal].dug += much; f.work = Hold(f) <= 0 ? 1 : f.load.Sum / Hold(f); if (room - much > 0.01f) return; f.leg = "home"; f.trip = 0; f.work = 0; return;
                 }
                 default:
-                    f.trip += dt / TripTime(f, f.site, -1); if (f.trip < 1) return; f.trip = 0; f.site = -1; Unload(f); f.leg = f.goal >= 0 ? "out" : ""; return;
+                    f.trip += dt / TripTime(f, f.site, -1); if (f.trip < 1) return; f.trip = 0; f.dock = Harbour(f.sys, f.site); f.site = -1; Unload(f); f.leg = f.goal >= 0 ? "out" : ""; return;
             }
         }
         void Unload(Fleet f)

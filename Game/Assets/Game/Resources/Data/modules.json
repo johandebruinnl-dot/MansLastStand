@@ -1,0 +1,9 @@
+[
+{"id":"drill","name":"Drill Hall","desc":"Digs day and night, and a catapult throws the load home. The richer the ground, the better.","time":26,"metal":260,"rock":160,"credits":140,"parts":50,"dig":0.5},
+{"id":"greenhouse","name":"Greenhouses","desc":"Fresh bread on another world. The base grows twice as fast and houses 40 thousand people more.","time":22,"metal":180,"rock":120,"credits":160,"ice":8,"growth":1.0,"pop":40},
+{"id":"lab","name":"Star Lab","desc":"No air, no noise, no lamps in the way. 1.6 science a second.","time":28,"metal":220,"rock":120,"credits":260,"parts":40,"rare":6,"gives":{"science":1.6}},
+{"id":"hall","name":"Trade Hall","desc":"Where crews spend what they earn. 2.4 credits a second.","time":22,"metal":200,"rock":160,"credits":120,"gives":{"credits":2.4}},
+{"id":"port","name":"Barge Port","desc":"Barges unload here instead of flying all the way home. The base sends the load on.","time":26,"metal":300,"rock":180,"credits":160,"parts":60,"port":true},
+{"id":"tower","name":"Shield Tower","desc":"A dome of light over the base. Raiders do half the damage, or none.","tech":"deflector","time":30,"metal":340,"rock":120,"credits":220,"parts":90,"rare":12,"guard":0.6},
+{"id":"plant","name":"Assembly Dome","desc":"Ship parts from metal that never saw Earth. 0.6 parts a second.","tech":"domes","time":32,"metal":420,"rock":200,"credits":260,"parts":80,"rare":8,"gives":{"parts":0.6}}
+]

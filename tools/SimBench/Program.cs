@@ -18,8 +18,8 @@ static class Program
         if (v) { Run(db, diff, 1, pace, true); return 0; }
         Parallel.For(1, games + 1, i => { var g = Run(db, diff, i, pace, false); lock (res) res.Add(g); });
         int won = res.Count(g => g.S.result == "won"); Console.WriteLine($"{diff}: {won}/{games} won ({100 * won / games}%), {res.Count(g => g.S.landing)} with a landing, {sw.Elapsed.TotalSeconds:0} s");
-        foreach (var k in new[] { "built:lab", "wave1_1", "built:factory", "era2", "era3", "built:spaceport", "yard", "ship1", "known1", "load1", "load3", "found:exotics", "level2", "level3", "colony1", "tech:alloys", "tech:starsteel", "tech:lattice", "era4", "tech:warp", "charted2", "trade3", "era5", "tech:cruisers", "armada1", "end" }) { var t = res.Where(g => g.S.marks.ContainsKey(k)).Select(g => g.S.marks[k]).OrderBy(x => x).ToList(); if (t.Count > 0) Console.WriteLine($"  {k,-16} {t.Count,3}x  median {t[t.Count / 2] / 60:0.0} min   ({t[0] / 60:0.0} - {t[^1] / 60:0.0})"); }
-        Console.WriteLine($"  buildings lost (median) {Med(res, "bl")}, units lost {Med(res, "ul")}, ships lost {Med2(res, g => g.S.shipsLost)}, colonies {Med2(res, g => g.ColonyCount(0))}, battles won {Med2(res, g => g.S.battlesWon)}, waves beaten in space {Med2(res, g => g.S.wavesBeaten)}, goods from space (median) {string.Join(", ", Enumerable.Range(4, 4).Select(k => Goods.Name[k] + " " + Med2(res, g => g.Me[k])))}, strength at Sol when the armada sails {Med(res, "solAtArmada")}");
+        foreach (var k in new[] { "era2", "built:lab", "wave1_1", "built:factory", "era3", "era4", "built:spaceport", "yard", "ship1", "known1", "load1", "load3", "found:exotics", "level2", "level3", "colony1", "module1", "module5", "city", "deal", "tech:alloys", "tech:starsteel", "tech:lattice", "era5", "tech:warp", "charted2", "trade3", "era6", "tech:cruisers", "armada1", "end" }) { var t = res.Where(g => g.S.marks.ContainsKey(k)).Select(g => g.S.marks[k]).OrderBy(x => x).ToList(); if (t.Count > 0) Console.WriteLine($"  {k,-16} {t.Count,3}x  median {t[t.Count / 2] / 60:0.0} min   ({t[0] / 60:0.0} - {t[^1] / 60:0.0})"); }
+        Console.WriteLine($"  buildings lost (median) {Med(res, "bl")}, units lost {Med(res, "ul")}, ships lost {Med2(res, g => g.S.shipsLost)}, colonies {Med2(res, g => g.ColonyCount(0))}, battles won {Med2(res, g => g.S.battlesWon)}, waves beaten in space {Med2(res, g => g.S.wavesBeaten)}, deals {Med2(res, g => g.S.city.deals)}, techs {Med2(res, g => g.S.techs.Count)}, goods from space (median) {string.Join(", ", Enumerable.Range(4, 4).Select(k => Goods.Name[k] + " " + Med2(res, g => g.Me[k])))}, strength at Sol when the armada sails {Med(res, "solAtArmada")}");
         foreach (var g in res.Where(g => g.S.result != "won").OrderBy(g => g.S.seed)) Console.WriteLine($"  lost seed {g.S.seed} at {g.S.time / 60:0.0} min, waves beaten {g.S.wavesBeaten}, landed {g.S.landed}: {g.S.resultText}");
         return 0;
     }
@@ -29,7 +29,7 @@ static class Program
     static void Ships(Database db)
     {
         var g = Game.New(db, "Normal", 1);
-        foreach (int era in new[] { 3, 4, 5 })
+        foreach (int era in new[] { 4, 5, 6 })
         {
             foreach (var t in db.techs) if (t.era <= era && !g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g = Game.Load(db, g.Save()); Console.WriteLine("--- everything up to era " + era);
             foreach (var h in g.Hulls) foreach (var role in h.id == "pathfinder" ? new[] { "colony", "explore" } : new[] { "war" }) { var p = g.AutoFit(h.id, role); var s = ShipStats.Of(db, h.id, p); Console.WriteLine($"{h.id,-12} {role,-7} strength {s.strength,5:0} dps {s.dps,4:0} hp {s.hp,5:0} sh {s.shield,5:0} spd {s.speed,3:0} pow {s.powerUsed}/{s.powerMade}  cost m{s.cost.metal} c{s.cost.credits} p{s.cost.parts} x{s.cost.exotics} t{s.time:0}  {s.problem} [{string.Join(",", p)}]"); }

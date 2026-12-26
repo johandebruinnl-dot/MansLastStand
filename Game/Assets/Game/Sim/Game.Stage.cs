@@ -10,7 +10,7 @@ namespace MLS.Sim
         public bool AllSeen;
         public static Game Stage(Database db)
         {
-            var g = New(db, "Normal", 5); g.AllSeen = true; foreach (var t in db.techs) if (!g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g.RefreshTech(); for (int i = 0; i < g.S.explored.Length; i++) g.S.explored[i] = 1;
+            var g = New(db, "Normal", 5); g.AllSeen = true; foreach (var t in db.techs) if (!g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g.JumpToAge(6); for (int i = 0; i < g.S.explored.Length; i++) g.S.explored[i] = 1;
             void City(int f, string list) { foreach (var t in list.Split(' ')) if (g.FindSpot(f, db.Building(t), out var at)) { var b = g.AddBuilding(t, f, at, true); if (t == "habitat") b.pop = 60; } }
             City(0, "spaceport mine mine power_coal power_coal factory habitat habitat lab works habitat factory habitat power_coal habitat exchange habitat lab"); City(1, "power_coal mine mine works factory works habitat turret habitat turret power_coal turret lab"); g.Me.launched = g.S.firstLaunch = true; g.S.messages.Clear(); g.UpdateFog(); return g;
         }
@@ -34,7 +34,7 @@ namespace MLS.Sim
         public void StageLaunch() { var b = S.buildings.FirstOrDefault(x => x.faction == 0 && x.type == "spaceport"); if (b != null) Emit("launch", b.pos); }
         public static Game StageBattle(Database db)
         {
-            var g = New(db, "Normal", 5); foreach (var t in db.techs) if (!g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g.RefreshTech(); g.Test_Battle(); return g;
+            var g = New(db, "Normal", 5); foreach (var t in db.techs) if (!g.S.techs.Contains(t.id)) g.S.techs.Add(t.id); g.JumpToAge(6); g.Test_Battle(); return g;
         }
     }
 }

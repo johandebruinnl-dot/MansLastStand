@@ -11,13 +11,25 @@ namespace MLS.Sim
     public class Bot
     {
         readonly Game g; float next; readonly float pace; readonly Rng rng; public bool resolveBattles = true; public int skill;
-        static readonly string[] Learn = { "metallurgy", "ballistics", "assembly", "urban", "computing", "rocketry", "economics", "orbital", "fission", "spacecraft", "ecology", "composites", "ion", "spacepower", "missiles", "deflector", "alloys", "warp", "asteroid", "xeno", "lasers", "fusion", "frigates", "railguns", "torch", "cruisers", "shield2", "starsteel", "plasma", "aviation", "planetshield", "warp2", "battleships", "lattice", "antimatter", "lance" };
+        static readonly string[] Learn = { "steam", "masonry", "schooling", "engines", "post", "metallurgy", "ballistics", "assembly", "urban", "medicine", "computing", "rocketry", "economics", "orbital", "fission", "spacecraft", "ecology", "composites", "ion", "spacepower", "missiles", "deflector", "alloys", "warp", "asteroid", "orbitalcity", "xeno", "lasers", "fusion", "frigates", "refining", "railguns", "torch", "cruisers", "shield2", "starsteel", "domes", "thinking", "plasma", "aviation", "planetshield", "warp2", "battleships", "lattice", "antimatter", "lance" };
         public Bot(Game game, float pace = 5, int seed = 1) { g = game; this.pace = pace; rng = new Rng((uint)(seed * 991 + 5)); }
 
         public void Update()
         {
             if (g.Over) return; if (g.S.pendingEvent != "") g.ChooseEvent(rng.Int(3)); if (g.S.battle != null) { if (resolveBattles) g.AutoResolve(); return; }
-            if (g.S.time < next) return; next = (float)g.S.time + pace * rng.Range(0.7f, 1.4f); Research(); Economy(); Army(); Space(); Talk();
+            if (g.S.time < next) return; next = (float)g.S.time + pace * rng.Range(0.7f, 1.4f); Ages(); Research(); Economy(); Army(); Space(); Bases(); Talk();
+        }
+
+        void Ages() { if (g.AgeReady && rng.Chance(0.4f)) { var r = g.Age.roads; g.Graduate(r[rng.Int(r.Count)].id); } int a = g.OpenRoad; if (a > 0) { var r = g.Db.ages[a - 1].roads; g.ChooseRoad(a, r[rng.Int(r.Count)].id); } }
+        /// <summary>Bases on other worlds, and the city in orbit with its visitors.</summary>
+        void Bases()
+        {
+            if (g.CityProblem() == "" && g.Me.metal > 1900) g.OrderCity(); if (g.CityUpgradeProblem() == "" && g.Me.metal > g.NextCity.metal * 1.6f && g.Me.credits > g.NextCity.credits * 1.6f) g.UpgradeCity();
+            foreach (var v in g.S.city.visitors) for (int i = 0; i < v.offers.Count; i++) { var o = v.offers[i]; if (g.DealProblem(v.id, i) != "" || g.Me[o.give] < o.giveN * 2.2f || !rng.Chance(0.4f)) continue; g.Deal(v.id, i); return; }
+            for (int s = 0; s < g.S.systems.Count; s++) for (int b = 0; b < g.S.systems[s].bodies.Count; b++)
+            {
+                var c = g.ColonyAt(s, b); if (c == null || g.FreeSlot(c) < 0) continue; string want = new[] { "drill", "lab", "hall", "greenhouse", "plant", "tower", "lab" }[Math.Min(6, c.modules.Count)]; if (g.ModuleProblem(s, b, want) != "") continue; var d = g.Db.Module(want); if (g.Me.metal < d.metal * 2.2f || g.Me.credits < d.credits * 1.8f || g.Me.parts < d.parts * 1.6f) continue; g.BuildModule(s, b, want); return;
+            }
         }
 
         void Research()
@@ -29,13 +41,19 @@ namespace MLS.Sim
         void Economy()
         {
             var s = g.S; float t = (float)s.time; float made = g.PowerMade(), used = g.PowerUsed(); foreach (var b in s.buildings) if (b.faction == 0 && !b.done) { float p = g.Db.Building(b.type).power; if (p > 0) made += p; else used -= p; }
-            var want = new List<string>(); if (made < used + 16) want.Add(g.Has("fusion") && g.CanPay(g.Db.Building("power_fusion").Price) ? "power_fusion" : g.Has("fission") && g.Me.metal > 300 ? "power_fission" : "power_coal");
+            var want = new List<string>(); if (g.S.age == 1) { Town(want, made, used); goto build; } if (made < used + 16) want.Add(g.Has("fusion") && g.CanPay(g.Db.Building("power_fusion").Price) ? "power_fusion" : g.Has("fission") && g.Me.metal > 300 ? "power_fission" : "power_coal");
             void Want(string b, int n) { if (Count(b) < n && g.Has(g.Db.Building(b).tech)) want.Add(b); }
             Want("mine", 2); Want("quarry", 1); Want("lab", 1); Want("works", 1); Want("habitat", 2); Want("mine", 3); Want("lab", 2); Want("turret", 2); Want("factory", 1); Want("habitat", 4); Want("mine", 4); Want("lab", 3); Want("exchange", 1); Want("turret", 4); Want("spaceport", 1);
             if (t > 900) { Want("mine", 6); Want("quarry", 2); Want("lab", 5); Want("habitat", 6); Want("sam", 2); Want("factory", 2); } if (t > 1700) { Want("lab", 7); Want("habitat", 9); Want("mine", 8); Want("factory", 4); Want("laser", 3); Want("shield", 1); }
             if (t > 1500 && g.Me.parts < 500 && g.MetalRate > 4) Want("factory", 6); if (g.CreditRate < 4 && t > 900) Want("habitat", 14); if (t > 1500 && g.Me.metal > 1200) { Want("mine", 12); Want("lab", 10); }
             if (rng.Chance(0.5f)) { var up = s.buildings.Where(b => b.faction == 0 && g.UpgradeProblem(b.id) == "").OrderBy(b => b.level).FirstOrDefault(b => { var n = g.NextLevel(b); return g.Me.metal > n.metal * 1.6f && g.Me.credits > n.credits * 1.5f && g.Me.rock > n.rock * 1.3f && made > used + 25; }); if (up != null) { g.Upgrade(up.id); return; } }
-            foreach (var w in want) { var d = g.Db.Building(w); if (g.BuildProblem(w) != "") { if (w == want[0] && !g.CanPay(d.Price)) return; continue; } if (Place(w)) return; }
+            build: foreach (var w in want) { var d = g.Db.Building(w); if (g.BuildProblem(w) != "") { if (w == want[0] && !g.CanPay(d.Price)) return; continue; } if (Place(w)) return; }
+        }
+
+        /// <summary>The first minutes: windmills, two mines, a quarry, houses, a school.</summary>
+        void Town(List<string> want, float made, float used)
+        {
+            void Want(string b, int n) { if (Count(b) < n && g.Has(g.Db.Building(b).tech)) want.Add(b); } Want("windmill", 1); Want("mine", 1); Want("quarry", 1); Want("cottage", 2); Want("school", 1); if (made < used) want.Add(g.Has("steam") ? "power_coal" : "windmill"); Want("mine", 2); Want("lab", 1); Want("cottage", 3); Want("works", 1);
         }
 
         bool Place(string type)

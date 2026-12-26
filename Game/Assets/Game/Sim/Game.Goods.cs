@@ -51,15 +51,32 @@ namespace MLS.Sim
         void Migrate()
         {
             for (int i = 0; i < S.systems.Count; i++) while (S.systems[i].bodies.Count < SDef(i).bodies.Count) S.systems[i].bodies.Add(new Body()); // worlds that were added since
-            if (S.version >= 2) return; S.version = 2;
+            if (S.version >= 3) return; string step = null; if (S.tutorial && !S.tutEnd) { var ph = S.version < 2 ? Steps1 : Steps2; var l = ph[Math.Min(S.tutPhase, ph.Length - 1)]; step = l[Math.Min(S.tutStep, l.Length - 1)]; if (S.version < 2 && (step == "design" || step == "ready")) step = "barge"; }
+            if (S.version < 2) Migrate2(); Migrate3(); S.version = 3;
+            if (step == null) return; step = step == "power" ? "wind" : step == "city" ? "homes" : step == "lab" ? "school" : step; for (int p = 0; p < Db.tutorial.phases.Count; p++) { int k = Db.tutorial.phases[p].steps.FindIndex(x => x.id == step); if (k >= 0) { S.tutPhase = p; S.tutStep = k; } }
+        }
+        /// <summary>0.4.0 brought the Pioneer Age before all others, and ages that are closed by the player.</summary>
+        void Migrate3()
+        {
+            int age = 2; for (int i = 3; i <= 6 && S.techs.Count(t => Array.IndexOf(New4, t) < 0 && Db.Tech(t).era == i - 1) >= 3; i++) age = i; foreach (var t in New4) if (!S.techs.Contains(t)) S.techs.Add(t); S.age = age; S.roads.Clear(); for (int i = 1; i < age; i++) S.roads.Add(""); if (S.armadaLaunched) S.threatShift -= 200;
+            if (S.objective >= Goals2.Length) S.objective = Db.objectives.Count; else { string id = Goals2[S.objective]; S.objective = Math.Max(0, Db.objectives.FindIndex(o => o.id == id)); }
+        }
+        static readonly string[] New4 = { "steam", "masonry", "schooling", "engines", "post" }, Goals2 = { "power", "mine", "quarry", "lab", "tech1", "army", "city", "parts", "level", "launch", "yard", "barge", "ship", "colony", "field", "warp", "contact", "friend", "fleet", "stand" };
+        void Migrate2()
+        {
             Me.rock += 600; if (Me.exotics > 0) { S.found.Add("exotics"); Me.helium += 40; Me.rare += 40; Me.ice += 40; S.found.AddRange(new[] { "ice", "helium", "rare" }); }
             foreach (var s in S.systems) for (int i = 0; i < s.bodies.Count; i++) s.bodies[i].known = SDef(s.id).bodies[i].home || s.bodies[i].colony != null || s.id != 0 && s.explored;
-            if (S.tutorial && !S.tutEnd && S.tutPhase < Db.tutorial.phases.Count) { var old = OldSteps[Math.Min(S.tutPhase, OldSteps.Length - 1)]; string id = old[Math.Min(S.tutStep, old.Length - 1)]; if (id == "design" || id == "ready") id = "barge"; var p = Db.tutorial.phases[S.tutPhase]; int k = p.steps.FindIndex(x => x.id == id); if (S.tutPhase > 4) { Me.ice += 60; Me.helium += 60; } S.tutStep = Math.Max(0, k); }
+            if (S.tutorial && !S.tutEnd && S.tutPhase > 4) { Me.ice += 60; Me.helium += 60; }
         }
-        static readonly string[][] OldSteps =
+        static readonly string[][] Steps1 =
         {
             new[] { "move", "turn", "select", "send" }, new[] { "power", "mines", "stores", "city", "speed" }, new[] { "lab", "choose", "learn" }, new[] { "works", "tanks", "box", "raid" },
             new[] { "launch", "sol", "yard", "wait", "design", "ready", "settle" }, new[] { "map", "sail", "arrive", "chart", "alarm", "all", "attack", "win" }
+        };
+        static readonly string[][] Steps2 =
+        {
+            new[] { "move", "turn", "select", "send" }, new[] { "power", "mines", "quarry", "stores", "city", "speed" }, new[] { "lab", "choose", "learn" }, new[] { "works", "tanks", "box", "raid" },
+            new[] { "launch", "sol", "yard", "wait", "barge", "digmoon", "survey", "load", "design", "ready", "settle" }, new[] { "map", "sail", "arrive", "chart", "alarm", "all", "attack", "win" }
         };
     }
 }
