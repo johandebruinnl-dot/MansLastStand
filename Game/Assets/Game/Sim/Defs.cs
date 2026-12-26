@@ -6,7 +6,7 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.7.0";
+        public const string Version = "0.7.1";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }

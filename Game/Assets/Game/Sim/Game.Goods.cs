@@ -24,12 +24,30 @@ namespace MLS.Sim
             S.found.Add(Goods.Id[good]); Say($"The first {Goods.Name[good]} {(good == Goods.Rare || good == Goods.Exotics ? "are" : "is")} in our hands. {FirstText[good]}", "discovery", "research"); Emit("found", default, default, good, 0, Goods.Id[good]); Mark("found:" + Goods.Id[good]);
         }
         static readonly string[] FirstText = { "", "", "", "", "Water, air and fuel. Now people can live out there.", "It drives warp engines and fusion.", "For lasers, shields and large hulls.", "Matter that should not exist. Our labs want to know what else it can do: Exotic Metals.", "It keeps the light that falls into it, and gives it back when somebody asks. Our labs can not stop looking.", "It is warm, and it grows towards whoever is sad. Our biologists asked for a bigger room." };
+        /// <summary>What our telescopes see on a world of our own sun where nobody has been: the largest one or two things in the ground. Never exotics, those have to be found.</summary>
+        public List<int> Glimpse(int sys, int body)
+        {
+            if (sys != 0 || S.systems[0].bodies[body].known) return new List<int>(); return SDef(0).bodies[body].dig.Where(x => x.Value >= 0.3f && x.Key != "exotics").OrderByDescending(x => x.Value).Take(2).Select(x => Goods.Index(x.Key)).ToList();
+        }
+        /// <summary>Worlds of our own sun where nobody has been and our telescopes see this good, the nearest first.</summary>
+        public List<string> SeenFromAfar(int good) { var b = SDef(0).bodies; return Enumerable.Range(0, b.Count).Where(i => Glimpse(0, i).Contains(good)).OrderBy(i => b[i].name == "Moon" ? 0 : b[i].name == "Ceres Field" ? 1 : 2 + b[i].orbit).Select(i => b[i].name == "Moon" ? "the Moon" : b[i].field ? "the " + b[i].name : b[i].name).ToList(); }
+        static string Or(List<string> l) => l.Count < 2 ? l.FirstOrDefault() ?? "" : string.Join(", ", l.Take(l.Count - 1)) + " or " + l[l.Count - 1];
+        /// <summary>Said out loud when something we know how to build needs a good that nobody digs up: which one, and where to send a barge. Again after a few minutes, until the first load is home.</summary>
+        void Advise()
+        {
+            if (S.tutorial || !S.yard.done || S.time < (S.marks.TryGetValue("advice", out var at) ? at : 0)) return;
+            for (int g = Goods.Ice; g <= Goods.Rare; g++)
+            {
+                if (Found(g)) continue; var c = Db.components.FirstOrDefault(x => x[g] > 0 && (x.tech == "" || Has(x.tech))); var to = SeenFromAfar(g); if (c == null || to.Count == 0 || S.fleets.Any(f => IsBarge(f) && f.faction == 0 && f.goal >= 0 && SDef(f.sys).bodies[f.goal].dig.ContainsKey(Goods.Id[g]))) continue;
+                S.marks["advice"] = (float)S.time + 240; Say($"The {c.name} needs {Goods.Name[g]}, and no barge of ours digs {(g == Goods.Rare ? "them" : "it")} up. Our telescopes see {(g == Goods.Rare ? "them" : "it")} on {Or(to.Take(2).ToList())}. {(S.fleets.Any(f => IsBarge(f) && f.faction == 0) ? "Choose a barge and send it there." : "Build a Mining Barge and send it there.")}", "idle", "system", 0); return;
+            }
+        }
         /// <summary>Where a good comes from, in the worlds around our own sun.</summary>
         public string Where(int good)
         {
             if (good == Goods.Metal) return "Metal Mines dig it up, and colonies send it home."; if (good == Goods.Rock) return "Quarries break it out of the ground, on a rock deposit."; if (good == Goods.Credits) return "People pay taxes, and trade brings more."; if (good == Goods.Parts) return "Industrial Plants make them out of metal.";
             if (good >= Goods.Glass) { int g = good - Goods.Glass + 1; return !DoorAwake ? "Nobody has ever seen it." : S.systems.Any(x => x.explored && Gal(x.id) == g) ? $"Teams carry it home from {Far(g).name}. Colonies there send it too." : "Not from this galaxy. Somebody has to walk through the door."; } var l = new List<(string n, float v)>(); var sol = SDef(0); for (int i = 0; i < sol.bodies.Count; i++) if (S.systems[0].bodies[i].known && sol.bodies[i].dig.TryGetValue(Goods.Id[good], out var v) && v >= 0.05f) l.Add((sol.bodies[i].name, v));
-            string known = l.Count == 0 ? "" : string.Join(", ", l.OrderByDescending(x => x.v).Take(3).Select(x => x.n)); return known != "" ? $"Mining Barges bring it from {known}." : "Out there somewhere. Send a Mining Barge to a world where nobody has been.";
+            string known = l.Count == 0 ? "" : string.Join(", ", l.OrderByDescending(x => x.v).Take(3).Select(x => x.n)); return known != "" ? $"Mining Barges bring it from {known}." : SeenFromAfar(good).Count > 0 ? $"Our telescopes see {(good == Goods.Rare ? "them" : "it")} on {Or(SeenFromAfar(good).Take(2).ToList())}. Send a Mining Barge there." : "Out there somewhere. Send a Mining Barge to a world where nobody has been.";
         }
 
         // ---------------------------------------------------------------- market

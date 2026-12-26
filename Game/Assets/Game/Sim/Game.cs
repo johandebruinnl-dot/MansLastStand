@@ -59,7 +59,7 @@ namespace MLS.Sim
             TickEarth();
             if (tick % 5 == 0) { TickEconomy(0.5f); TickResearch(0.5f * Pace); UpdateFog(); }
             TickSpace(Dt);
-            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickSpies(1f); TickRings(1f); TickObjectives(); TickAge(); }
+            if (tick % 10 == 0) { TickRivals(1f); TickAliens(1f); TickSpies(1f); TickRings(1f); TickObjectives(); TickAge(); Advise(); }
         }
 
         // ---------------------------------------------------------------- messages

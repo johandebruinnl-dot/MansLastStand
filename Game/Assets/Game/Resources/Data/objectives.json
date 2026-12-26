@@ -20,7 +20,7 @@
 {"id": "barge", "title": "The first miners", "text": "Have a Mining Barge built (F2) and send it to the Moon.", "check": "known:1", "reward": {"parts": 60}, "view": "system"},
 {"id": "ship", "title": "Your own design", "text": "Design a ship from components (F4) and have it built.", "check": "ships:1", "reward": {"parts": 60}, "view": "designer"},
 {"id": "age5", "title": "The next step out", "text": "Reach the goals of the Space Age and choose a road.", "check": "age:5", "reward": {"parts": 100}, "view": "earth"},
-{"id": "colony", "title": "Footprints", "text": "Research Closed Ecology, build a ship with a Colony Module and settle a world.", "check": "colonies:1", "reward": {"exotics": 15, "credits": 200}, "view": "system"},
+{"id": "colony", "title": "Footprints", "text": "Research Closed Ecology. Have a barge bring 25 ice, from the Moon for example. Then build a ship with a Colony Module and settle a world.", "check": "colonies:1", "reward": {"exotics": 15, "credits": 200}, "view": "system"},
 {"id": "module", "title": "More than a flag", "text": "Go down to your colony and build something there.", "check": "modules:1", "reward": {"credits": 200}, "view": "system"},
 {"id": "field", "title": "Between the planets", "text": "Send a Mining Barge to one of the asteroid fields.", "check": "known:3", "reward": {"rare": 20, "credits": 150}, "view": "system"},
 {"id": "warp", "title": "Beyond the last light", "text": "Research Warp Theory and send a ship with a Warp Drive to another star (F3).", "check": "explored:2", "reward": {"science": 200}, "view": "galaxy"},

@@ -1,8 +1,15 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.7.0: every people has its own ships, its own soldiers and its own city. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
+Date: 26 December 2026. Version 0.7.1: the game says where to find what you lack. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.7.1
+
+- **The owner got stuck for want of ice:** four barges, none of them at a world that has it, and the colony ship needs 25. Nothing in the game said where to look. Now the telescopes see the main goods of worlds near the Sun before anybody has been there (never exotics, those stay a surprise): the list "Dig at:" of a barge shows their icons, the panel of a world names them, and where a price cannot be paid the hint names the places.
+- **Advice by itself:** when a part we know how to build needs ice, helium-3 or rare metals that nobody has found, and no barge is on its way, a message says where to send one. Again every four minutes, no more.
+- Checked with a copy of the owner's game: the message comes, a barge brings 25 ice from the Moon in about a minute and a half, the colony ship is built and settles. Rules 88938 checks passed, 0 failed; virtual mouse 147 of 147.
+- The cities of the peoples, measured at last: 91 to 195 pictures a second at 1920 x 1080, with another copy of the game running beside it.
 
 ## New in 0.7.0
 
