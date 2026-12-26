@@ -27,13 +27,14 @@ Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reas
 
 | Check | Result on 26 December, version 0.2.0 |
 |---|---|
-| Tests of the rules (`tools\bench.sh 0 x -test`) | 252 passed, 0 failed |
+| Tests of the rules (`tools\bench.sh 0 x -test`) | 257 passed, 0 failed |
 | A pupil with a virtual mouse who does only what the guide points at (`tools\tut.sh`) | Finishes all six phases, 0 errors |
 | Stop in the middle of the tutorial, main menu, Continue | Comes back at the same step |
 | Virtual mouse and keyboard through a normal game (`tools\ui.sh`) | 51 passed, 0 failed |
-| Opening film at its real speed (`tools\film.sh`) | @FILM@ |
-| Normal game against 0.1.0, 8 games on Normal, rules only | The same result, so the tutorial changed nothing there |
-| Whole game by the scripted player in the real build (`tools\play.sh`) | @PLAY@ |
+| Opening film at its real speed (`tools\film.sh`) | Played from start to end at 2560 x 1600, 73 to 218 frames per second, ends in the menu, 0 errors; every shot looked at in pictures, not as a moving film |
+| Normal game, 8 games on Normal, rules only | 8 of 8 won, as in 0.1.0 |
+| Going on in the same world after the tutorial, scripted player, rules only | 4 of 4 games won, after 64 to 67 minutes |
+| Whole game by the scripted player in the real build (`tools\play.sh`) | 1 game on Normal, won after 54 minutes of game time, 0 errors |
 | Difficulty, scripted player, rules only (measured on 0.1.0) | Easy 12 of 12 won, Normal 16 of 16, Hard 8 of 16 |
 
 ## What was not checked

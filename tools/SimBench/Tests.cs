@@ -14,6 +14,15 @@ static class Tests
     static void Run(Game g, float s) { for (float t = 0; t < s; t += 0.5f) { g.Advance(0.5f); if (g.S.battle != null) g.AutoResolve(); if (g.S.pendingEvent != "") g.ChooseEvent(0); } }
 
     /// <summary>The tutorial by hand, without pictures: every step must be possible with the commands a player has, and skipping must never leave a hole.</summary>
+    /// <summary>Somebody finishes the tutorial and goes on in the same world: that has to be a whole game with an end.</summary>
+    static void AfterTutorial(Database db)
+    {
+        int won = 0; var said = new List<string>(); object l = new object(); System.Threading.Tasks.Parallel.For(0, 4, i =>
+        {
+            var g = Game.NewTutorial(db, 11 + i); for (int k = 0; k < 60 && !g.S.tutEnd; k++) { g.TutSkip(); g.Events.Clear(); } g.EndTutorial(); double t0 = g.S.time; var b = new Bot(g, 5, 11 + i); int n = 0; while (!g.Over && g.S.time - t0 < 90 * 60 && n++ < 90000) { g.Advance(0.5f); b.Update(); g.Events.Clear(); } lock (l) { if (g.S.result == "won") won++; said.Add($"{(g.Over ? g.S.result == "won" ? "won" : "lost" : "no end")} after {(g.S.time - t0) / 60:0} min"); Is(g.Over, "the game after the tutorial comes to an end"); }
+        });
+        Is(won >= 2, "the game after the tutorial can be won"); Console.WriteLine("  after the tutorial, scripted player: " + string.Join(", ", said));
+    }
     static void ResearchLine(Database db)
     {
         var g = Game.New(db, "Normal", 3); g.ClickResearch("metallurgy"); Is(g.S.research == "metallurgy", "first click starts the study"); g.ClickResearch("ballistics"); Is(g.S.research == "metallurgy" && g.S.researchQueue.SequenceEqual(new[] { "ballistics" }), "second technology goes in line"); g.S.researchProgress = 20; float sc = g.Me.science; g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.SequenceEqual(new[] { "metallurgy" }), "a click on one in line does it first, the other comes next"); Is(System.Math.Abs(g.Me.science - sc - 20) < 0.01f, "nothing learned is lost"); g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.Count == 1, "a click on the current study changes nothing");
@@ -87,7 +96,7 @@ static class Tests
         int first = 0; for (int i = 0; i < 40; i++) { var even = new BattleSim(db, new Rng((uint)(i + 1) * 97)); for (int k = 0; k < 4; k++) { even.Add(0, 0, k, 1, small, "A", 1); even.Add(1, 5, k, 2, small, "B", 1); } even.Begin(); while (!even.Finished) even.Step(0.1f); if (even.Winner == 0) first++; } Is(first > 8 && first < 32, "equal fleets, side one won " + first + " of 40");
         // peace
         g.S.factions[2].attitude = 40; Is(g.Diplomacy(2, "pact") == "" && !g.Hostile(0, 2), "peace with Meridian"); Is(g.Diplomacy(1, "pact") != "", "Volkar signs too easily");
-        ResearchLine(db); Tutorial(db);
+        ResearchLine(db); AfterTutorial(db); Tutorial(db);
         Console.WriteLine($"{ok} checks passed, {bad} failed"); return bad == 0 ? 0 : 1;
     }
 }
