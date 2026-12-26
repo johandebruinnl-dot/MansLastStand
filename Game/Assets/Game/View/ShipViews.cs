@@ -11,7 +11,7 @@ namespace MLS
     {
         public readonly Rig rig = new Rig { min = 8, max = 500, smooth = 7 }; public readonly Transform root; readonly Game g; readonly Fx fx; public string Hull = ""; public List<string> Parts = new List<string>(); public int Slot = -1; public string Name = ""; public int Loaded; ShipView ship; string shown = ""; Material floor; float idle; public Vector2 offset;
         public DesignView(Game g, Fx fx, Transform parent) { this.g = g; this.fx = fx; root = new GameObject("Design").transform; root.SetParent(parent, false); root.gameObject.SetActive(false); }
-        public void Enter() { root.gameObject.SetActive(true); Look.Studio(); if (Hull == "") { var h = g.Hulls.LastOrDefault(); if (h != null) SetHull(h.id); } if (ship != null) Frame(); }
+        public void Enter() { root.gameObject.SetActive(true); Look.Studio(); if (Hull == "") { string h = g.FirstHull(); if (h != "") SetHull(h); } if (ship != null) Frame(); }
         public void Leave() => root.gameObject.SetActive(false);
         public void SetHull(string id) { Hull = id; Loaded = 0; var h = g.Db.Hull(id); Parts = h.slots.Select(s => "").ToList(); Name = NewName(h.name); Slot = 0; }
         public void Load(Design d) { Hull = d.hull; Parts = d.parts.ToList(); Name = d.name; Loaded = d.id; Slot = 0; }

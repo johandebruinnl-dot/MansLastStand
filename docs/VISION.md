@@ -26,6 +26,19 @@ first and give the details after that. **Nothing on this page is built yet**, un
 | Spying plays a part | No |
 | And of course fighting | On the ground and in space |
 
+## Added after they played 0.2.0 (26 December 2026)
+
+They like it very much. They got locked in at the ship designer: no exotics, and every ship the game proposed asked for exotics (fixed in 0.2.1). Then they asked:
+
+* **Start in space without a colony ship.** Mining barges first: they explore the Moon and collect exotics, then go out to asteroid fields and mine exotics or other things there.
+* **Rocks on Earth,** a second thing you dig up besides metal. Buildings need them. Only rocks for now, nothing else on Earth.
+* **Finding exotics opens the way to exotic metals:** you invent them, and they give better alloys for ship hulls and better shields.
+* **Upgrade mines and industrial plants** to a next level.
+* **An orbital city** next to the shipyard, where you trade with friendly species from elsewhere.
+* **A Moon base and a Mars base.** Colonies on both existed already, but they had not got that far and did not know; make them feel like real bases.
+* **Espionage,** and it is one way to make people angry: a spy who gets caught costs you their friendship, up to war.
+* "Add all the other items that I asked you to do": everything in the table above goes in.
+
 ## To ask after they have played
 
 1. How far back does it start: the first tribes, the first cities, or the first steam engine?

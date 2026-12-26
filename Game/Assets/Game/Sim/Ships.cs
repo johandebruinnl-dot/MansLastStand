@@ -46,7 +46,16 @@ namespace MLS.Sim
         public IEnumerable<ComponentDef> Components(string slot) => Db.components.Where(c => c.slot == slot && Has(c.tech)).OrderBy(c => c.tier);
 
         /// <summary>Fills a hull with the best parts known today that fit its power. Role: war, explore or colony.</summary>
-        public List<string> AutoFit(string hullId, string role)
+        /// <summary>The hull to open the designer with: a Pathfinder until there is a first colony, then the largest one we have the exotics for.</summary>
+        public string FirstHull() => ColonyCount(0) == 0 && Has(Db.Hull("pathfinder").tech) ? "pathfinder" : (Hulls.LastOrDefault(h => h.exotics <= Me.exotics) ?? Hulls.LastOrDefault())?.id ?? "";
+        /// <summary>What the buttons of the designer do: a hull and parts for this job that never ask for more exotics than there are. Without exotics there is no colony, and without a colony there are no exotics, so nobody may get locked in here.</summary>
+        public (string hull, List<string> parts) Fit(string hullId, string role)
+        {
+            if (Db.Hull(hullId).exotics > Me.exotics) hullId = role != "war" ? "pathfinder" : (Hulls.LastOrDefault(h => h.id != "pathfinder" && h.exotics <= Me.exotics) ?? Db.Hull("pathfinder")).id;
+            float left = Me.exotics - Db.Hull(hullId).exotics; if (role != "war" && left < 60) left = 0; return (hullId, AutoFit(hullId, role, left));
+        }
+        /// <param name="exotics">Most exotics the parts may cost together.</param>
+        public List<string> AutoFit(string hullId, string role, float exotics = float.MaxValue)
         {
             var h = Db.Hull(hullId); var list = h.slots.Select(x => "").ToList();
             string Best(string slot) => Components(slot).LastOrDefault()?.id ?? "";
@@ -62,10 +71,15 @@ namespace MLS.Sim
             }
             for (int guard = 0; guard < 60; guard++)
             {
+                float sum = 0, dear = 0; int at = -1; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c == null) continue; sum += c.exotics; if (c.exotics > dear) { dear = c.exotics; at = i; } }
+                if (sum <= exotics || at < 0) break; list[at] = Components(Db.Component(list[at]).slot).Where(c => c.exotics < dear && c.pd <= 0 && (c.warp + c.colony) <= 0 && (c.slot != "utility" || !list.Contains(c.id))).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
+            }
+            for (int guard = 0; guard < 60; guard++)
+            {
                 var s = ShipStats.Of(Db, hullId, list); if (s.powerUsed <= s.powerMade) break;
                 int worst = -1; float p = 0; for (int i = 0; i < list.Count; i++) { var c = Db.Component(list[i]); if (c != null && c.slot != "reactor" && c.id != "warpdrive" && c.id != "colony" && -c.power > p) { p = -c.power; worst = i; } }
                 if (worst < 0) break; var cur = Db.Component(list[worst]);
-                list[worst] = Components(cur.slot).Where(c => -c.power < p && c.pd <= 0 && (c.warp + c.colony) <= 0).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
+                list[worst] = Components(cur.slot).Where(c => -c.power < p && (exotics == float.MaxValue || c.exotics <= cur.exotics) && c.pd <= 0 && (c.warp + c.colony) <= 0).OrderByDescending(c => c.tier).FirstOrDefault()?.id ?? "";
             }
             return list;
         }

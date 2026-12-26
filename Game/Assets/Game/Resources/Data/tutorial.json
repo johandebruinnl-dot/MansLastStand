@@ -31,9 +31,9 @@
  {"id":"sol","title":"Look back at Earth","text":"Open the star system. From here you see every world around our own sun.","keys":"F2","check":"see:system|ordered","point":"tab:system"},
  {"id":"yard","title":"A dock above the clouds","text":"Open the shipyard panel and have the Orbital Shipyard built.","check":"ordered|shipyard:1","point":"yard","stock":{"metal":950,"credits":650,"parts":120}},
  {"id":"wait","title":"Work in the dark","text":"The yard is being built, close to Earth. Hold the right mouse button to turn the camera and use the wheel to zoom.","check":"shipyard:1"},
- {"id":"design","title":"Design a ship","text":"Open the ship designer. A ship is a hull with slots. Colony fills them for you, with a Colony Module on board. Then press Save and build.","keys":"F4","check":"colonyship","point":"design","stock":{"metal":600,"credits":500,"parts":160}},
+ {"id":"design","title":"Design a ship","text":"Open the ship designer. A ship is a hull with slots. Press Colony: it picks a hull and parts for your first settlers, and none of them needs exotics. Then press Save and build.","keys":"F4","check":"colonyship","point":"design","stock":{"metal":900,"credits":900,"parts":240}},
  {"id":"ready","title":"On the slipway","text":"The shipyard builds your ship. Go back to the star system and watch it come out.","keys":"F2","check":"colonyready","point":"tab:system"},
- {"id":"settle","title":"Footprints","text":"Choose your colony ship on the left. On the right you pick the world. Take the Moon.","check":"colonies:1","point":"settle"}
+ {"id":"settle","title":"Footprints","text":"Choose your colony ship on the left. On the right you pick the world. Take the Moon: it has metal and your first exotics, the strange matter that better ships need.","check":"colonies:1","point":"settle"}
 ]},
 {"id":"stars","title":"To the stars","text":"One more discovery, and the other suns are only seconds away. We are not alone out there.","do":"learn:ion,missiles,warp;explorer:Far Horizon;years:Warp Theory is understood. The Far Horizon is ready to leave the solar system.","steps":[
  {"id":"map","title":"The star map","text":"Every light is a sun with its own worlds. The lines are the ways between them.","keys":"F3","check":"see:galaxy|sailing","point":"tab:galaxy"},

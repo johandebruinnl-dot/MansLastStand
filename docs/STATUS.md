@@ -1,8 +1,14 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.2.0: the opening film and the tutorial.
+Date: 26 December 2026. Version 0.2.1: the opening film, the tutorial, and a way out for a player without exotics.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.2.1
+
+- **The owner got locked in and that is repaired.** With everything learned and no exotics, every ship the designer proposed asked for exotics, and exotics only came from a colony. The buttons For war, Explore and Colony now stay within the exotics you have; Explore and Colony never need any before you have plenty. Their own saved game goes on: tested on a copy, to the end of the tutorial.
+- The designer opens on a hull you can build, says how many exotics you miss, and the purple stone at the top says where exotics come from.
+- Tests: with every number of technologies and 0 exotics each button gives a ship that can be built (967 rule checks).
 
 ## New in 0.2.0
 

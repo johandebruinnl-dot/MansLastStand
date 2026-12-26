@@ -23,6 +23,20 @@ static class Tests
         });
         Is(won >= 2, "the game after the tutorial can be won"); Console.WriteLine("  after the tutorial, scripted player: " + string.Join(", ", said));
     }
+    /// <summary>The owner got locked in on 26 December: everything learned, no exotics, no colony, and every ship the designer proposed asked for exotics.</summary>
+    static void NoExotics(Database db)
+    {
+        var all = db.techs.Select(t => t.id).ToList();
+        for (int n = 0; n <= all.Count; n++)
+        {
+            var g = Game.New(db, "Normal", 9); foreach (var t in db.techs.OrderBy(t => t.era).Take(n)) g.S.techs.Add(t.id); g = Game.Load(db, g.Save()); if (!g.Hulls.Any()) continue; g.Me.exotics = 0;
+            foreach (var role in new[] { "war", "explore", "colony" }) if (role != "colony" || g.Has("ecology")) foreach (var h in g.Hulls.Select(x => x.id).Append(g.FirstHull()).ToList()) { var f = g.Fit(h, role); var s = ShipStats.Of(db, f.hull, f.parts); Is(s.problem == "" && s.cost.exotics == 0 && s.powerUsed <= s.powerMade && s.parts.All(c => c == null || g.Has(c.tech)) && (role != "colony" || !g.Has("ecology") || s.colony) && (role != "explore" || !g.Has("warp") || s.warp), $"no exotics, {n} technologies: {role} from {h} can be built ({f.hull}: {string.Join(" ", f.parts)})"); }
+            foreach (float x in new[] { 7f, 30f, 90f, 400f }) { g.Me.exotics = x; foreach (var h in g.Hulls.ToList()) { var f = g.Fit(h.id, "war"); Is(ShipStats.Of(db, f.hull, f.parts).cost.exotics <= x, $"{x} exotics are enough for the proposal"); } }
+        }
+        string file = System.IO.Path.Combine("D:/ClaudeCode/MansLastStand/tools/SimBench/saves", "stuck-no-exotics.json"); var o = Game.Load(db, System.IO.File.ReadAllText(file)); Is(o.S.tutorial && o.TutStep.id == "design" && o.Me.exotics == 0, "the saved game stands at the ship designer");
+        var c0 = o.Fit("cruiser", "colony"); var st = ShipStats.Of(db, c0.hull, c0.parts); Console.WriteLine($"  colony ship from the stuck game: {c0.hull}, {string.Join(" ", c0.parts)}, {st.cost.metal:0} metal {st.cost.credits:0} credits {st.cost.parts:0} parts {st.cost.exotics:0} exotics"); for (int i = 0; i < 100 && o.OrderShip(o.SaveDesign("Hope", c0.hull, c0.parts).id) != ""; i++) { o.Advance(0.5f); o.TickTutorial(0.5f); } Is(o.S.yard.queue.Count == 1, "the colony ship is ordered in the stuck game");
+        for (int i = 0; i < 600 && !o.S.fleets.Any(f => f.faction == 0); i++) { o.Advance(0.5f); o.TickTutorial(0.5f); } var fl = o.S.fleets.FirstOrDefault(f => f.faction == 0); Is(fl != null, "it leaves the slipway"); Is(o.Settle(fl.id, o.SDef(0).bodies.FindIndex(b => b.name == "Moon")) == "", "it may land on the Moon"); for (int i = 0; i < 600 && o.ColonyCount(0) == 0; i++) { o.Advance(0.5f); o.TickTutorial(0.5f); } Is(o.ColonyCount(0) == 1, "a colony on the Moon"); for (int i = 0; i < 240; i++) { o.Advance(0.5f); o.TickTutorial(0.5f); } Is(o.Me.exotics > 0.5f && o.S.tutPhase == 5, "exotics come in and the tutorial goes on"); Console.WriteLine($"  exotics two minutes after landing: {o.Me.exotics:0.0}");
+    }
     static void ResearchLine(Database db)
     {
         var g = Game.New(db, "Normal", 3); g.ClickResearch("metallurgy"); Is(g.S.research == "metallurgy", "first click starts the study"); g.ClickResearch("ballistics"); Is(g.S.research == "metallurgy" && g.S.researchQueue.SequenceEqual(new[] { "ballistics" }), "second technology goes in line"); g.S.researchProgress = 20; float sc = g.Me.science; g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.SequenceEqual(new[] { "metallurgy" }), "a click on one in line does it first, the other comes next"); Is(System.Math.Abs(g.Me.science - sc - 20) < 0.01f, "nothing learned is lost"); g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.Count == 1, "a click on the current study changes nothing");
@@ -97,7 +111,7 @@ static class Tests
         int first = 0; for (int i = 0; i < 40; i++) { var even = new BattleSim(db, new Rng((uint)(i + 1) * 97)); for (int k = 0; k < 4; k++) { even.Add(0, 0, k, 1, small, "A", 1); even.Add(1, 5, k, 2, small, "B", 1); } even.Begin(); while (!even.Finished) even.Step(0.1f); if (even.Winner == 0) first++; } Is(first > 8 && first < 32, "equal fleets, side one won " + first + " of 40");
         // peace
         g.S.factions[2].attitude = 40; Is(g.Diplomacy(2, "pact") == "" && !g.Hostile(0, 2), "peace with Meridian"); Is(g.Diplomacy(1, "pact") != "", "Volkar signs too easily");
-        ResearchLine(db); AfterTutorial(db); Tutorial(db);
+        ResearchLine(db); NoExotics(db); AfterTutorial(db); Tutorial(db);
         Console.WriteLine($"{ok} checks passed, {bad} failed"); return bad == 0 ? 0 : 1;
     }
 }
