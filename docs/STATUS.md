@@ -1,8 +1,21 @@
 # Man's Last Stand: where it stands
 
-Date: 26 December 2026. Version 0.2.1: the opening film, the tutorial, and a way out for a player without exotics.
+Date: 26 December 2026. Version 0.3.0: mining barges, asteroid fields, rock, goods from space, exotic metals and building levels. This is part 1 of 4 of the expansion (`docs\EXPANSION.md`).
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.3.0
+
+- **Rock** on Earth, dug by a Quarry on the grey places. Buildings cost metal and rock.
+- **The first ship is a Mining Barge.** It costs nothing from space, so nobody can get locked in. Send it to a world and it goes round by itself: fly, look around, dig, bring home, again. A chosen ship is followed by the camera.
+- **Worlds are a question mark until somebody has been there.** Then you see what is in the ground.
+- **Three asteroid fields** (Vesta, Ceres, Hilda), each with its own mix. Ground gets poorer while you dig and recovers slowly.
+- **Four goods from space:** ice (settlers need it), helium-3 (warp and fusion), rare metals (lasers, shields, large hulls), exotics. Each shows in the bar from the day it is found, and says where it comes from.
+- **Exotic Metals**: finding exotics opens that research. Hulls of exotic alloy or starsteel are chosen in the ship designer, with new plating and the Lattice Shield.
+- **Mines, quarries and industrial plants have three levels,** and the building grows with them.
+- The tutorial teaches the quarry and the barge (32 steps). Saved games of 0.2.x go on: both saves of the owner were played to the end of the tutorial on copies.
+
+Checked on 26 December: rules 12398 checks passed, 0 failed; virtual mouse 60 of 60; tutorial pupil through all phases, 0 errors; a whole Normal game in the real build won after 57 minutes; difficulty with the scripted player, 16 games each, rules only: Easy 16 won, Normal 14, Hard 9. Not checked: no person has played 0.3.0 yet, and nobody has listened to the sound.
 
 ## New in 0.2.1
 
