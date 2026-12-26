@@ -14,6 +14,11 @@ static class Tests
     static void Run(Game g, float s) { for (float t = 0; t < s; t += 0.5f) { g.Advance(0.5f); if (g.S.battle != null) g.AutoResolve(); if (g.S.pendingEvent != "") g.ChooseEvent(0); } }
 
     /// <summary>The tutorial by hand, without pictures: every step must be possible with the commands a player has, and skipping must never leave a hole.</summary>
+    static void ResearchLine(Database db)
+    {
+        var g = Game.New(db, "Normal", 3); g.ClickResearch("metallurgy"); Is(g.S.research == "metallurgy", "first click starts the study"); g.ClickResearch("ballistics"); Is(g.S.research == "metallurgy" && g.S.researchQueue.SequenceEqual(new[] { "ballistics" }), "second technology goes in line"); g.S.researchProgress = 20; float sc = g.Me.science; g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.SequenceEqual(new[] { "metallurgy" }), "a click on one in line does it first, the other comes next"); Is(System.Math.Abs(g.Me.science - sc - 20) < 0.01f, "nothing learned is lost"); g.ClickResearch("ballistics"); Is(g.S.research == "ballistics" && g.S.researchQueue.Count == 1, "a click on the current study changes nothing");
+        Learn(g, "metallurgy", "ballistics"); Is(g.Has("metallurgy") && g.Has("ballistics"), "both are learned");
+    }
     static void Tutorial(Database db)
     {
         var known = new HashSet<string> { "next", "mark", "see", "reach", "started", "learning", "raidover", "ordered", "colonyship", "colonyready", "sailing", "charted", "fought", "building", "unit", "techs", "shipyard", "colonies", "explored" };
@@ -82,7 +87,7 @@ static class Tests
         int first = 0; for (int i = 0; i < 40; i++) { var even = new BattleSim(db, new Rng((uint)(i + 1) * 97)); for (int k = 0; k < 4; k++) { even.Add(0, 0, k, 1, small, "A", 1); even.Add(1, 5, k, 2, small, "B", 1); } even.Begin(); while (!even.Finished) even.Step(0.1f); if (even.Winner == 0) first++; } Is(first > 8 && first < 32, "equal fleets, side one won " + first + " of 40");
         // peace
         g.S.factions[2].attitude = 40; Is(g.Diplomacy(2, "pact") == "" && !g.Hostile(0, 2), "peace with Meridian"); Is(g.Diplomacy(1, "pact") != "", "Volkar signs too easily");
-        Tutorial(db);
+        ResearchLine(db); Tutorial(db);
         Console.WriteLine($"{ok} checks passed, {bad} failed"); return bad == 0 ? 0 : 1;
     }
 }

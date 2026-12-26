@@ -65,6 +65,18 @@ the last stand the title speaks of.
 * If the fleet falls, the Sarrakh land on Earth and the base has to hold: a second chance on the ground.
 * **Lose** when the Command Center on Earth falls.
 
+## The opening film and the tutorial (0.2.0)
+
+* **The film** is 113 seconds and is played by the game itself, with its own models and its own music. It tells where we come
+  from, that somebody was here before us, who is on the way, and the four things the player has to do. Every shot, word and
+  time is in `Resources/Data/intro.json`, so it can change without touching the game. Space, Escape, Enter or a click skips it.
+* **The tutorial** is a world of its own in six phases: First look, Industry, Knowledge, Neighbours, Leaving Earth, To the
+  stars. Each phase has small steps. A step is done when the player did it, never after a waiting time. Building, research and
+  travel go two and a half times faster than in a real game, rivals and the armada hold still, and the stores never run dry.
+* The guide shows what to do, points at the button or the place, and offers Skip step, Skip phase and Leave. At the end the
+  player can go on in the same world as a normal game.
+* Words, steps, conditions and hints are in `Resources/Data/tutorial.json`.
+
 ## Difficulty
 
 Easy, Normal and Hard change enemy strength and the time before the armada comes, never hidden rules. Target on Normal: the

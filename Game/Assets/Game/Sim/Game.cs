@@ -109,9 +109,11 @@ namespace MLS.Sim
             if (Has(id)) return false;
             if (!CanResearch(id)) return QueueResearch(id);
             if (S.research == id) return true;
-            if (S.research != "") Me.science += S.researchProgress; // nothing learned is lost
+            if (S.research != "") { Me.science += S.researchProgress; S.researchQueue.Insert(0, S.research); } // nothing learned is lost, and what was being studied comes next
             S.research = id; S.researchProgress = 0; S.researchQueue.Remove(id); return true;
         }
+        /// <summary>A click on a technology: study it, or put it in line when the labs are busy. A second click on one in the line does it first.</summary>
+        public bool ClickResearch(string id) => S.research == "" || S.researchQueue.Contains(id) ? SetResearch(id) : QueueResearch(id);
         /// <summary>Queue a technology together with everything it still needs.</summary>
         public bool QueueResearch(string id)
         {

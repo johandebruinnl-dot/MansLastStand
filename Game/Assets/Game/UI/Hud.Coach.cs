@@ -68,13 +68,13 @@ namespace MLS
         public bool PointAt(out Rect ui, out Vector3 world, out bool inWorld)
         {
             ui = default; world = default; inWorld = false; var st = G?.TutStep; if (st == null || st.point == "") return false; int i = st.point.IndexOf(':'); string k = i < 0 ? st.point : st.point.Substring(0, i), a = i < 0 ? "" : st.point.Substring(i + 1); Component c = null; Vector3? w = null; if (Blocking) { if (k != "btn") return false; c = Find(dialog, a); }
-            else if (open != "" && k != "research") { return false; }
+            else if (open != "" && k != "research") c = Close();
             else switch (k)
                 {
-                    case "build": { int need = 1; foreach (var o in st.check.Split('|')) { var p = o.Split(':'); if (p[0] == "building") need = int.Parse(p[2]); } if (G.S.buildings.Count(b => b.faction == 0 && b.type == a) >= need) return false; if (M.View != "earth") { c = tabs["earth"]; break; } if (M.Earth.Placing == a) { w = M.Earth.ground.On(Spot(a), 0.5f); break; } foreach (var x in cards) if (x.d.id == a) c = x.b; if (c == null) c = cats[Db.Building(a).cat]; break; }
+                    case "build": { int need = 1; foreach (var o in st.check.Split('|')) { var p = o.Split(':'); if (p[0] == "building") need = int.Parse(p[2]); } if (G.S.buildings.Count(b => b.faction == 0 && b.type == a) >= need) return false; if (M.View != "earth") { c = tabs["earth"]; break; } if (M.Earth.Placing == a) { var sp = Spot(a); w = M.Earth.ground.On(sp, 0.5f); if (!Clear(w.Value) && glideFor != sp.ToString()) { glideFor = sp.ToString(); M.Earth.rig.wantAt = new Vector3(sp.x, M.Earth.rig.wantAt.y, sp.y); } break; } foreach (var x in cards) if (x.d.id == a) c = x.b; if (c == null) c = cats[Db.Building(a).cat]; break; }
                     case "unit": w = Unit(a); break; case "send": w = M.View == "earth" && M.Earth.Sel.Any(x => G.UnitById(x)?.type == a) ? M.Earth.ground.On(G.S.tutSpot, 0.5f) : Unit(a); break; case "speed": c = speeds[2]; break;
                     case "stores": { var r0 = Box(res[0].transform.parent); var r1 = Box(res[6].transform.parent); ui = Rect.MinMaxRect(r0.xMin - 6, r0.yMin, r1.xMax, r0.yMax); return true; }
-                    case "research": { var s = G.S; bool enough = s.techs.Count + s.researchQueue.Count + (s.research != "" ? 1 : 0) >= (st.id == "choose" ? 1 : 2); if (open != "research") { if (enough) return false; c = tabs["research"]; break; } if (enough) { foreach (var b in panel.GetComponentsInChildren<Btn>()) if (b.icon != null && b.icon.sprite == Ui.Icon("close")) c = b; break; } bool Free(string id) => !G.Has(id) && s.research != id && !s.researchQueue.Contains(id); string pick = Free(a) ? a : Db.techs.FirstOrDefault(t => t.era == 1 && Free(t.id))?.id; if (pick != null) c = Find(panel, Db.Tech(pick).name); break; }
+                    case "research": { var s = G.S; bool enough = s.techs.Count + s.researchQueue.Count + (s.research != "" ? 1 : 0) >= (st.id == "choose" ? 1 : 2); if (open != "research") { if (enough) return false; c = tabs["research"]; break; } if (enough) { c = Close(); break; } bool Free(string id) => !G.Has(id) && s.research != id && !s.researchQueue.Contains(id); string pick = Free(a) ? a : Db.techs.FirstOrDefault(t => t.era == 1 && Free(t.id))?.id; if (pick != null) c = Find(panel, Db.Tech(pick).name); break; }
                     case "train": { var b = G.S.buildings.FirstOrDefault(x => x.faction == 0 && x.done && x.type == "works"); if (b == null || G.S.units.Count(u => u.faction == 0 && u.type == a) + G.S.buildings.Sum(x => x.faction == 0 ? x.queue.Count(z => z == a) : 0) >= 3) return false; if (M.View != "earth") c = tabs["earth"]; else if (M.Earth.SelB == b.id) c = Find(selC, Db.Unit(a).name.Split(' ')[0]); else w = M.Earth.ground.On(b.pos, 4); break; }
                     case "raid": { var u = G.S.tutIds.Select(G.UnitById).FirstOrDefault(x => x != null); if (u != null) w = M.Earth.ground.On(u.pos, 2); if (M.View != "earth") { w = null; c = tabs["earth"]; } break; }
                     case "tab": if (M.View != a) c = tabs[a]; break;
@@ -87,13 +87,22 @@ namespace MLS
                 }
             if (c != null) { ui = Box(c.transform); return true; } if (w.HasValue) { world = w.Value; inWorld = true; return true; } return false;
         }
+        Btn Close() { foreach (var b in panel.GetComponentsInChildren<Btn>()) if (b.icon != null && b.icon.sprite == Ui.Icon("close")) return b; return null; }
+        /// <summary>The first answer in the question on the screen, if there is one.</summary>
+        public Btn Answer() => Blocking ? dialog.GetComponentInChildren<Btn>() : null;
         int Home => G.SDef(0).bodies.FindIndex(b => b.home); Vector3? Unit(string type) { if (M.View != "earth") return null; var u = G.S.units.Where(x => x.faction == 0 && x.type == type).ToList(); if (u.Count == 0) return null; return M.Earth.ground.On(new V2(u.Average(x => x.pos.x), u.Average(x => x.pos.y)), 2); }
         static readonly Vector3[] corners = new Vector3[4]; static Rect Box(Transform t) { ((RectTransform)t).GetWorldCorners(corners); return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y); }
+        string glideFor = "";
+        /// <summary>Can the player see this place, and click on it? Nothing of the screen lies over it.</summary>
+        bool Clear(Vector3 w)
+        {
+            var p = Look.Cam.WorldToScreenPoint(w); if (p.z < 0) return false; float f = canvas.scaleFactor, x = p.x / f, y = p.y / f, W = Screen.width / f, H = Screen.height / f; return x > 470 && x < W - 60 && y < H - 90 && y > 90 && !(x > W - 560 && y < 300);
+        }
         /// <summary>A good free place for a building, near the middle of the picture.</summary>
         V2 Spot(string type)
         {
-            var d = Db.Building(type); if (spotType == type && G.PlacementProblem(type, spotFor) == "") return spotFor; spotType = type; var hq = WorldMap.Bases[0]; V2 best = hq; float bd = 1e9f; var eye = new V2(M.Earth.rig.at.x, M.Earth.rig.at.z); if (d.deposit) { foreach (var q in G.Map.deposits) if (G.PlacementProblem(type, q) == "" && V2.Dist(q, hq) < bd) { bd = V2.Dist(q, hq); best = q; } return spotFor = best; }
-            for (int i = 0; i < 120; i++) { var p = Game.Snap(hq + V2.FromHeading(i * 0.7f) * (20 + i * 0.32f), d.size); if (G.PlacementProblem(type, p) != "") continue; float x = V2.Dist(p, eye) + V2.Dist(p, hq) * 0.5f; if (G.S.buildings.Any(b => V2.Dist(b.pos, p) < (Db.Building(b.type).size + d.size) * 2 + 4)) x += 60; if (x < bd) { bd = x; best = p; } } return spotFor = best;
+            var d = Db.Building(type); if (spotType == type && G.PlacementProblem(type, spotFor) == "") return spotFor; spotType = type; var hq = WorldMap.Bases[0]; V2 best = hq; float bd = 1e9f; var eye = new V2(M.Earth.rig.at.x, M.Earth.rig.at.z); if (d.deposit) { foreach (var q in G.Map.deposits) if (G.PlacementProblem(type, q) == "") { float x = V2.Dist(q, hq) + (Clear(M.Earth.ground.On(q, 0.5f)) ? 0 : 60); if (x < bd) { bd = x; best = q; } } return spotFor = best; }
+            for (int i = 0; i < 120; i++) { var p = Game.Snap(hq + V2.FromHeading(i * 0.7f) * (20 + i * 0.32f), d.size); if (G.PlacementProblem(type, p) != "") continue; float x = V2.Dist(p, eye) + V2.Dist(p, hq) * 0.5f; if (!Clear(M.Earth.ground.On(p, 0.5f))) x += 80; if (G.S.buildings.Any(b => V2.Dist(b.pos, p) < (Db.Building(b.type).size + d.size) * 2 + 4)) x += 60; if (x < bd) { bd = x; best = p; } } return spotFor = best;
         }
         void Pointer(TutStep st)
         {
