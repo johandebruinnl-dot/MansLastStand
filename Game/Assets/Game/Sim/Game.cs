@@ -128,6 +128,8 @@ namespace MLS.Sim
 
         // ---------------------------------------------------------------- objectives
         public ObjectiveDef Objective => S.objective < Db.objectives.Count ? Db.objectives[S.objective] : null;
+        /// <summary>What to do now for the goal: its text changes when a first part is done.</summary>
+        public ObjectiveDef Step { get { var o = Objective; return o?.then.LastOrDefault(q => Check(q.check)) ?? o; } }
         void TickObjectives()
         {
             if (S.tutorial) return; var o = Objective; if (o == null || !Check(o.check)) return;

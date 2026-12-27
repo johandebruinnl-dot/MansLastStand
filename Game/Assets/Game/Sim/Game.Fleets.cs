@@ -31,6 +31,8 @@ namespace MLS.Sim
             if (f == null || f.faction != 0) return "No fleet"; if (!FleetHasWarp(f)) return Has("warp") ? "Every ship in the fleet needs a Warp Drive" : "Research Warp Theory to leave the solar system"; int at = f.path.Count > 0 ? f.path[0] : f.sys;
             return f.sys != sys && at != sys && OurRoute(at, sys).Count == 0 ? !GreatRing ? "No lane leads there. It takes a Great Ring" : R.shut ? "The ring is shut" : "There is no way there that we know of" : "";
         }
+        /// <summary>Why it can not fly there; "" when it can.</summary>
+        public string MoveProblem(Fleet f, int sys) => FlyProblem(f, sys);
         void Fly(Fleet f, int sys)
         {
             f.colonize = -1; f.goal = f.site = f.dock = -1; f.leg = ""; f.trip = f.work = 0; if (f.path.Count > 0) { int next = f.path[0]; f.path.Clear(); f.path.Add(next); if (next != sys) f.path.AddRange(OurRoute(next, sys)); }

@@ -37,8 +37,8 @@
 {"id": "glass", "title": "Bags full of light", "text": "Bring star glass home from The Lantern and build a Glass Spire on Earth.", "check": "building:spire:1", "reward": {"credits": 800}, "view": "ring"},
 {"id": "age7", "title": "A larger house", "text": "Reach the goals of the Interstellar Age and choose a road (N).", "check": "age:7", "reward": {"parts": 400}, "view": "ages"},
 {"id": "great", "title": "A door for ships", "text": "Research The Great Ring and have it built at Sol (R).", "check": "great:1", "reward": {"glass": 20, "helium": 200}, "view": "ring"},
-{"id": "garden", "title": "Somebody planted this", "text": "Find the fifth sign in The Lantern. It is the address of another galaxy.", "check": "galaxy:2", "reward": {"science": 2000}, "view": "galaxy"},
+{"id": "garden", "title": "Somebody planted this", "text": "Find the fifth sign in The Lantern: a ship or a team (R) has to look at the stars there. It is the address of another galaxy.", "then": [{"check": "signs:5", "text": "The fifth sign is the address of The Garden. Click the Great Ring at Sol, and send a ship through it.", "view": "greatring"}], "gal": 1, "check": "galaxy:2", "reward": {"science": 2000}, "view": "galaxy"},
 {"id": "green", "title": "Rain", "text": "Research Worldshaping and turn one of our colonies into a green world (F2).", "check": "bloom:1", "reward": {"credits": 1500}, "view": "system"},
-{"id": "seven", "title": "Seven signs", "text": "Find the last two signs in The Garden.", "check": "signs:7", "reward": {"science": 4000}, "view": "galaxy"},
+{"id": "seven", "title": "Seven signs", "text": "Find the last two signs in The Garden. Send a ship to the stars that call on the star map there.", "gal": 2, "check": "signs:7", "reward": {"science": 4000}, "view": "galaxy"},
 {"id": "last", "title": "There is room", "text": "Research The Last Address and open the last door. Bring every warship home first.", "check": "last:1", "reward": {}, "view": "ring"}
 ]

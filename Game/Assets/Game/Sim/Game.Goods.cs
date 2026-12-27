@@ -36,6 +36,10 @@ namespace MLS.Sim
         void Advise()
         {
             if (S.tutorial || !S.yard.done || S.time < (S.marks.TryGetValue("advice", out var at) ? at : 0)) return;
+            foreach (int e in RingEnds(0)) if (!S.systems[e].visited && !Bound_(e))
+            {
+                S.marks["advice"] = (float)S.time + 300; Say($"The Great Ring leads to {EndName(e)}, and no ship of ours has been there. Click the ring, or a ship with a Warp Drive, to send one.", "idle", "greatring", 0); return;
+            }
             for (int g = Goods.Ice; g <= Goods.Rare; g++)
             {
                 if (Found(g)) continue; var c = Db.components.FirstOrDefault(x => x[g] > 0 && (x.tech == "" || Has(x.tech))); var to = SeenFromAfar(g); if (c == null || to.Count == 0 || S.fleets.Any(f => IsBarge(f) && f.faction == 0 && f.goal >= 0 && SDef(f.sys).bodies[f.goal].dig.ContainsKey(Goods.Id[g]))) continue;

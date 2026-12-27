@@ -68,6 +68,11 @@ namespace MLS.Sim
         public bool HasDoor(int sys) => sys == 0 || Gal(sys) > 0 || R.signs.Any(x => x.sys == sys && x.found);
         /// <summary>Can ships come out of a ring here?</summary>
         public bool RingAt(int sys) => sys == 0 ? GreatRing : sys == 10 ? R.signs.Count > 3 && R.signs[3].found && !R.broken : Gal(sys) > 0 && sys == EntryOf(Gal(sys)) && (S.systems[sys].visited || Known(sys));
+        /// <summary>The other rings where a ship comes out that flies in here.</summary>
+        public List<int> RingEnds(int from) => !GreatRing || R.shut || !RingAt(from) ? new List<int>() : Enumerable.Range(0, sky.Count).Where(s => s != from && RingAt(s)).ToList();
+        public string EndName(int sys) => Gal(sys) > 0 ? GalaxyName(Gal(sys)) : SDef(sys).name;
+        /// <summary>Is a ship of ours there, or on its way to it?</summary>
+        bool Bound_(int sys) => S.fleets.Any(f => f.faction == 0 && f.ships.Count > 0 && Bound(f) == sys);
         public bool Lane(int a, int b) => sky[a].links.Contains(b); bool Hop(int a, int b) => a != b && GreatRing && !R.shut && RingAt(a) && RingAt(b);
         bool KnownFar(int s) => DoorAwake && (s == EntryOf(Gal(s)) ? Gal(s) == 1 || R.signs[4].found && GreatRing : sky[s].links.Any(l => S.systems[l].visited)) || S.systems[s].visited;
         /// <summary>Is there a star of this galaxy on our map?</summary>
@@ -176,7 +181,7 @@ namespace MLS.Sim
         {
             if (R.signs.Count == 0 || S.tutorial && TutPhase?.id != "door") return; TickSigns();
             if (R.stage == 2) { R.work += dt * Pace / Db.rings.door.time; if (R.work >= 1 && S.pendingEvent == "") { R.stage = 3; R.work = 1; AddTeam(); Say("The door on the Moon is awake.", "goal", "ring"); Emit("door"); Mark("door"); S.pendingEvent = "door"; S.pendingEventSys = 0; } }
-            if (R.great >= 0 && R.great < 1) { R.great += dt * Pace / Db.rings.great.time * Mod("yardSpeed"); if (R.great >= 1) { R.great = 1; routes.Clear(); Say("The Great Ring is open. A fleet that flies into it comes out under another sun.", "goal", "system", 0); Emit("greatring"); Mark("great"); } }
+            if (R.great >= 0 && R.great < 1) { R.great += dt * Pace / Db.rings.great.time * Mod("yardSpeed"); if (R.great >= 1) { R.great = 1; routes.Clear(); Say("The Great Ring is open. Click it and choose a ship: it flies in, and comes out under another sun.", "goal", "greatring", 0); Emit("greatring"); Mark("great"); } }
             TickTeams(dt); if (!S.tutorial) TickHeed(dt); TickBloom(dt); if (R.last < 0 || R.last >= 1 || R.strikeBy >= 0 || S.battle != null) return;
             R.last += dt / Db.rings.last.time; if (R.calls < 2 && R.last > 0.25f + 0.4f * R.calls) { int g = ++R.calls, f = ElderOf(g); if (ElderFriend(g)) Say($"The {FDef(f).name} came to the edge of the light. They do not come closer. They watch, like people at a station.", "contact", "ring"); else Call(f, StrikeStrength * 1.3f); }
             if (R.last >= 1) { R.last = 1; S.chapter = 3; Finish("won", Db.rings.end); }

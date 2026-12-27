@@ -44,6 +44,9 @@ Two smaller places belong to them: a base on another world, and the door on the 
 the order lasts until it is done. `L` opens the list of all ships: the ones without orders first. A ship that waits for orders says so in
 amber, everywhere. A number on the button counts forgotten barges and colony ships.
 
+**A thing we built can be clicked, and says what it does (0.8.2).** The Great Ring shows where it leads and which ships can go. A goal says what
+to do now, not what was to be done an hour ago, and "Show me" goes there.
+
 ## Another world every time (0.8.0)  [choice]
 
 The owner: "I want you to randomize maps, world maps, because they need to be different every single time. It doesn't necessarily need to

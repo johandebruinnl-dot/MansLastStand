@@ -6,7 +6,7 @@ namespace MLS.Sim
     public static class GameInfo
     {
         public const string Title = "Man's Last Stand";
-        public const string Version = "0.8.1";
+        public const string Version = "0.8.2";
     }
 
     public class WeaponDef { public string kind = "kinetic"; public float dmg, range, cooldown = 1, speed, splash, antiAir = 1; }
@@ -115,7 +115,8 @@ namespace MLS.Sim
     }
     public class EventDef { public string id, title, text, kind = ""; public List<EventChoice> choices = new List<EventChoice>(); }
 
-    public class ObjectiveDef { public string id, title, text, check, view = "earth"; public Dictionary<string, float> reward = new Dictionary<string, float>(); }
+    public class ObjectiveDef { public string id, title, text, check, view = "earth"; /// <summary>Which galaxy "Show me" opens, and what the text becomes when a first part is done.</summary>
+        public int gal; public List<ObjectiveDef> then = new List<ObjectiveDef>(); public Dictionary<string, float> reward = new Dictionary<string, float>(); }
 
     public class AlienDesign { public string name, hull; public List<string> parts = new List<string>(); }
     public class AlienDef { public List<AlienDesign> designs = new List<AlienDesign>(); public List<float> weights = new List<float>(); }

@@ -1,8 +1,19 @@
 # Man's Last Stand: where it stands
 
-Date: 27 December 2026. Version 0.8.1: orders for whole fleets, and a list of all ships. 0.8.0: every new game is another world. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
+Date: 27 December 2026. Version 0.8.2: how to send ships through the Great Ring. 0.8.1: orders for whole fleets, and a list of all ships. 0.8.0: every new game is another world. The expansion of four parts (`docs\EXPANSION.md`) was finished with 0.6.0.
 
 Start the game: `Game\Builds\Windows\MansLastStand.exe`. The design and the reasons behind it are in `docs\GAME-DESIGN.md`.
+
+## New in 0.8.2
+
+- **The owner got stuck at the Great Ring:** it was built, two ships stood beside it, and nothing said how to send one through. The only way was to open the star map, choose the other galaxy at the bottom and right click its first star. The goal still said "find the fifth sign", which was found long before.
+- **The ring can be clicked.** Its panel names every place it leads to, new places first, with a button for each ship at home: "Send Bulwark". A right click on the ring sends the chosen fleet, or shows the panel when there is more than one place to go.
+- **Every fleet with a Warp Drive has "Fly to The Garden" and "Fly to The Lantern" in its panel,** wherever it is. It finds the way to the ring by itself.
+- **The ship is seen to fly into the ring, and we come out with it** under the other sun, in the star system and on the star map.
+- **The goal changes its text when its first part is done,** and every goal has a button "Show me" that goes to the place where it is done.
+- When the ring leads to a place no ship of ours has seen, a message says so, every five minutes until one is on its way.
+
+Checked on 27 December: rules 224350 checks passed, 0 failed (14 new, on a copy of the owner's game with the ring open); the way through the ring and home clicked in that copy, 16 of 16; the fleet orders of 0.8.1 again, 0 errors; virtual mouse 165 of 165; the tutorial pupil finishes in six runs, 0 errors; difficulty unchanged: Easy 16, Normal 12, Hard 9 of 16 won; two whole Normal games in the real build, one to minute 80 and one lost to the armada at minute 60. Not checked: no person has used the ring this way yet, and the scripted player did not reach it in the real build.
 
 ## New in 0.8.1
 
@@ -164,6 +175,7 @@ Troops on other worlds, walking on planets, more alien civilizations, a longer c
 
 - `tools\unity.sh setup|build` prepares the project and makes the Windows build (about 20 seconds after the first time).
 - `tools\fleets.sh <new name> [save]`: only the list of ships and the orders for fleets, clicked in a saved game, 45 seconds, without a window. `tools\bench.sh 0 x -test -part fleets`: one part of the rules test.
+- `tools\ringtrip.sh <new name> [save]`: the Great Ring in a saved game, from the goal through the ring and home, without a window.
 - `tools\film.sh`, `tools\tut.sh <new name>`: the film and the tutorial, with pictures. `QUIET=1` in front of `tut.sh`, `ui.sh` or `play.sh` runs them without a window.
 - `tools\quiet.sh worlds <new name> -seeds 1,2,3 [-short 1]`: pictures of new worlds; `tools\quiet.sh intro <new name> -home 3`: the film for the home of that seed.
 - `tools\quiet.sh kin|kinearth|kinfleet <new name> [-races a,b]`: pictures of what the peoples build, without a window.
